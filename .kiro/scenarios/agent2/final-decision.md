@@ -7,47 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-7
-implemented_by:
-  # Scenario: Формирование входных данных
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#prepare-input-data"
-  # Scenario: Шаг 1 - Оценка веса визуально
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#step1-visual-weight"
-  # Scenario: Шаг 3 - Проверка оригинальности
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#step3-check-originality"
-  # Scenario: Шаг 4 - Проверка комплектности
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#step4-check-completeness"
-  # Scenario: Шаг 5 - Принятие решения
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#step5-make-decision"
-  # Scenario: Решение BUY
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#decision-buy"
-  # Scenario: REJECT - подделка
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#reject-fake"
-  # Scenario: REJECT - невыгодно по цене
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#reject-price"
-  # Scenario: Формат JSON ответа
-  - path: src/stages/agent_2.py
-    method: Agent2Result
-    scenario: "#json-response-format"
-  # Scenario: STOP batch - невалидный JSON
-  - path: src/orchestrator/orchestrator.py
-    method: InvalidAgent2JsonError
-    scenario: "#stop-batch-invalid-json"
 navigation:
   previous: "@scenario:web-search:data-collection"
   next: "@scenario:results:save-decision"

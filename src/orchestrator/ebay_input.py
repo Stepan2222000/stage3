@@ -63,20 +63,25 @@ class EbayItem:
         return [a for a in all_articles if a]
 
     # @scenario:orchestration:ebay-input-format#photos-to-base64
-    def photos_to_base64(self) -> List[str]:
+    def photos_to_base64(self) -> List[Optional[str]]:
         """
         Конвертация фото в Base64 для передачи в модели.
+        Пустые фото становятся None для сохранения порядка индексов.
 
         Returns:
-            Список Base64 строк
+            Список Base64 строк или None для пустых фото
         """
+        
         result = []
-        for photo in self.photos:
+        for i, photo in enumerate(self.photos):
             if photo:
                 try:
                     result.append(base64.b64encode(photo).decode('utf-8'))
                 except Exception as e:
-                    logger.warning(f"Failed to encode photo: {e}")
+                    logger.warning(f"Failed to encode photo {i}: {e}")
+                    result.append(None)
+            else:
+                result.append(None)
         return result
 
     def __repr__(self) -> str:
@@ -260,8 +265,16 @@ class EbayItemParser:
         Returns:
             Список валидных EbayItem (невалидные пропускаются с логированием)
         """
+        # Защита от невалидного типа items
+        if not isinstance(items, list):
+            logger.error(f"parse_batch: items must be list, got {type(items).__name__}")
+            return []
+
         result = []
-        for data in items:
+        for i, data in enumerate(items):
+            if not isinstance(data, dict):
+                logger.warning(f"parse_batch: item {i} is not dict, skipping")
+                continue
             item = cls.parse(data)
             if item:
                 result.append(item)

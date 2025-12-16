@@ -7,15 +7,6 @@ status: approved
 source: greenfield
 validates:
   - US-5
-implemented_by:
-  # Scenario: Расчёт max_buy_price
-  # (Реализация в будущем - economics calculator)
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#calculate-max-buy-price"
-  - path: src/stages/agent_2.py
-    method: Agent2Stub.analyze
-    scenario: "#step2-recalculate-economics"
 navigation:
   previous: "@scenario:agent1:filter-originals"
   next: "@scenario:web-search:data-collection"
@@ -94,6 +85,7 @@ Feature: Расчёт экономики импорта
   # 2. РАСЧЁТ MAX_BUY_PRICE
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Полный расчёт max_buy_price
     """
     Формула: max_buy_price = min_price_avito - delivery - margin
@@ -128,6 +120,7 @@ Feature: Расчёт экономики импорта
   # 3. ТОЧКА 1: EARLY EXIT
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Точка 1 — полный расчёт при early exit
     """
     Все данные в KB: можно сделать полный расчёт.
@@ -241,6 +234,7 @@ Feature: Расчёт экономики импорта
   # 6. ТОЧКА 4: В AGENT 2
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/agent_2.py:Agent2Stub.analyze
   Scenario: Точка 4 — инструкция для Agent 2
     """
     Agent 2 получает предрассчитанные данные + формулу.

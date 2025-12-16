@@ -7,54 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-1
-implemented_by:
-  # Scenario: Создание новой сессии
-  - path: src/orchestrator/session.py
-    method: create_session
-    scenario: "#create-new-session"
-  # Scenario: Инициализация article_processing для batch
-  - path: src/orchestrator/session.py
-    method: init_article_processing
-    scenario: "#init-article-processing"
-  # Scenario: Дедупликация - item уже обработан ранее
-  # Scenario: Дедупликация - новый item
-  - path: src/orchestrator/session.py
-    method: deduplicate_items
-    scenario: "#dedup-already-processed, #dedup-new-item"
-  # Scenario: Переход артикула на следующий этап
-  - path: src/orchestrator/session.py
-    method: update_stage
-    scenario: "#update-stage-next"
-  # Scenario: Этап пропущен (SKIPPED)
-  - path: src/orchestrator/session.py
-    method: record_stage_history
-    scenario: "#stage-skipped"
-  # Scenario: Ошибка на этапе
-  - path: src/orchestrator/session.py
-    method: mark_error
-    scenario: "#stage-error"
-  # Scenario: Успешное завершение артикула
-  # Scenario: Артикул отклонён (REJECT)
-  - path: src/orchestrator/session.py
-    method: mark_completed
-    scenario: "#item-completed-success, #item-rejected"
-  # Scenario: Продолжение с места остановки
-  - path: src/orchestrator/session.py
-    method: find_running_session
-    scenario: "#resume-from-stop"
-  # Scenario: Определение этапа для продолжения
-  - path: src/orchestrator/session.py
-    method: get_pending_items
-    scenario: "#determine-resume-stage"
-  # Scenario: Успешное завершение сессии
-  # Scenario: Сессия завершена с ошибками
-  - path: src/orchestrator/session.py
-    method: complete_session
-    scenario: "#session-completed-success, #session-completed-with-errors"
-  # Scenario: Критическая ошибка - STOP batch
-  - path: src/orchestrator/session.py
-    method: fail_session
-    scenario: "#critical-error-stop-batch"
 navigation:
   previous: null
   next: "@scenario:orchestration:batch-processing"
@@ -88,6 +40,7 @@ Feature: Управление сессиями
   # 1. СОЗДАНИЕ СЕССИИ
   # ===================================================================
 
+  # @impl: src/orchestrator/session.py:SessionManager.create_session
   Scenario: Создание новой сессии
     """
     Сессия создаётся при запуске batch обработки.
@@ -107,6 +60,7 @@ Feature: Управление сессиями
     And status = 'RUNNING'
     And processed_items = 0
 
+  # @impl: src/orchestrator/session.py:SessionManager.init_article_processing
   Scenario: Инициализация article_processing для batch
     """
     Для каждого eBay item создаётся запись статуса.
@@ -133,6 +87,7 @@ Feature: Управление сессиями
   # 2. ДЕДУПЛИКАЦИЯ eBay ITEMS
   # ===================================================================
 
+  # @impl: src/orchestrator/session.py:SessionManager.deduplicate_items
   Scenario: Дедупликация - item уже обработан ранее
     """
     Нельзя обрабатывать один eBay item дважды.
@@ -147,6 +102,7 @@ Feature: Управление сессиями
     Then 'ITEM_123' ПРОПУСКАЕТСЯ
     And логируется: "Item уже обработан, decision=reject"
 
+  # @impl: src/orchestrator/session.py:SessionManager.deduplicate_items
   Scenario: Дедупликация - новый item
     """
     Item не найден в истории - обрабатываем.
@@ -162,6 +118,7 @@ Feature: Управление сессиями
   # 3. ОБНОВЛЕНИЕ СТАТУСОВ
   # ===================================================================
 
+  # @impl: src/orchestrator/session.py:SessionManager.update_stage
   Scenario: Переход артикула на следующий этап
     Given ebay_item_id = 'A' на этапе 'KB_CHECK'
 
@@ -176,6 +133,7 @@ Feature: Управление сессиями
       | stage        | 'KB_CHECK' |
       | status       | 'COMPLETED'|
 
+  # @impl: src/orchestrator/session.py:SessionManager.record_stage_history
   Scenario: Этап пропущен (SKIPPED)
     """
     Например, Web Search не нужен - данные в KB.
@@ -190,6 +148,7 @@ Feature: Управление сессиями
       | stage        | 'WEB_SEARCH' |
       | status       | 'SKIPPED'    |
 
+  # @impl: src/orchestrator/session.py:SessionManager.mark_error
   Scenario: Ошибка на этапе
     Given ebay_item_id = 'A' на этапе 'WEB_SEARCH'
     And Serper API вернул ошибку
@@ -210,6 +169,7 @@ Feature: Управление сессиями
   # 4. ЗАВЕРШЕНИЕ ОБРАБОТКИ АРТИКУЛА
   # ===================================================================
 
+  # @impl: src/orchestrator/session.py:SessionManager.mark_completed
   Scenario: Успешное завершение артикула
     Given ebay_item_id = 'A' получил решение 'buy'
 
@@ -220,6 +180,7 @@ Feature: Управление сессиями
       | overall_status | 'COMPLETED'  |
     And sessions.processed_items += 1
 
+  # @impl: src/orchestrator/session.py:SessionManager.mark_completed
   Scenario: Артикул отклонён (REJECT)
     Given ebay_item_id = 'A' отклонён по цене
 
@@ -234,6 +195,7 @@ Feature: Управление сессиями
   # 5. ВОССТАНОВЛЕНИЕ ПОСЛЕ ПАДЕНИЯ
   # ===================================================================
 
+  # @impl: src/orchestrator/session.py:SessionManager.find_running_session
   Scenario: Продолжение с места остановки
     """
     При перезапуске Orchestrator находит незавершённую сессию.
@@ -252,6 +214,7 @@ Feature: Управление сессиями
     And item B - начинается с WEB_SEARCH (продолжение)
     And item C - начинается с KB_CHECK
 
+  # @impl: src/orchestrator/session.py:SessionManager.get_pending_items
   Scenario: Определение этапа для продолжения
     Given ebay_item_id = 'B':
       | current_stage  | 'WEB_SEARCH' |
@@ -266,6 +229,7 @@ Feature: Управление сессиями
   # 6. ЗАВЕРШЕНИЕ СЕССИИ
   # ===================================================================
 
+  # @impl: src/orchestrator/session.py:SessionManager.complete_session
   Scenario: Успешное завершение сессии
     Given все items обработаны
     And processed_items = total_items
@@ -277,6 +241,7 @@ Feature: Управление сессиями
       | completed_at | NOW()       |
     And генерируется Excel с BUY решениями
 
+  # @impl: src/orchestrator/session.py:SessionManager.complete_session
   Scenario: Сессия завершена с ошибками
     """
     Часть items не обработана из-за ошибок.
@@ -292,6 +257,7 @@ Feature: Управление сессиями
       | processed_items | 95       |
     And логируется: "5 items не обработаны"
 
+  # @impl: src/orchestrator/session.py:SessionManager.fail_session
   Scenario: Критическая ошибка - STOP batch
     """
     Невалидный JSON от Agent 2 останавливает batch.

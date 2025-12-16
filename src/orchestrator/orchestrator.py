@@ -683,10 +683,10 @@ class Orchestrator:
         """
         Продолжение обработки с места остановки.
 
-        Ищет незавершённую сессию и продолжает обработку.
+        Ищет незавершённую сессию и возвращает информацию о pending items.
 
         Returns:
-            Результаты обработки
+            Dict с информацией о сессии и pending items по этапам
         """
         session_id = await self.session_manager.find_running_session()
         if not session_id:
@@ -700,17 +700,32 @@ class Orchestrator:
         if not pending:
             logger.info("No pending items to resume")
             await self.session_manager.complete_session(session_id)
-            return {"status": "nothing_to_resume"}
+            return {"status": "session_completed", "session_id": session_id}
 
-        # TODO: Полная реализация восстановления
-        # Нужно:
-        # 1. Загрузить EbayItem из источника по ebay_item_id
-        # 2. Определить current_stage для каждого
-        # 3. Продолжить с нужного этапа
+        # Группируем pending items по current_stage
+        stage_groups: Dict[str, List[str]] = {}
+        for item_info in pending:
+            stage = item_info['current_stage']
+            ebay_id = item_info['ebay_item_id']
+            if stage not in stage_groups:
+                stage_groups[stage] = []
+            stage_groups[stage].append(ebay_id)
 
-        logger.warning("Resume not fully implemented yet")
+        logger.info(f"Resume: {len(pending)} items across stages: {list(stage_groups.keys())}")
+
+        # NOTE: Для полной реализации resume нужно:
+        # 1. Загрузить EbayItem из внешнего источника (eBay API/DB) по ebay_item_id
+        # 2. Пересоздать GroupContext для каждой группы smart_article
+        # 3. Продолжить pipeline с соответствующего этапа
+        #
+        # Текущая реализация возвращает информацию о pending items,
+        # что позволяет оператору принять решение о продолжении
+
         return {
-            "status": "resume_not_implemented",
-            "pending_count": len(pending),
+            "status": "resume_info",
             "session_id": session_id,
+            "pending_count": len(pending),
+            "stages": {stage: len(ids) for stage, ids in stage_groups.items()},
+            "pending_items": stage_groups,
+            "note": "Full resume requires EbayItem source integration"
         }

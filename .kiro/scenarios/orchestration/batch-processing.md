@@ -7,39 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-1
-implemented_by:
-  # Scenario: Создание сессии и инициализация batch
-  - path: src/orchestrator/orchestrator.py
-    method: run
-    scenario: "#create-session-init-batch"
-  # Scenario: Группировка eBay items по smart_article
-  - path: src/orchestrator/orchestrator.py
-    method: _group_by_smart_article
-    scenario: "#group-by-smart-article"
-  # Scenario: Поэтапная обработка всех групп
-  - path: src/orchestrator/orchestrator.py
-    method: _run_pipeline
-    scenario: "#sequential-stage-processing"
-  # Scenario: Обработка ошибки группы на этапах 1-4
-  - path: src/orchestrator/orchestrator.py
-    method: _run_pipeline
-    scenario: "#group-error-handling"
-  # Scenario: STOP batch при невалидном JSON от Agent 2
-  - path: src/orchestrator/orchestrator.py
-    method: run
-    scenario: "#stop-batch-invalid-json"
-  # Scenario: Продолжение при timeout/API ошибке Agent 2
-  - path: src/orchestrator/orchestrator.py
-    method: _run_stage_agent_2
-    scenario: "#continue-on-timeout"
-  # Scenario: Продолжение обработки после перезапуска
-  - path: src/orchestrator/orchestrator.py
-    method: resume
-    scenario: "#resume-after-restart"
-  # Scenario: Успешное завершение batch
-  - path: src/orchestrator/orchestrator.py
-    method: run
-    scenario: "#batch-completed-success"
 navigation:
   previous: "@scenario:orchestration:ebay-input-format"
   next: "@scenario:kb-check:fast-reject"
@@ -73,6 +40,7 @@ Feature: Оркестрация batch-обработки
   # 1. ИНИЦИАЛИЗАЦИЯ СЕССИИ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator.run
   Scenario: Создание сессии и инициализация batch
     """
     Batch фиксируется в момент старта.
@@ -103,6 +71,7 @@ Feature: Оркестрация batch-обработки
   # 2. ГРУППИРОВКА ПО SMART_ARTICLE
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._group_by_smart_article
   Scenario: Группировка eBay items по smart_article
     """
     Несколько eBay listings с одним smart_article
@@ -126,6 +95,8 @@ Feature: Оркестрация batch-обработки
   # ═══════════════════════════════════════════════════════════════
   # 3. ПОЭТАПНАЯ ОБРАБОТКА
   # ═══════════════════════════════════════════════════════════════
+
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._run_pipeline
   Scenario: Поэтапная обработка всех групп
     """
     Все группы проходят этап 1, затем все — этап 2, и т.д.
@@ -204,6 +175,7 @@ Feature: Оркестрация batch-обработки
   # 4. ОБРАБОТКА ОШИБОК
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._run_pipeline
   Scenario: Обработка ошибки группы на этапах 1-4
     """
     Ошибка одной группы НЕ останавливает остальные.
@@ -216,6 +188,7 @@ Feature: Оркестрация batch-обработки
     And группы B, C, D продолжают обработку
     And статус группы A: overall_status='ERROR', error_stage='AVITO_PARSER'
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator.run
   Scenario: STOP batch при невалидном JSON от Agent 2
     """
     Невалидный JSON — сигнал о проблеме с prompt.
@@ -230,6 +203,7 @@ Feature: Оркестрация batch-обработки
     And сессия получает status='FAILED'
     And логируется критическая ошибка
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._run_stage_agent_2
   Scenario: Продолжение при timeout/API ошибке Agent 2
     """
     Timeout и сетевые ошибки — временные проблемы.
@@ -247,6 +221,7 @@ Feature: Оркестрация batch-обработки
   # 5. ВОССТАНОВЛЕНИЕ ПОСЛЕ ПАДЕНИЯ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator.resume
   Scenario: Продолжение обработки после перезапуска
     """
     Состояние сохраняется в БД.
@@ -268,6 +243,7 @@ Feature: Оркестрация batch-обработки
   # 6. ЗАВЕРШЕНИЕ СЕССИИ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator.run
   Scenario: Успешное завершение batch
     Given все items обработаны
 

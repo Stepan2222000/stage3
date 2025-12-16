@@ -7,31 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-2
-implemented_by:
-  # Scenario: Определение smart_article через Smart таблицу
-  - path: src/orchestrator/orchestrator.py
-    method: _lookup_smart_article
-    scenario: "#lookup-smart-article"
-  # Scenario: Артикул не найден в Smart таблице
-  - path: src/orchestrator/orchestrator.py
-    method: _group_by_smart_article
-    scenario: "#smart-article-not-found"
-  # Scenario: Быстрый отказ — цена выше предыдущего reject
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#fast-reject-price-higher"
-  # Scenario: Нет быстрого отказа — цена ниже или равна
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#no-fast-reject-price-lower"
-  # Scenario: Нет истории отказов
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#no-rejection-history"
-  # Scenario: Обновление min_rejected_price при новом reject
-  - path: src/orchestrator/session.py
-    method: save_validation_result
-    scenario: "#update-min-rejected-price"
 navigation:
   previous: "@scenario:orchestration:batch-processing"
   next: "@scenario:kb-check:early-exit"
@@ -64,6 +39,7 @@ Feature: Быстрый отказ по истории цен
   # 1. ОПРЕДЕЛЕНИЕ SMART_ARTICLE
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._lookup_smart_article
   Scenario: Определение smart_article через Smart таблицу
     """
     Один eBay listing = один smart_article = один запуск пайплайна.
@@ -80,6 +56,7 @@ Feature: Быстрый отказ по истории цен
     Then найден smart_article = 'SMART_123'
     And этот smart_article используется для всех операций
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._group_by_smart_article
   Scenario: Артикул не найден в Smart таблице
     """
     Без smart_article невозможно связать данные между этапами.
@@ -97,6 +74,7 @@ Feature: Быстрый отказ по истории цен
   # 2. ПРОВЕРКА ИСТОРИИ ОТКАЗОВ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Быстрый отказ — цена выше предыдущего reject
     """
     Если раньше отклонили по $50, а сейчас цена $60 —
@@ -113,6 +91,7 @@ Feature: Быстрый отказ по истории цен
     And Avito Parser НЕ вызывается (экономия ресурсов)
     And результат сохраняется в validation_history
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Нет быстрого отказа — цена ниже или равна
     """
     Цена ниже предыдущего reject — есть шанс на успех.
@@ -127,6 +106,7 @@ Feature: Быстрый отказ по истории цен
     Then быстрый отказ НЕ применяется
     And продолжается проверка early exit
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Нет истории отказов
     """
     Первый раз видим этот артикул — проверяем полностью.
@@ -143,6 +123,7 @@ Feature: Быстрый отказ по истории цен
   # 3. ОБНОВЛЕНИЕ ИСТОРИИ ПРИ REJECT
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/orchestrator/session.py:SessionManager.save_validation_result
   Scenario: Обновление min_rejected_price при новом reject
     """
     Сохраняем минимальную цену отказа для будущих быстрых отказов.

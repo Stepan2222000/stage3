@@ -7,43 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-4
-implemented_by:
-  # Scenario: Подготовка входных данных
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#prepare-input-data"
-  # Scenario: Классификация - оригинал
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#classify-original"
-  # Scenario: Классификация - подделка
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#classify-fake"
-  # Scenario: Классификация - б/у
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#classify-used"
-  # Scenario: Подсчёт уникальных оригиналов
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#count-unique-originals"
-  # Scenario: Вычисление минимальной цены
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#calculate-min-price"
-  # Scenario: STOP - нет оригиналов
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#stop-no-originals"
-  # Scenario: STOP - недостаточно оригиналов
-  - path: src/stages/agent_1.py
-    method: Agent1Stub.filter
-    scenario: "#stop-insufficient-originals"
-  # Scenario: Результат Agent 1
-  - path: src/stages/agent_1.py
-    method: Agent1Result
-    scenario: "#json-response-format"
 navigation:
   previous: "@scenario:orchestration:cache-validation"
   next: "@scenario:economics:profit-calculation"
@@ -75,6 +38,7 @@ Feature: Фильтрация оригиналов (Agent 1)
   # 1. ПОДГОТОВКА ДАННЫХ ДЛЯ МОДЕЛИ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: Подготовка входных данных
     """
     Передаём ВСЕ объявления (кэш + новые) за один вызов.
@@ -115,6 +79,7 @@ Feature: Фильтрация оригиналов (Agent 1)
   # 2. КЛАССИФИКАЦИЯ ОБЪЯВЛЕНИЙ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: Классификация — оригинал
     """
     OEM (пропускаем):
@@ -130,6 +95,7 @@ Feature: Фильтрация оригиналов (Agent 1)
     And is_new = true
     And reason = "OEM упаковка Denso, маркировка соответствует"
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: Классификация — подделка
     """
     FAKE (отклоняем):
@@ -147,6 +113,7 @@ Feature: Фильтрация оригиналов (Agent 1)
     And is_new = true
     And reason = "Aftermarket, белая коробка без логотипа производителя"
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: Классификация — б/у
     """
     Б/У не может пройти фильтр, даже если оригинал.
@@ -213,6 +180,7 @@ Feature: Фильтрация оригиналов (Agent 1)
   # 4. ПОДСЧЁТ ORIGINAL_COUNT
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: Подсчёт уникальных оригиналов
     """
     original_count = уникальных оригиналов ПОСЛЕ дедупликации.
@@ -263,6 +231,7 @@ Feature: Фильтрация оригиналов (Agent 1)
   # 6. ВЫЧИСЛЕНИЕ MIN_PRICE_AVITO
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: Вычисление минимальной цены
     """
     Берём минимум из ВСЕХ оригиналов (включая дубликаты).
@@ -278,6 +247,7 @@ Feature: Фильтрация оригиналов (Agent 1)
   # 7. ФОРМАТ ОТВЕТА МОДЕЛИ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/agent_1.py:Agent1Result
   Scenario: Формат JSON ответа
     Given модель завершила анализ
 
@@ -313,6 +283,7 @@ Feature: Фильтрация оригиналов (Agent 1)
   # 8. УСЛОВИЯ STOP
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: STOP — нет оригиналов
     Given все 10 объявлений — подделки
 
@@ -321,6 +292,7 @@ Feature: Фильтрация оригиналов (Agent 1)
     Then REJECT с reject_type = 'no_originals'
     And avito_status = 'no_originals'
 
+  # @impl: src/stages/agent_1.py:Agent1Stub.filter
   Scenario: STOP — недостаточно оригиналов
     Given original_count = 3
     And min_original_count = 5

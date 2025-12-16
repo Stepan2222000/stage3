@@ -7,45 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-1
-implemented_by:
-  # Scenario: Полная структура eBay объявления
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItem
-    scenario: "#full-ebay-structure"
-  # Scenario: Понимание полей цены
-  # Scenario: Доставка включена в price
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItem.price
-    scenario: "#price-fields-understanding, #delivery-included-in-price"
-  # Scenario: Структура item_specifics
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItemParser.extract_article_values
-    scenario: "#item-specifics-structure"
-  # Scenario: item_specifics отсутствует
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItemParser.parse
-    scenario: "#item-specifics-missing"
-  # Scenario: Формат фотографий eBay
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItem.photos_to_base64
-    scenario: "#photos-format"
-  # Scenario: eBay объявление без фото
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItemParser.parse
-    scenario: "#ebay-without-photos"
-  # Scenario: Поле condition не проверяется программно
-  # Scenario: Возможные значения condition
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItemParser.parse
-    scenario: "#condition-not-validated, #condition-possible-values"
-  # Scenario: Артикулы для поиска smart_article
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItem.get_articles_for_lookup
-    scenario: "#articles-for-lookup"
-  # Scenario: Нет артикулов в item
-  - path: src/orchestrator/ebay_input.py
-    method: EbayItemParser.parse
-    scenario: "#no-articles-in-item"
 navigation:
   previous: "@scenario:orchestration:session-management"
   next: "@scenario:orchestration:batch-processing"
@@ -76,6 +37,7 @@ Feature: Формат входных данных eBay
   # 1. СТРУКТУРА ОДНОГО eBay ITEM
   # ===================================================================
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItem
   Scenario: Полная структура eBay объявления
     """
     Все поля которые приходят в batch.
@@ -113,6 +75,7 @@ Feature: Формат входных данных eBay
   # 2. ЦЕНЫ
   # ===================================================================
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItem.price
   Scenario: Понимание полей цены
     """
     price = товар + доставка до США.
@@ -143,6 +106,7 @@ Feature: Формат входных данных eBay
   # 3. ITEM SPECIFICS
   # ===================================================================
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItemParser.extract_article_values
   Scenario: Структура item_specifics
     """
     Dict с характеристиками от eBay.
@@ -169,6 +133,7 @@ Feature: Формат входных данных eBay
     Then article_values = ['90919-02239'] (из MPN, OEM Part Number)
     And brand_values = ['DENSO'] (из Brand)
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItemParser.parse
   Scenario: item_specifics отсутствует
     Given item_specifics = None или {}
 
@@ -181,6 +146,7 @@ Feature: Формат входных данных eBay
   # 4. ФОТО
   # ===================================================================
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItem.photos_to_base64
   Scenario: Формат фотографий eBay
     """
     Фото приходят как BYTEA (бинарные данные).
@@ -192,6 +158,7 @@ Feature: Формат входных данных eBay
     Then конвертируются в Base64 для модели
     And порядок сохраняется
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItemParser.parse
   Scenario: eBay объявление без фото
     Given item['photos'] = []
 
@@ -205,6 +172,7 @@ Feature: Формат входных данных eBay
   # 5. ПОЛЕ CONDITION
   # ===================================================================
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItemParser.parse
   Scenario: Поле condition не проверяется программно
     """
     Доверяем данным от eBay.
@@ -232,6 +200,7 @@ Feature: Формат входных данных eBay
   # 6. АРТИКУЛЫ
   # ===================================================================
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItem.get_articles_for_lookup
   Scenario: Артикулы для поиска smart_article
     """
     Используем article_values и articles для поиска в Smart таблице.
@@ -249,6 +218,7 @@ Feature: Формат входных данных eBay
       LIMIT 1
       """
 
+  # @impl: src/orchestrator/ebay_input.py:EbayItemParser.parse
   Scenario: Нет артикулов в item
     Given item без article_values и articles
 

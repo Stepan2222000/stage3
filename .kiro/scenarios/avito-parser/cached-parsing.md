@@ -7,11 +7,8 @@ status: implemented
 source: brownfield
 validates:
   - US-3
-implemented_by:
-  - path: avito_data_scrape/container/app/controller.py
-    class: Controller
-  - path: avito_data_scrape/container/app/models.py
-    class: ArticleResult
+# @impl: avito_data_scrape/container/app/controller.py:Controller
+# @impl: avito_data_scrape/container/app/models.py:ArticleResult
 navigation:
   previous: "@scenario:kb-check:early-exit"
   next: "@scenario:orchestration:cache-validation"

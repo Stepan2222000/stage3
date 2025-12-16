@@ -7,39 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-2
-implemented_by:
-  # Scenario: Все данные в KB — early exit активируется
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#all-data-in-kb"
-  # Scenario: Нет reference_photos — early exit НЕ активируется
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#no-reference-photos"
-  # Scenario: Нет web_search_data — early exit НЕ активируется
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#no-web-search-data"
-  # Scenario: avito_status != 'ok' — early exit НЕ активируется
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#avito-status-not-ok"
-  # Scenario: Точка 1 — расчёт выгодности при early exit
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#point1-calculate-profitability"
-  # Scenario: Точка 1 — невыгодно по max_buy_price
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#point1-unprofitable-price"
-  # Scenario: Точка 1 — дешевле в USA
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#point1-usa-cheaper"
-  # Scenario: Точка 1 — min_price_usa отсутствует
-  - path: src/stages/kb_check.py
-    method: KBCheckStub.check
-    scenario: "#point1-no-usa-price"
 navigation:
   previous: "@scenario:kb-check:fast-reject"
   next: "@scenario:avito-parser:cached-parsing"
@@ -72,6 +39,7 @@ Feature: Early Exit при наличии данных в KB
   # 1. ПРОВЕРКА УСЛОВИЙ EARLY EXIT
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Все данные в KB — early exit активируется
     """
     Условие: reference_photos + web_search_data + avito_status='ok'
@@ -94,6 +62,7 @@ Feature: Early Exit при наличии данных в KB
     Then early exit = TRUE
     And переход к Точке 1 экономической проверки
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Нет reference_photos — early exit НЕ активируется
     Given smart_article = 'SMART_123'
     And reference_photos для smart_article ОТСУТСТВУЮТ
@@ -105,6 +74,7 @@ Feature: Early Exit при наличии данных в KB
     Then early exit = FALSE
     And переход к Avito Parser
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Нет web_search_data — early exit НЕ активируется
     Given smart_article = 'SMART_123'
     And reference_photos существуют
@@ -116,6 +86,7 @@ Feature: Early Exit при наличии данных в KB
     Then early exit = FALSE
     And переход к Avito Parser
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: avito_status != 'ok' — early exit НЕ активируется
     """
     Статусы 'insufficient_originals', 'no_originals', 'model_error'
@@ -135,6 +106,7 @@ Feature: Early Exit при наличии данных в KB
   # 2. ТОЧКА 1: ПОЛНЫЙ РАСЧЁТ ЭКОНОМИКИ
   # ═══════════════════════════════════════════════════════════════
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Точка 1 — расчёт выгодности при early exit
     """
     Полный расчёт с учётом доставки и цены USA.
@@ -162,6 +134,7 @@ Feature: Early Exit при наличии данных в KB
     And результат: ВЫГОДНО
     And переход к Agent 2 (пропуск Avito/Agent1/WebSearch)
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Точка 1 — невыгодно по max_buy_price
     Given early exit = TRUE
     And из KB:
@@ -182,6 +155,7 @@ Feature: Early Exit при наличии данных в KB
     And REJECT с причиной "Невыгодно по данным из KB (early exit)"
     And Agent 2 НЕ вызывается
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Точка 1 — дешевле в USA
     """
     Если ebay_price >= min_price_usa, смысла покупать нет.
@@ -196,6 +170,7 @@ Feature: Early Exit при наличии данных в KB
     Then REJECT с причиной "В США дешевле: $45"
     And reject_type = 'usa_cheaper'
 
+  # @impl: src/stages/kb_check.py:KBCheckStub.check
   Scenario: Точка 1 — min_price_usa отсутствует
     """
     Если цена USA не найдена — пропускаем эту проверку.

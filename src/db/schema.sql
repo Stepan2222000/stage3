@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS import_validation.sessions (
     total_items     INT NOT NULL,
     processed_items INT DEFAULT 0,
     status          VARCHAR(20) NOT NULL DEFAULT 'RUNNING',
+    error_reason    TEXT NULL,
 
     CONSTRAINT chk_sessions_status
         CHECK (status IN ('RUNNING', 'COMPLETED', 'FAILED'))

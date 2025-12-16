@@ -8,49 +8,6 @@ source: greenfield
 validates:
   - US-1
   - US-8
-implemented_by:
-  # Scenario: Структура таблицы sessions
-  - path: src/db/schema.sql
-    method: CREATE TABLE sessions
-    scenario: "#sessions-table-structure"
-  # Scenario: Структура таблицы article_processing
-  - path: src/db/schema.sql
-    method: CREATE TABLE article_processing
-    scenario: "#article-processing-table-structure"
-  # Scenario: Структура таблицы stage_history
-  - path: src/db/schema.sql
-    method: CREATE TABLE stage_history
-    scenario: "#stage-history-table-structure"
-  # Scenario: Структура таблицы smart_article_status
-  - path: src/db/schema.sql
-    method: CREATE TABLE smart_article_status
-    scenario: "#smart-article-status-table-structure"
-  # Scenario: Структура таблицы reference_photos
-  - path: src/db/schema.sql
-    method: CREATE TABLE reference_photos
-    scenario: "#reference-photos-table-structure"
-  # Scenario: Структура таблицы web_search_data
-  - path: src/db/schema.sql
-    method: CREATE TABLE web_search_data
-    scenario: "#web-search-data-table-structure"
-  # Scenario: Структура таблицы validation_history
-  - path: src/db/schema.sql
-    method: CREATE TABLE validation_history
-    scenario: "#validation-history-table-structure"
-  # Scenario: Создание индексов для производительности
-  - path: src/db/schema.sql
-    method: CREATE INDEX
-    scenario: "#create-indexes"
-  # Константы статусов
-  - path: src/config.py
-    method: SessionStatus
-    scenario: "#sessions-table-structure"
-  - path: src/config.py
-    method: ProcessingStage
-    scenario: "#article-processing-table-structure"
-  - path: src/config.py
-    method: OverallStatus
-    scenario: "#article-processing-table-structure"
 navigation:
   previous: null
   next: null
@@ -83,6 +40,8 @@ Feature: Схема базы данных Knowledge Base
   # 1. ТАБЛИЦА SESSIONS
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE TABLE sessions
+  # @impl: src/config.py:SessionStatus
   Scenario: Структура таблицы sessions
     """
     Один запуск программы = одна сессия.
@@ -107,6 +66,9 @@ Feature: Схема базы данных Knowledge Base
   # 2. ТАБЛИЦА ARTICLE_PROCESSING
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE TABLE article_processing
+  # @impl: src/config.py:ProcessingStage
+  # @impl: src/config.py:OverallStatus
   Scenario: Структура таблицы article_processing
     """
     Статус обработки каждого eBay item.
@@ -136,6 +98,7 @@ Feature: Схема базы данных Knowledge Base
   # 3. ТАБЛИЦА STAGE_HISTORY
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE TABLE stage_history
   Scenario: Структура таблицы stage_history
     """
     История прохождения этапов для аналитики.
@@ -161,6 +124,7 @@ Feature: Схема базы данных Knowledge Base
   # 4. ТАБЛИЦА SMART_ARTICLE_STATUS
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE TABLE smart_article_status
   Scenario: Структура таблицы smart_article_status
     """
     Агрегированный статус по smart_article от Agent 1.
@@ -226,6 +190,7 @@ Feature: Схема базы данных Knowledge Base
   # 5. ТАБЛИЦА REFERENCE_PHOTOS
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE TABLE reference_photos
   Scenario: Структура таблицы reference_photos
     """
     Эталонные фото от Agent 1.
@@ -266,6 +231,7 @@ Feature: Схема базы данных Knowledge Base
   # 6. ТАБЛИЦА WEB_SEARCH_DATA
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE TABLE web_search_data
   Scenario: Структура таблицы web_search_data
     """
     Данные из Web Search (ВЕЧНЫЕ, не обновляются).
@@ -321,6 +287,7 @@ Feature: Схема базы данных Knowledge Base
   # 7. ТАБЛИЦА VALIDATION_HISTORY
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE TABLE validation_history
   Scenario: Структура таблицы validation_history
     """
     История валидации по каждому eBay item.
@@ -372,6 +339,7 @@ Feature: Схема базы данных Knowledge Base
   # 8. ИНДЕКСЫ
   # ===================================================================
 
+  # @impl: src/db/schema.sql:CREATE INDEX
   Scenario: Создание индексов для производительности
     Given таблицы созданы
 

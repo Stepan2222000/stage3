@@ -4,7 +4,9 @@
 Validates: US-1, US-8
 """
 
+import asyncio
 import logging
+from functools import wraps
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -14,10 +16,44 @@ from ..config import (
     OverallStatus,
     SessionStatus,
     StageHistoryStatus,
+    Decision,
+    RejectType,
 )
 from .ebay_input import EbayItem
 
 logger = logging.getLogger(__name__)
+
+
+def retry_on_db_error(max_attempts: int = 3, delay: float = 1.0):
+    """
+    Декоратор для retry при ошибках БД.
+
+    Args:
+        max_attempts: Максимальное количество попыток
+        delay: Базовая задержка между попытками (увеличивается экспоненциально)
+    """
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, **kwargs):
+            last_error = None
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    return await func(*args, **kwargs)
+                except Exception as e:
+                    last_error = e
+                    if attempt < max_attempts:
+                        logger.warning(
+                            f"{func.__name__} attempt {attempt}/{max_attempts} failed: {e}, "
+                            f"retrying in {delay * attempt}s..."
+                        )
+                        await asyncio.sleep(delay * attempt)
+                    else:
+                        logger.error(
+                            f"{func.__name__} failed after {max_attempts} attempts: {e}"
+                        )
+            raise last_error
+        return wrapper
+    return decorator
 
 
 class SessionManager:
@@ -96,29 +132,29 @@ class SessionManager:
 
         pool = await self._get_pool()
 
-        # Bulk insert
-        values = [
-            (
-                item.number,
-                session_id,
-                ProcessingStage.KB_CHECK,
-                OverallStatus.PENDING,
-            )
-            for item in ebay_items
-        ]
+        # asyncpg Pool не имеет executemany, используем транзакцию с циклом
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                inserted = 0
+                for item in ebay_items:
+                    result = await conn.execute(
+                        f"""
+                        INSERT INTO {self.SCHEMA}.article_processing
+                            (ebay_item_id, session_id, current_stage, overall_status, created_at, updated_at)
+                        VALUES ($1, $2, $3, $4, NOW(), NOW())
+                        ON CONFLICT (ebay_item_id) DO NOTHING
+                        """,
+                        item.number,
+                        session_id,
+                        ProcessingStage.KB_CHECK,
+                        OverallStatus.PENDING,
+                    )
+                    # asyncpg возвращает "INSERT 0 1" при успешной вставке
+                    if result and "INSERT 0 1" in result:
+                        inserted += 1
 
-        await pool.executemany(
-            f"""
-            INSERT INTO {self.SCHEMA}.article_processing
-                (ebay_item_id, session_id, current_stage, overall_status, created_at, updated_at)
-            VALUES ($1, $2, $3, $4, NOW(), NOW())
-            ON CONFLICT (ebay_item_id) DO NOTHING
-            """,
-            values,
-        )
-
-        logger.info(f"Initialized {len(ebay_items)} items for session {session_id}")
-        return len(ebay_items)
+                logger.info(f"Initialized {inserted}/{len(ebay_items)} items for session {session_id}")
+                return inserted
 
     # ========================================
     # Дедупликация
@@ -173,6 +209,7 @@ class SessionManager:
     # ========================================
 
     # @scenario:orchestration:session-management#update-stage-next
+    @retry_on_db_error(max_attempts=3, delay=1.0)
     async def update_stage(
         self,
         ebay_item_id: str,
@@ -219,31 +256,42 @@ class SessionManager:
         """
         pool = await self._get_pool()
 
-        # Если завершающий статус, записываем completed_at
-        completed_at = None
-        if status in (
+        # Используем SQL NOW() вместо Python datetime для консистентности
+        needs_completed = status in (
             StageHistoryStatus.COMPLETED,
             StageHistoryStatus.SKIPPED,
             StageHistoryStatus.ERROR
-        ):
-            completed_at = datetime.now()
-
-        await pool.execute(
-            f"""
-            INSERT INTO {self.SCHEMA}.stage_history
-                (ebay_item_id, stage, status, error_message, started_at, completed_at)
-            VALUES ($1, $2, $3, $4, NOW(), $5)
-            """,
-            ebay_item_id,
-            stage,
-            status,
-            error,
-            completed_at,
         )
+
+        if needs_completed:
+            await pool.execute(
+                f"""
+                INSERT INTO {self.SCHEMA}.stage_history
+                    (ebay_item_id, stage, status, error_message, started_at, completed_at)
+                VALUES ($1, $2, $3, $4, NOW(), NOW())
+                """,
+                ebay_item_id,
+                stage,
+                status,
+                error,
+            )
+        else:
+            await pool.execute(
+                f"""
+                INSERT INTO {self.SCHEMA}.stage_history
+                    (ebay_item_id, stage, status, error_message, started_at, completed_at)
+                VALUES ($1, $2, $3, $4, NOW(), NULL)
+                """,
+                ebay_item_id,
+                stage,
+                status,
+                error,
+            )
 
     # @scenario:orchestration:session-management#item-completed-success
     # @scenario:orchestration:session-management#item-rejected
     # @scenario:results:save-decision#update-session-progress
+    @retry_on_db_error(max_attempts=3, delay=1.0)
     async def mark_completed(self, ebay_item_id: str) -> None:
         """
         Завершение обработки item.
@@ -253,32 +301,36 @@ class SessionManager:
         """
         pool = await self._get_pool()
 
-        # Обновить article_processing
-        await pool.execute(
-            f"""
-            UPDATE {self.SCHEMA}.article_processing
-            SET current_stage = $1, overall_status = $2, updated_at = NOW()
-            WHERE ebay_item_id = $3
-            """,
-            ProcessingStage.DONE,
-            OverallStatus.COMPLETED,
-            ebay_item_id,
-        )
+        # Оба UPDATE в одной транзакции для консистентности
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                # Обновить article_processing
+                await conn.execute(
+                    f"""
+                    UPDATE {self.SCHEMA}.article_processing
+                    SET current_stage = $1, overall_status = $2, updated_at = NOW()
+                    WHERE ebay_item_id = $3
+                    """,
+                    ProcessingStage.DONE,
+                    OverallStatus.COMPLETED,
+                    ebay_item_id,
+                )
 
-        # Увеличить processed_items в сессии
-        await pool.execute(
-            f"""
-            UPDATE {self.SCHEMA}.sessions s
-            SET processed_items = processed_items + 1
-            FROM {self.SCHEMA}.article_processing ap
-            WHERE ap.session_id = s.id AND ap.ebay_item_id = $1
-            """,
-            ebay_item_id,
-        )
+                # Увеличить processed_items в сессии
+                await conn.execute(
+                    f"""
+                    UPDATE {self.SCHEMA}.sessions s
+                    SET processed_items = processed_items + 1
+                    FROM {self.SCHEMA}.article_processing ap
+                    WHERE ap.session_id = s.id AND ap.ebay_item_id = $1
+                    """,
+                    ebay_item_id,
+                )
 
         logger.debug(f"Item {ebay_item_id} marked as completed")
 
     # @scenario:orchestration:session-management#stage-error
+    @retry_on_db_error(max_attempts=3, delay=1.0)
     async def mark_error(
         self,
         ebay_item_id: str,
@@ -295,29 +347,37 @@ class SessionManager:
         """
         pool = await self._get_pool()
 
-        await pool.execute(
-            f"""
-            UPDATE {self.SCHEMA}.article_processing
-            SET overall_status = $1,
-                error_stage = $2,
-                error_message = $3,
-                retry_count = retry_count + 1,
-                updated_at = NOW()
-            WHERE ebay_item_id = $4
-            """,
-            OverallStatus.ERROR,
-            stage,
-            error,
-            ebay_item_id,
-        )
+        # UPDATE + INSERT в одной транзакции для консистентности
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    f"""
+                    UPDATE {self.SCHEMA}.article_processing
+                    SET overall_status = $1,
+                        error_stage = $2,
+                        error_message = $3,
+                        retry_count = retry_count + 1,
+                        updated_at = NOW()
+                    WHERE ebay_item_id = $4
+                    """,
+                    OverallStatus.ERROR,
+                    stage,
+                    error,
+                    ebay_item_id,
+                )
 
-        # Записать в историю
-        await self.record_stage_history(
-            ebay_item_id,
-            stage,
-            StageHistoryStatus.ERROR,
-            error
-        )
+                # Записать в историю (внутри транзакции)
+                await conn.execute(
+                    f"""
+                    INSERT INTO {self.SCHEMA}.stage_history
+                        (ebay_item_id, stage, status, error_message, started_at, completed_at)
+                    VALUES ($1, $2, $3, $4, NOW(), NOW())
+                    """,
+                    ebay_item_id,
+                    stage,
+                    StageHistoryStatus.ERROR,
+                    error,
+                )
 
         logger.warning(f"Item {ebay_item_id} error at {stage}: {error}")
 
@@ -423,10 +483,11 @@ class SessionManager:
         await pool.execute(
             f"""
             UPDATE {self.SCHEMA}.sessions
-            SET status = $1, completed_at = NOW()
-            WHERE id = $2
+            SET status = $1, completed_at = NOW(), error_reason = $2
+            WHERE id = $3
             """,
             SessionStatus.FAILED,
+            reason,
             session_id,
         )
 
@@ -477,6 +538,7 @@ class SessionManager:
     # @scenario:results:save-decision#save-clarify-decision
     # @scenario:results:save-decision#update-min-rejected-price-on-reject
     # @scenario:kb-check:fast-reject#update-min-rejected-price
+    @retry_on_db_error(max_attempts=3, delay=1.0)
     async def save_validation_result(
         self,
         ebay_item_id: str,
@@ -509,37 +571,60 @@ class SessionManager:
         """
         pool = await self._get_pool()
 
-        row = await pool.fetchrow(
-            f"""
-            INSERT INTO {self.SCHEMA}.validation_history (
-                ebay_item_id, smart_article, seller_id, seller_name,
-                decision, reject_type,
-                ebay_price, max_buy_price, min_price_avito, min_price_usa,
-                weight_used, reasoning_full, clarify_message, processing_time_ms,
-                created_at
-            ) VALUES (
-                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW()
-            )
-            RETURNING id
-            """,
-            ebay_item_id,
-            smart_article,
-            seller_id,
-            seller_name,
-            decision,
-            reject_type,
-            ebay_price,
-            max_buy_price,
-            min_price_avito,
-            min_price_usa,
-            weight_used,
-            reasoning_full,
-            clarify_message,
-            processing_time_ms,
-        )
+        # INSERT + UPDATE min_rejected_price в одной транзакции
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    f"""
+                    INSERT INTO {self.SCHEMA}.validation_history (
+                        ebay_item_id, smart_article, seller_id, seller_name,
+                        decision, reject_type,
+                        ebay_price, max_buy_price, min_price_avito, min_price_usa,
+                        weight_used, reasoning_full, clarify_message, processing_time_ms,
+                        created_at
+                    ) VALUES (
+                        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW()
+                    )
+                    RETURNING id
+                    """,
+                    ebay_item_id,
+                    smart_article,
+                    seller_id,
+                    seller_name,
+                    decision,
+                    reject_type,
+                    ebay_price,
+                    max_buy_price,
+                    min_price_avito,
+                    min_price_usa,
+                    weight_used,
+                    reasoning_full,
+                    clarify_message,
+                    processing_time_ms,
+                )
 
-        logger.info(
-            f"Saved validation result for {ebay_item_id}: "
-            f"decision={decision}, reject_type={reject_type}"
-        )
-        return row['id']
+                # Обновить min_rejected_price при REJECT(price) для Fast Reject
+                if (decision == Decision.REJECT and
+                    reject_type == RejectType.PRICE and
+                    smart_article and
+                    ebay_price is not None):
+                    await conn.execute(
+                        f"""
+                        UPDATE {self.SCHEMA}.smart_article_status
+                        SET min_rejected_price = LEAST(
+                            COALESCE(min_rejected_price, $1),
+                            $1
+                        ),
+                        updated_at = NOW()
+                        WHERE smart_article = $2
+                        """,
+                        ebay_price,
+                        smart_article,
+                    )
+                    logger.info(f"Updated min_rejected_price for {smart_article} to {ebay_price}")
+
+                logger.info(
+                    f"Saved validation result for {ebay_item_id}: "
+                    f"decision={decision}, reject_type={reject_type}"
+                )
+                return row['id']

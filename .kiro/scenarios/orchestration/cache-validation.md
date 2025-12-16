@@ -8,39 +8,6 @@ source: greenfield
 validates:
   - US-1
   - US-3
-implemented_by:
-  # Scenario: newly_parsed > 0 - запуск Agent 1
-  - path: src/orchestrator/orchestrator.py
-    method: _run_pipeline
-    scenario: "#newly-parsed-run-agent1"
-  # Scenario: Валидация кэша - всё ОК
-  - path: src/orchestrator/orchestrator.py
-    method: _check_cache_validity
-    scenario: "#cache-valid-ok"
-  # Scenario: Валидация кэша - avito_status != 'ok' - REJECT
-  - path: src/orchestrator/orchestrator.py
-    method: _check_cache_validity
-    scenario: "#cache-invalid-status-reject"
-  # Scenario: Валидация кэша - original_count < min - REJECT
-  - path: src/orchestrator/orchestrator.py
-    method: _check_cache_validity
-    scenario: "#cache-insufficient-originals-reject"
-  # Scenario: Валидация кэша - нет данных Agent 1 - первый раз
-  - path: src/orchestrator/orchestrator.py
-    method: _check_cache_validity
-    scenario: "#cache-no-data-first-time"
-  # Scenario: Нет объявлений вообще - REJECT
-  - path: src/orchestrator/orchestrator.py
-    method: _run_stage_avito_parser
-    scenario: "#no-listings-reject"
-  # Scenario: avito_status = 'no_originals' - REJECT
-  - path: src/orchestrator/orchestrator.py
-    method: _check_cache_validity
-    scenario: "#cached-no-originals-reject"
-  # Scenario: avito_status = 'model_error' - REJECT
-  - path: src/orchestrator/orchestrator.py
-    method: _check_cache_validity
-    scenario: "#cached-model-error-reject"
 navigation:
   previous: "@scenario:avito-parser:cached-parsing"
   next: "@scenario:agent1:filter-originals"
@@ -74,6 +41,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
   # 1. ЕСТЬ НОВЫЕ ОБЪЯВЛЕНИЯ - НУЖЕН AGENT 1
   # ===================================================================
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._run_pipeline
   Scenario: newly_parsed > 0 - запуск Agent 1
     """
     Появились новые объявления - нужен повторный анализ Agent 1.
@@ -96,6 +64,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
   # 2. ВСЁ ИЗ КЭША - ПРОВЕРКА D_CACHE_OK
   # ===================================================================
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._check_cache_validity
   Scenario: Валидация кэша - всё ОК
     """
     Данные Agent 1 в KB валидны - используем их.
@@ -119,6 +88,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
     And Agent 1 НЕ вызывается
     And переход к D_WEB (проверка web_search_data)
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._check_cache_validity
   Scenario: Валидация кэша - avito_status != 'ok' - REJECT
     """
     Ранее Agent 1 не нашёл достаточно оригиналов.
@@ -139,6 +109,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
     And reject_type = 'cached_insufficient_originals'
     And Agent 1 НЕ вызывается
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._check_cache_validity
   Scenario: Валидация кэша - original_count < min - REJECT
     """
     Даже если avito_status='ok', проверяем порог.
@@ -158,6 +129,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
     Then REJECT с причиной "Недостаточно оригиналов в кэше"
     And reject_type = 'cached_insufficient_originals'
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._check_cache_validity
   Scenario: Валидация кэша - нет данных Agent 1 - первый раз
     """
     Артикул обрабатывается впервые - нужен Agent 1.
@@ -177,6 +149,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
   # 3. EDGE CASES
   # ===================================================================
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._run_stage_avito_parser
   Scenario: Нет объявлений вообще - REJECT
     """
     Avito Parser не вернул ни одного объявления.
@@ -192,6 +165,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
     Then REJECT с причиной "Нет объявлений на Avito"
     And reject_type = 'no_avito_listings'
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._check_cache_validity
   Scenario: avito_status = 'no_originals' - REJECT
     """
     Все объявления были подделками.
@@ -204,6 +178,7 @@ Feature: Проверка валидности кэша (D_CACHE_OK)
     Then REJECT с причиной "Оригиналы не найдены (из кэша)"
     And reject_type = 'cached_no_originals'
 
+  # @impl: src/orchestrator/orchestrator.py:Orchestrator._check_cache_validity
   Scenario: avito_status = 'model_error' - REJECT
     """
     Предыдущий вызов Agent 1 завершился ошибкой.

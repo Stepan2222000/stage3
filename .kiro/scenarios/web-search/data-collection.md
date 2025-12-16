@@ -7,31 +7,6 @@ status: implemented
 source: greenfield
 validates:
   - US-6
-implemented_by:
-  # Scenario: Web Search НЕ выполняется если данные есть
-  - path: src/stages/web_search.py
-    method: WebSearchStub.search
-    scenario: "#skip-if-data-exists"
-  # Scenario: Агрегация цен - минимум
-  - path: src/stages/web_search.py
-    method: WebSearchStub.search
-    scenario: "#aggregate-prices-min"
-  # Scenario: Агрегация веса - приоритет Smart
-  - path: src/stages/web_search.py
-    method: WebSearchStub.search
-    scenario: "#aggregate-weight-smart-priority"
-  # Scenario: Агрегация веса - среднее из Web
-  - path: src/stages/web_search.py
-    method: WebSearchStub.search
-    scenario: "#aggregate-weight-web-average"
-  # Scenario: Сохранение - данные найдены
-  - path: src/stages/web_search.py
-    method: WebSearchStub.search
-    scenario: "#save-data-found"
-  # Scenario: Результат Web Search
-  - path: src/stages/web_search.py
-    method: WebSearchResult
-    scenario: "#web-search-result-format"
 navigation:
   previous: "@scenario:economics:profit-calculation"
   next: "@scenario:agent2:final-decision"
