@@ -9,7 +9,7 @@ validates:
   - US-1
 implemented_by: []
 navigation:
-  previous: null
+  previous: "@scenario:orchestration:ebay-input-format"
   next: "@scenario:kb-check:fast-reject"
 ---
 
@@ -263,4 +263,4 @@ Feature: Оркестрация batch-обработки
 
 | Предыдущий | Текущий | Следующий |
 |------------|---------|-----------|
-| — | Batch Processing | [Fast Reject](../kb-check/fast-reject.md) |
+| [eBay Input Format](ebay-input-format.md) | Batch Processing | [Fast Reject](../kb-check/fast-reject.md) |

@@ -9,7 +9,7 @@ validates:
   - US-4
 implemented_by: []
 navigation:
-  previous: "@scenario:avito-parser:cached-parsing"
+  previous: "@scenario:orchestration:cache-validation"
   next: "@scenario:economics:profit-calculation"
 ---
 
@@ -341,4 +341,4 @@ Feature: Фильтрация оригиналов (Agent 1)
 
 | Предыдущий | Текущий | Следующий |
 |------------|---------|-----------|
-| [Cached Parsing](../avito-parser/cached-parsing.md) | Filter Originals | [Profit Calculation](../economics/profit-calculation.md) |
+| [Cache Validation](../orchestration/cache-validation.md) | Filter Originals | [Profit Calculation](../economics/profit-calculation.md) |

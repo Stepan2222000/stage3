@@ -14,7 +14,7 @@ implemented_by:
     class: ArticleResult
 navigation:
   previous: "@scenario:kb-check:early-exit"
-  next: "@scenario:agent1:filter-originals"
+  next: "@scenario:orchestration:cache-validation"
 ---
 
 # Avito Parser — получение данных объявлений
@@ -149,4 +149,4 @@ for articulum, result in results.items():
 
 | Предыдущий | Текущий | Следующий |
 |------------|---------|-----------|
-| [Early Exit](../kb-check/early-exit.md) | Avito Parser | [Filter Originals](../agent1/filter-originals.md) |
+| [Early Exit](../kb-check/early-exit.md) | Avito Parser | [Cache Validation](../orchestration/cache-validation.md) |
