@@ -3,11 +3,43 @@ id: "@scenario:orchestration:batch-processing"
 domain: orchestration
 name: batch-processing
 title: "Оркестрация batch-обработки eBay объявлений"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-1
-implemented_by: []
+implemented_by:
+  # Scenario: Создание сессии и инициализация batch
+  - path: src/orchestrator/orchestrator.py
+    method: run
+    scenario: "#create-session-init-batch"
+  # Scenario: Группировка eBay items по smart_article
+  - path: src/orchestrator/orchestrator.py
+    method: _group_by_smart_article
+    scenario: "#group-by-smart-article"
+  # Scenario: Поэтапная обработка всех групп
+  - path: src/orchestrator/orchestrator.py
+    method: _run_pipeline
+    scenario: "#sequential-stage-processing"
+  # Scenario: Обработка ошибки группы на этапах 1-4
+  - path: src/orchestrator/orchestrator.py
+    method: _run_pipeline
+    scenario: "#group-error-handling"
+  # Scenario: STOP batch при невалидном JSON от Agent 2
+  - path: src/orchestrator/orchestrator.py
+    method: run
+    scenario: "#stop-batch-invalid-json"
+  # Scenario: Продолжение при timeout/API ошибке Agent 2
+  - path: src/orchestrator/orchestrator.py
+    method: _run_stage_agent_2
+    scenario: "#continue-on-timeout"
+  # Scenario: Продолжение обработки после перезапуска
+  - path: src/orchestrator/orchestrator.py
+    method: resume
+    scenario: "#resume-after-restart"
+  # Scenario: Успешное завершение batch
+  - path: src/orchestrator/orchestrator.py
+    method: run
+    scenario: "#batch-completed-success"
 navigation:
   previous: "@scenario:orchestration:ebay-input-format"
   next: "@scenario:kb-check:fast-reject"

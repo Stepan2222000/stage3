@@ -3,11 +3,49 @@ id: "@scenario:orchestration:ebay-input-format"
 domain: orchestration
 name: ebay-input-format
 title: "Формат входных данных eBay объявлений"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-1
-implemented_by: []
+implemented_by:
+  # Scenario: Полная структура eBay объявления
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItem
+    scenario: "#full-ebay-structure"
+  # Scenario: Понимание полей цены
+  # Scenario: Доставка включена в price
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItem.price
+    scenario: "#price-fields-understanding, #delivery-included-in-price"
+  # Scenario: Структура item_specifics
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItemParser.extract_article_values
+    scenario: "#item-specifics-structure"
+  # Scenario: item_specifics отсутствует
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItemParser.parse
+    scenario: "#item-specifics-missing"
+  # Scenario: Формат фотографий eBay
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItem.photos_to_base64
+    scenario: "#photos-format"
+  # Scenario: eBay объявление без фото
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItemParser.parse
+    scenario: "#ebay-without-photos"
+  # Scenario: Поле condition не проверяется программно
+  # Scenario: Возможные значения condition
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItemParser.parse
+    scenario: "#condition-not-validated, #condition-possible-values"
+  # Scenario: Артикулы для поиска smart_article
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItem.get_articles_for_lookup
+    scenario: "#articles-for-lookup"
+  # Scenario: Нет артикулов в item
+  - path: src/orchestrator/ebay_input.py
+    method: EbayItemParser.parse
+    scenario: "#no-articles-in-item"
 navigation:
   previous: "@scenario:orchestration:session-management"
   next: "@scenario:orchestration:batch-processing"

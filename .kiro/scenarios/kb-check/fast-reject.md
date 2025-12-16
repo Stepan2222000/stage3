@@ -3,11 +3,35 @@ id: "@scenario:kb-check:fast-reject"
 domain: kb-check
 name: fast-reject
 title: "Быстрый отказ по истории цен"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-2
-implemented_by: []
+implemented_by:
+  # Scenario: Определение smart_article через Smart таблицу
+  - path: src/orchestrator/orchestrator.py
+    method: _lookup_smart_article
+    scenario: "#lookup-smart-article"
+  # Scenario: Артикул не найден в Smart таблице
+  - path: src/orchestrator/orchestrator.py
+    method: _group_by_smart_article
+    scenario: "#smart-article-not-found"
+  # Scenario: Быстрый отказ — цена выше предыдущего reject
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#fast-reject-price-higher"
+  # Scenario: Нет быстрого отказа — цена ниже или равна
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#no-fast-reject-price-lower"
+  # Scenario: Нет истории отказов
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#no-rejection-history"
+  # Scenario: Обновление min_rejected_price при новом reject
+  - path: src/orchestrator/session.py
+    method: save_validation_result
+    scenario: "#update-min-rejected-price"
 navigation:
   previous: "@scenario:orchestration:batch-processing"
   next: "@scenario:kb-check:early-exit"

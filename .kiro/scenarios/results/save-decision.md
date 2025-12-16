@@ -3,11 +3,35 @@ id: "@scenario:results:save-decision"
 domain: results
 name: save-decision
 title: "Сохранение результатов валидации"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-8
-implemented_by: []
+implemented_by:
+  # Scenario: Сохранение решения BUY в validation_history
+  - path: src/orchestrator/session.py
+    method: save_validation_result
+    scenario: "#save-buy-decision"
+  # Scenario: Сохранение решения REJECT
+  - path: src/orchestrator/session.py
+    method: save_validation_result
+    scenario: "#save-reject-decision"
+  # Scenario: Сохранение решения CLARIFY
+  - path: src/orchestrator/session.py
+    method: save_validation_result
+    scenario: "#save-clarify-decision"
+  # Scenario: Обновление min_rejected_price при REJECT по цене
+  - path: src/orchestrator/session.py
+    method: save_validation_result
+    scenario: "#update-min-rejected-price-on-reject"
+  # Scenario: Обновление прогресса сессии
+  - path: src/orchestrator/session.py
+    method: mark_completed
+    scenario: "#update-session-progress"
+  # Scenario: Завершение сессии
+  - path: src/orchestrator/session.py
+    method: complete_session
+    scenario: "#complete-session"
 navigation:
   previous: "@scenario:agent2:final-decision"
   next: null

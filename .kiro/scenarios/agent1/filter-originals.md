@@ -3,11 +3,47 @@ id: "@scenario:agent1:filter-originals"
 domain: agent1
 name: filter-originals
 title: "Фильтрация оригиналов и выбор эталонных фото (Agent 1)"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-4
-implemented_by: []
+implemented_by:
+  # Scenario: Подготовка входных данных
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#prepare-input-data"
+  # Scenario: Классификация - оригинал
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#classify-original"
+  # Scenario: Классификация - подделка
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#classify-fake"
+  # Scenario: Классификация - б/у
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#classify-used"
+  # Scenario: Подсчёт уникальных оригиналов
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#count-unique-originals"
+  # Scenario: Вычисление минимальной цены
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#calculate-min-price"
+  # Scenario: STOP - нет оригиналов
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#stop-no-originals"
+  # Scenario: STOP - недостаточно оригиналов
+  - path: src/stages/agent_1.py
+    method: Agent1Stub.filter
+    scenario: "#stop-insufficient-originals"
+  # Scenario: Результат Agent 1
+  - path: src/stages/agent_1.py
+    method: Agent1Result
+    scenario: "#json-response-format"
 navigation:
   previous: "@scenario:orchestration:cache-validation"
   next: "@scenario:economics:profit-calculation"

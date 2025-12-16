@@ -3,11 +3,58 @@ id: "@scenario:orchestration:session-management"
 domain: orchestration
 name: session-management
 title: "Управление сессиями и состоянием обработки"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-1
-implemented_by: []
+implemented_by:
+  # Scenario: Создание новой сессии
+  - path: src/orchestrator/session.py
+    method: create_session
+    scenario: "#create-new-session"
+  # Scenario: Инициализация article_processing для batch
+  - path: src/orchestrator/session.py
+    method: init_article_processing
+    scenario: "#init-article-processing"
+  # Scenario: Дедупликация - item уже обработан ранее
+  # Scenario: Дедупликация - новый item
+  - path: src/orchestrator/session.py
+    method: deduplicate_items
+    scenario: "#dedup-already-processed, #dedup-new-item"
+  # Scenario: Переход артикула на следующий этап
+  - path: src/orchestrator/session.py
+    method: update_stage
+    scenario: "#update-stage-next"
+  # Scenario: Этап пропущен (SKIPPED)
+  - path: src/orchestrator/session.py
+    method: record_stage_history
+    scenario: "#stage-skipped"
+  # Scenario: Ошибка на этапе
+  - path: src/orchestrator/session.py
+    method: mark_error
+    scenario: "#stage-error"
+  # Scenario: Успешное завершение артикула
+  # Scenario: Артикул отклонён (REJECT)
+  - path: src/orchestrator/session.py
+    method: mark_completed
+    scenario: "#item-completed-success, #item-rejected"
+  # Scenario: Продолжение с места остановки
+  - path: src/orchestrator/session.py
+    method: find_running_session
+    scenario: "#resume-from-stop"
+  # Scenario: Определение этапа для продолжения
+  - path: src/orchestrator/session.py
+    method: get_pending_items
+    scenario: "#determine-resume-stage"
+  # Scenario: Успешное завершение сессии
+  # Scenario: Сессия завершена с ошибками
+  - path: src/orchestrator/session.py
+    method: complete_session
+    scenario: "#session-completed-success, #session-completed-with-errors"
+  # Scenario: Критическая ошибка - STOP batch
+  - path: src/orchestrator/session.py
+    method: fail_session
+    scenario: "#critical-error-stop-batch"
 navigation:
   previous: null
   next: "@scenario:orchestration:batch-processing"

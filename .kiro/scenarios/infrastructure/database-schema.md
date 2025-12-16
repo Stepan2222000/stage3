@@ -3,12 +3,54 @@ id: "@scenario:infrastructure:database-schema"
 domain: infrastructure
 name: database-schema
 title: "Схема базы данных Knowledge Base"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-1
   - US-8
-implemented_by: []
+implemented_by:
+  # Scenario: Структура таблицы sessions
+  - path: src/db/schema.sql
+    method: CREATE TABLE sessions
+    scenario: "#sessions-table-structure"
+  # Scenario: Структура таблицы article_processing
+  - path: src/db/schema.sql
+    method: CREATE TABLE article_processing
+    scenario: "#article-processing-table-structure"
+  # Scenario: Структура таблицы stage_history
+  - path: src/db/schema.sql
+    method: CREATE TABLE stage_history
+    scenario: "#stage-history-table-structure"
+  # Scenario: Структура таблицы smart_article_status
+  - path: src/db/schema.sql
+    method: CREATE TABLE smart_article_status
+    scenario: "#smart-article-status-table-structure"
+  # Scenario: Структура таблицы reference_photos
+  - path: src/db/schema.sql
+    method: CREATE TABLE reference_photos
+    scenario: "#reference-photos-table-structure"
+  # Scenario: Структура таблицы web_search_data
+  - path: src/db/schema.sql
+    method: CREATE TABLE web_search_data
+    scenario: "#web-search-data-table-structure"
+  # Scenario: Структура таблицы validation_history
+  - path: src/db/schema.sql
+    method: CREATE TABLE validation_history
+    scenario: "#validation-history-table-structure"
+  # Scenario: Создание индексов для производительности
+  - path: src/db/schema.sql
+    method: CREATE INDEX
+    scenario: "#create-indexes"
+  # Константы статусов
+  - path: src/config.py
+    method: SessionStatus
+    scenario: "#sessions-table-structure"
+  - path: src/config.py
+    method: ProcessingStage
+    scenario: "#article-processing-table-structure"
+  - path: src/config.py
+    method: OverallStatus
+    scenario: "#article-processing-table-structure"
 navigation:
   previous: null
   next: null

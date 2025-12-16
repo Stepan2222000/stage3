@@ -3,11 +3,43 @@ id: "@scenario:kb-check:early-exit"
 domain: kb-check
 name: early-exit
 title: "Early Exit при наличии всех данных в KB"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-2
-implemented_by: []
+implemented_by:
+  # Scenario: Все данные в KB — early exit активируется
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#all-data-in-kb"
+  # Scenario: Нет reference_photos — early exit НЕ активируется
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#no-reference-photos"
+  # Scenario: Нет web_search_data — early exit НЕ активируется
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#no-web-search-data"
+  # Scenario: avito_status != 'ok' — early exit НЕ активируется
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#avito-status-not-ok"
+  # Scenario: Точка 1 — расчёт выгодности при early exit
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#point1-calculate-profitability"
+  # Scenario: Точка 1 — невыгодно по max_buy_price
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#point1-unprofitable-price"
+  # Scenario: Точка 1 — дешевле в USA
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#point1-usa-cheaper"
+  # Scenario: Точка 1 — min_price_usa отсутствует
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#point1-no-usa-price"
 navigation:
   previous: "@scenario:kb-check:fast-reject"
   next: "@scenario:avito-parser:cached-parsing"

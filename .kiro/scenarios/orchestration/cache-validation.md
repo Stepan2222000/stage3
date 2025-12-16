@@ -3,12 +3,44 @@ id: "@scenario:orchestration:cache-validation"
 domain: orchestration
 name: cache-validation
 title: "Проверка валидности кэша после Avito Parser (D_CACHE_OK)"
-status: approved
+status: implemented
 source: greenfield
 validates:
   - US-1
   - US-3
-implemented_by: []
+implemented_by:
+  # Scenario: newly_parsed > 0 - запуск Agent 1
+  - path: src/orchestrator/orchestrator.py
+    method: _run_pipeline
+    scenario: "#newly-parsed-run-agent1"
+  # Scenario: Валидация кэша - всё ОК
+  - path: src/orchestrator/orchestrator.py
+    method: _check_cache_validity
+    scenario: "#cache-valid-ok"
+  # Scenario: Валидация кэша - avito_status != 'ok' - REJECT
+  - path: src/orchestrator/orchestrator.py
+    method: _check_cache_validity
+    scenario: "#cache-invalid-status-reject"
+  # Scenario: Валидация кэша - original_count < min - REJECT
+  - path: src/orchestrator/orchestrator.py
+    method: _check_cache_validity
+    scenario: "#cache-insufficient-originals-reject"
+  # Scenario: Валидация кэша - нет данных Agent 1 - первый раз
+  - path: src/orchestrator/orchestrator.py
+    method: _check_cache_validity
+    scenario: "#cache-no-data-first-time"
+  # Scenario: Нет объявлений вообще - REJECT
+  - path: src/orchestrator/orchestrator.py
+    method: _run_stage_avito_parser
+    scenario: "#no-listings-reject"
+  # Scenario: avito_status = 'no_originals' - REJECT
+  - path: src/orchestrator/orchestrator.py
+    method: _check_cache_validity
+    scenario: "#cached-no-originals-reject"
+  # Scenario: avito_status = 'model_error' - REJECT
+  - path: src/orchestrator/orchestrator.py
+    method: _check_cache_validity
+    scenario: "#cached-model-error-reject"
 navigation:
   previous: "@scenario:avito-parser:cached-parsing"
   next: "@scenario:agent1:filter-originals"

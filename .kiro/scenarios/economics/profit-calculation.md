@@ -7,7 +7,15 @@ status: approved
 source: greenfield
 validates:
   - US-5
-implemented_by: []
+implemented_by:
+  # Scenario: Расчёт max_buy_price
+  # (Реализация в будущем - economics calculator)
+  - path: src/stages/kb_check.py
+    method: KBCheckStub.check
+    scenario: "#calculate-max-buy-price"
+  - path: src/stages/agent_2.py
+    method: Agent2Stub.analyze
+    scenario: "#step2-recalculate-economics"
 navigation:
   previous: "@scenario:agent1:filter-originals"
   next: "@scenario:web-search:data-collection"
