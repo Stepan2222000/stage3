@@ -561,6 +561,40 @@ class Database:
             logger.error(f"Failed to check image hash: {e}")
             return False
 
+    @classmethod
+    async def get_images_by_listing_ids(cls, listing_ids: List[int]) -> Dict[int, List[Image]]:
+        """
+        Получить изображения для списка listing_id.
+
+        Args:
+            listing_ids: Список ID листингов
+
+        Returns:
+            Dict[listing_id] → List[Image] (отсортированы по image_order)
+        """
+        if not listing_ids:
+            return {}
+
+        pool = await cls.get_pool()
+        rows = await pool.fetch(
+            """
+            SELECT id, listing_id, image_order, image_data, image_hash, file_size, created_at
+            FROM image_scraper.images
+            WHERE listing_id = ANY($1)
+            ORDER BY listing_id, image_order
+            """,
+            listing_ids,
+        )
+
+        result: Dict[int, List[Image]] = {lid: [] for lid in listing_ids}
+        for row in rows:
+            image = Image.from_row(dict(row))
+            result[row["listing_id"]].append(image)
+
+        total_images = sum(len(imgs) for imgs in result.values())
+        logger.debug(f"Loaded {total_images} images for {len(listing_ids)} listings")
+        return result
+
     # ========================================
     # Bulk Operations (REQ-DB-001, REQ-DB-005)
     # ========================================
@@ -715,6 +749,14 @@ class Database:
         )
 
         listings = [Listing.from_row(dict(row)) for row in rows]
+
+        # Загрузка изображений для всех листингов
+        if listings:
+            listing_ids = [l.id for l in listings]
+            images_map = await cls.get_images_by_listing_ids(listing_ids)
+            for listing in listings:
+                listing.images = images_map.get(listing.id, [])
+
         logger.debug(f"Found {len(listings)} cached listings for articulum {articulum}")
         return listings
 
@@ -775,11 +817,20 @@ class Database:
 
         # Группировка по articulum
         result: Dict[str, List[Listing]] = {art: [] for art in articles}
+        all_listings: List[Listing] = []
         for row in rows:
             listing = Listing.from_row(dict(row))
             articulum = row["articulum"]
             if articulum in result:
                 result[articulum].append(listing)
+            all_listings.append(listing)
+
+        # Загрузка изображений для всех листингов (один запрос)
+        if all_listings:
+            listing_ids = [l.id for l in all_listings]
+            images_map = await cls.get_images_by_listing_ids(listing_ids)
+            for listing in all_listings:
+                listing.images = images_map.get(listing.id, [])
 
         total = sum(len(lst) for lst in result.values())
         logger.debug(f"Batch: found {total} cached listings for {len(articles)} articles")
@@ -815,7 +866,16 @@ class Database:
             avito_ids,
         )
 
-        return [Listing.from_row(dict(row)) for row in rows]
+        listings = [Listing.from_row(dict(row)) for row in rows]
+
+        # Загрузка изображений для всех листингов
+        if listings:
+            listing_ids = [l.id for l in listings]
+            images_map = await cls.get_images_by_listing_ids(listing_ids)
+            for listing in listings:
+                listing.images = images_map.get(listing.id, [])
+
+        return listings
 
     @classmethod
     async def get_task_statuses_by_avito_ids(cls, avito_ids: List[str]) -> Dict[str, str]:
@@ -898,46 +958,3 @@ class Database:
             validation_status,
         )
         return row["id"]
-
-    # ========================================
-    # Image Loading (для Orchestrator)
-    # ========================================
-
-    @classmethod
-    async def get_images_by_listing_ids(cls, listing_ids: List[int]) -> Dict[int, List[bytes]]:
-        """
-        Загрузка изображений (BYTEA) из БД для списка listing_id.
-
-        Фото уже сохранены скрапером в image_scraper.images.
-        Этот метод просто читает их для возврата Orchestrator'у.
-
-        Args:
-            listing_ids: Список ID листингов
-
-        Returns:
-            Dict[listing_id] → List[bytes] (изображения в порядке image_order)
-        """
-        if not listing_ids:
-            return {}
-
-        pool = await cls.get_pool()
-        rows = await pool.fetch(
-            """
-            SELECT listing_id, image_order, image_data
-            FROM image_scraper.images
-            WHERE listing_id = ANY($1)
-            ORDER BY listing_id, image_order
-            """,
-            listing_ids,
-        )
-
-        # Группировка по listing_id
-        result: Dict[int, List[bytes]] = {lid: [] for lid in listing_ids}
-        for row in rows:
-            listing_id = row["listing_id"]
-            if listing_id in result:
-                result[listing_id].append(row["image_data"])
-
-        total_images = sum(len(imgs) for imgs in result.values())
-        logger.debug(f"Loaded {total_images} images for {len(listing_ids)} listings")
-        return result

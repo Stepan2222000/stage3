@@ -117,8 +117,8 @@ class Listing:
         characteristics: Характеристики товара (JSONB)
         validation_status: Статус валидации из zamer_sys (passed/rejected)
         created_at: Время создания записи
-        image_hashes: Список хешей изображений (для быстрой проверки)
-        photos: Бинарные данные изображений (BYTEA из image_scraper.images)
+        image_hashes: Список хешей изображений (для кэширования)
+        images: Полные данные изображений (bytes)
     """
     id: int
     task_id: int
@@ -132,7 +132,7 @@ class Listing:
     validation_status: ValidationStatus = ValidationStatus.PASSED
     created_at: Optional[datetime] = None
     image_hashes: List[str] = field(default_factory=list)
-    photos: List[bytes] = field(default_factory=list)  # BYTEA из БД
+    images: List["Image"] = field(default_factory=list)
 
     @classmethod
     def from_row(cls, row: Dict[str, Any]) -> "Listing":
@@ -154,9 +154,14 @@ class Listing:
             image_hashes=list(image_hashes) if image_hashes else [],
         )
 
-    def to_dict(self) -> Dict[str, Any]:
-        """Сериализация в dict."""
-        return {
+    def to_dict(self, include_images: bool = True) -> Dict[str, Any]:
+        """
+        Сериализация в dict.
+
+        Args:
+            include_images: Включать ли полные данные изображений (по умолчанию True)
+        """
+        result = {
             "id": self.id,
             "task_id": self.task_id,
             "avito_item_id": self.avito_item_id,
@@ -170,6 +175,9 @@ class Listing:
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "image_hashes": self.image_hashes,
         }
+        if include_images and self.images:
+            result["images"] = [img.to_dict(include_data=True) for img in self.images]
+        return result
 
 
 @dataclass

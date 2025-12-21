@@ -507,38 +507,7 @@ class Controller:
                         f"{result.failed} failed)"
                     )
 
-        # 7. Загрузка фото (BYTEA) для всех listings
-        await self._load_photos_for_results(results)
-
         return results
-
-    async def _load_photos_for_results(
-        self, results: Dict[str, "ArticleResult"]
-    ) -> None:
-        """
-        Загрузка фото из БД для всех listings в результатах.
-
-        Фото уже сохранены скрапером в image_scraper.images.
-        Этот метод читает их и заполняет поле photos в каждом Listing.
-        """
-        # Собираем все listing_ids
-        all_listing_ids = []
-        for result in results.values():
-            all_listing_ids.extend(l.id for l in result.listings)
-
-        if not all_listing_ids:
-            return
-
-        # Загружаем все фото одним запросом
-        photos_map = await Database.get_images_by_listing_ids(all_listing_ids)
-
-        # Заполняем photos в каждом listing
-        for result in results.values():
-            for listing in result.listings:
-                listing.photos = photos_map.get(listing.id, [])
-
-        total_photos = sum(len(imgs) for imgs in photos_map.values())
-        logger.info(f"Loaded {total_photos} photos for {len(all_listing_ids)} listings")
 
     async def wait_for_tasks_completion(
         self,
