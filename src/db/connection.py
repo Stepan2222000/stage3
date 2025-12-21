@@ -1,7 +1,5 @@
 """
 Database connection pool.
-
-@alg: orchestrator/init-session
 """
 import asyncpg
 import structlog

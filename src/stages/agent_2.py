@@ -1,7 +1,5 @@
 """
 Mock Agent 2 (Final Decision).
-
-@alg: agent-2/start
 """
 from decimal import Decimal
 from typing import Optional

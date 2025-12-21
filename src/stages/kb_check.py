@@ -1,7 +1,5 @@
 """
 Mock KB Check.
-
-@alg: kb-check/start
 """
 from decimal import Decimal
 from typing import Optional

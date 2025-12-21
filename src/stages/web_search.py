@@ -1,7 +1,5 @@
 """
 Mock Web Search.
-
-@alg: web-search/start
 """
 from decimal import Decimal
 from typing import Optional

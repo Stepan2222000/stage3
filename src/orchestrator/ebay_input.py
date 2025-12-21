@@ -1,8 +1,5 @@
 """
 Обработка входных данных eBay.
-
-@alg: orchestrator/init-session
-@alg: orchestrator/group-by-smart-article
 """
 import structlog
 from collections import defaultdict
@@ -19,8 +16,6 @@ class EbayInputProcessor:
     def deduplicate(self, listings: list[EbayListing]) -> list[EbayListing]:
         """
         Дедупликация по ebay_item_id (number).
-
-        @alg: orchestrator/init-session
         """
         seen = set()
         unique = []
@@ -108,8 +103,6 @@ class EbayInputProcessor:
 
         1. Дедупликация
         2. Группировка по smart_article
-
-        @alg: orchestrator/init-session
         """
         # Дедупликация
         unique = self.deduplicate(listings)

@@ -1,7 +1,5 @@
 """
 Конфигурация системы валидации.
-
-@alg: orchestrator/init-session
 """
 import os
 from dataclasses import dataclass

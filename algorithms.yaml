@@ -62,6 +62,10 @@ algorithms:
       # ------------------------------------------------------------------------
       start:
         title: "Точка входа Orchestrator"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         docs:
           - ebay-listing-structure
         description: |
@@ -92,6 +96,11 @@ algorithms:
       # ------------------------------------------------------------------------
       init-session:
         title: "Инициализация сессии обработки"
+        file: src/orchestrator/session.py
+        impl_status: partial
+        verified: true
+        verified_date: 2025-12-21
+        impl_notes: "Дедупликация и создание article_processing не реализованы"
         description: |
           Создание сессии в БД и подготовка batch к обработке.
 
@@ -122,6 +131,10 @@ algorithms:
       # ------------------------------------------------------------------------
       group-by-smart-article:
         title: "Группировка по smart"
+        file: src/orchestrator/ebay_input.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Оптимизация обработки: группировка eBay listings по smart.
 
@@ -162,6 +175,10 @@ algorithms:
       # ------------------------------------------------------------------------
       process-stage-kb-check:
         title: "Этап 1: KB CHECK"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Запуск этапа KB CHECK для всех групп.
 
@@ -199,6 +216,10 @@ algorithms:
       # ------------------------------------------------------------------------
       process-stage-avito-parser:
         title: "Этап 2: AVITO PARSER"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Запуск этапа Avito Parser для групп, прошедших KB CHECK.
 
@@ -252,6 +273,10 @@ algorithms:
       # ------------------------------------------------------------------------
       check-cache-valid:
         title: "Проверка валидности кэша (D_CACHE_OK)"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Проверка кэшированных данных от предыдущего Agent 1.
 
@@ -337,6 +362,10 @@ algorithms:
       # ------------------------------------------------------------------------
       process-stage-agent-1:
         title: "Этап 3: AGENT 1 (Filter)"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Запуск этапа Agent 1 для групп с новыми объявлениями.
 
@@ -406,6 +435,10 @@ algorithms:
       # ------------------------------------------------------------------------
       calc-point-2:
         title: "Точка 2: Расчёт экономики (без доставки)"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         docs: margin-formula
         description: |
           Предварительный экономический расчёт ПОСЛЕ Agent 1.
@@ -480,6 +513,10 @@ algorithms:
       # ------------------------------------------------------------------------
       process-stage-web-search:
         title: "Этап 4: WEB SEARCH"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Запуск этапа Web Search для групп без данных в KB.
 
@@ -504,6 +541,10 @@ algorithms:
       # ------------------------------------------------------------------------
       calc-point-3:
         title: "Точка 3: Сравнение с ценой США"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Сравнение цены eBay с минимальной ценой в США.
 
@@ -553,6 +594,10 @@ algorithms:
       # ------------------------------------------------------------------------
       process-stage-agent-2:
         title: "Этап 5: AGENT 2 (Main Brain)"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Запуск этапа Agent 2 для финального анализа.
 
@@ -580,6 +625,11 @@ algorithms:
       # ------------------------------------------------------------------------
       handle-decision:
         title: "Обработка решения Agent 2"
+        file: src/orchestrator/session.py
+        impl_status: partial
+        verified: true
+        verified_date: 2025-12-21
+        impl_notes: "Seller Reputation API не реализован"
         description: |
           Маршрутизация на основе решения Agent 2.
 
@@ -605,6 +655,10 @@ algorithms:
       # ------------------------------------------------------------------------
       finalize-item:
         title: "Финализация обработки item"
+        file: src/orchestrator/session.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Завершение обработки одного eBay item.
 
@@ -650,6 +704,10 @@ algorithms:
       # ------------------------------------------------------------------------
       exit-batch-completed:
         title: "Batch обработан успешно"
+        file: src/orchestrator/session.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Успешное завершение обработки всего batch.
 
@@ -674,6 +732,10 @@ algorithms:
       # ------------------------------------------------------------------------
       exit-batch-failed:
         title: "Batch остановлен из-за критической ошибки"
+        file: src/orchestrator/session.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Критическая ошибка, останавливающая весь batch.
 
@@ -709,6 +771,10 @@ algorithms:
       # ------------------------------------------------------------------------
       start:
         title: "Точка входа KB Check"
+        file: src/stages/kb_check.py
+        impl_status: mock
+        verified: true
+        verified_date: 2025-12-21
         docs: margin-formula
         description: |
           Проверка артикула в Knowledge Base.
@@ -1127,6 +1193,10 @@ algorithms:
       # ------------------------------------------------------------------------
       start:
         title: "Вызов Avito Parser"
+        file: src/stages/avito_parser.py
+        impl_status: mock
+        verified: true
+        verified_date: 2025-12-21
         docs:
           - avito-parser-api
         description: |
@@ -1199,6 +1269,10 @@ algorithms:
       # ------------------------------------------------------------------------
       start:
         title: "Точка входа Agent 1"
+        file: src/stages/agent_1.py
+        impl_status: mock
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Фильтрация объявлений Avito: оригинал или подделка.
 
@@ -1601,6 +1675,10 @@ algorithms:
       # ------------------------------------------------------------------------
       start:
         title: "Точка входа Web Search"
+        file: src/stages/web_search.py
+        impl_status: mock
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Поиск данных в интернете: цены США, вес, объём.
 
@@ -1908,6 +1986,10 @@ algorithms:
       # ------------------------------------------------------------------------
       start:
         title: "Точка входа Agent 2"
+        file: src/stages/agent_2.py
+        impl_status: mock
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Финальный анализ и принятие решения по покупке.
 
@@ -2288,6 +2370,10 @@ algorithms:
       # ------------------------------------------------------------------------
       start:
         title: "Точка входа Results Storage"
+        file: src/stages/results_storage.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Сохранение всех результатов работы системы.
 

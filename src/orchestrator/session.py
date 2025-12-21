@@ -1,7 +1,5 @@
 """
 Session Manager для управления сессиями обработки.
-
-@alg: orchestrator/init-session
 """
 import uuid
 import structlog

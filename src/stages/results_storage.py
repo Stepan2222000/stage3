@@ -1,7 +1,5 @@
 """
 Mock Results Storage.
-
-@alg: results-storage/start
 """
 import structlog
 from typing import Optional

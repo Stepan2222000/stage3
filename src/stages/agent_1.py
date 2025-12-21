@@ -1,7 +1,5 @@
 """
 Mock Agent 1 (Filter Originals).
-
-@alg: agent-1/start
 """
 from decimal import Decimal
 from typing import Optional

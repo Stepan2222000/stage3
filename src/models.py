@@ -1,7 +1,5 @@
 """
 Dataclass-модели для системы валидации.
-
-@alg: orchestrator/init-session
 """
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -48,8 +46,6 @@ class EbayListing:
 class ArticleGroup:
     """
     Группа eBay listings с одинаковым smart (ID группировки запчасти).
-
-    @alg: orchestrator/group-by-smart-article
     """
     smart: str  # ID группировки (PK в таблице parts_info.smart)
     items: list[EbayListing] = field(default_factory=list)
@@ -80,8 +76,6 @@ class StageResult:
 class ValidationDecision:
     """
     Финальное решение Agent 2.
-
-    @alg: orchestrator/handle-decision
     """
     decision: Literal["buy", "reject", "clarify"]
     reject_type: Optional[str] = None  # 'fake', 'price', 'quality', 'usa_cheaper'

@@ -386,6 +386,69 @@ grep -rh "@alg:" src/ --include="*.py" | grep -oE "@alg: [^ ]+" | sort | uniq -c
 
 ---
 
+## Трекинг реализации
+
+Система отслеживания статуса реализации каждого шага.
+
+### Поля
+
+```yaml
+step-name:
+  impl_status: full|partial|mock|none  # статус реализации
+  verified: true|false                  # AI проверил соответствие
+  verified_date: 2025-12-21            # дата проверки (опционально)
+  impl_notes: "что не реализовано"     # заметки (опционально)
+```
+
+### Статусы (impl_status)
+
+| Статус | Значение | Пример |
+|--------|----------|--------|
+| `full` | Полная реализация | SQL запросы, реальная бизнес-логика |
+| `partial` | Частичная реализация | Часть логики работает, часть TODO |
+| `mock` | Заглушка для тестов | MockKBCheck возвращает hardcoded |
+| `none` | Не реализовано | Только description в YAML |
+
+### Иконки в диаграмме
+
+При генерации flowchart (`python generate_flowchart.py`) статусы отображаются иконками:
+
+| Иконка | Условие |
+|--------|---------|
+| ✅ | `impl_status: full` + `verified: true` |
+| 🔶 | `impl_status: partial` |
+| ⬜ | `impl_status: mock` или `none` |
+| ❓ | `verified: false` или отсутствует |
+
+### Валидация (/validate)
+
+Скилл `/validate` выполняет глубокую проверку:
+
+1. Читает algorithms.yaml
+2. Для каждого шага с `file:`:
+   - Проверяет существование файла
+   - Находит маркер `@alg:` в коде
+   - AI анализирует логику кода vs description
+3. Определяет правильный `impl_status`:
+   - `mock` — если код возвращает hardcoded значения
+   - `partial` — если часть логики не реализована
+   - `full` — если всё соответствует description
+4. Генерирует отчёт с предложениями
+
+### Правила установки статусов
+
+```
+□ full   — код ПОЛНОСТЬЮ реализует description
+□ partial — код работает, но НЕ ВСЁ из description реализовано
+□ mock   — код возвращает HARDCODED значения для тестов
+□ none   — кода НЕТ, только описание в YAML
+
+□ verified: true — AI проверил соответствие кода и description
+□ verified_date — автоматически при /validate
+```
+
+---
+
 ## Структура algorithms.yaml
 
 ```yaml
@@ -411,6 +474,10 @@ algorithms:
           Может быть многострочным.
         file: src/path/filename.py      # БЕЗ номера строки! Строки меняются
         type: start|process|decision|error|exit|warning
+        impl_status: full|partial|mock|none  # статус реализации
+        verified: true|false            # AI проверил соответствие
+        verified_date: YYYY-MM-DD       # дата проверки (опционально)
+        impl_notes: "заметки"           # что не реализовано (опционально)
         flow:
           - next-step                    # простая связь
           - other-step: "label text"     # связь с подписью

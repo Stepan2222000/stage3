@@ -7,8 +7,6 @@ Batch обрабатывается ПОЭТАПНО:
 3. ВСЕ группы → Agent 1 (параллельно, семафор=3)
 4. ВСЕ группы → Web Search (параллельно, семафор=5)
 5. КАЖДЫЙ item → Agent 2 (параллельно, семафор=2)
-
-@alg: orchestrator/start
 """
 import asyncio
 import structlog
@@ -39,8 +37,6 @@ logger = structlog.get_logger(__name__)
 class Orchestrator:
     """
     Центральный контроллер batch-обработки eBay объявлений.
-
-    @alg: orchestrator/start
     """
 
     def __init__(
@@ -118,10 +114,7 @@ class Orchestrator:
     # ========== INIT ==========
 
     async def _init_session(self, listings: list[EbayListing]) -> list[ArticleGroup]:
-        """
-        @alg: orchestrator/init-session
-        @alg: orchestrator/group-by-smart-article
-        """
+        """Подготовка listings: дедупликация и группировка."""
         groups = self.input_processor.process(listings)
         logger.info("session_initialized", groups=len(groups))
         return groups
@@ -411,21 +404,21 @@ class Orchestrator:
     async def _handle_decision(
         self, session_id: int, item: EbayListing, decision: ValidationDecision
     ) -> None:
-        """@alg: orchestrator/handle-decision"""
+        """Делегирует сохранение в results_storage."""
         await self.results_storage.save(session_id=session_id, item=item, decision=decision)
 
     # ========== FINALIZE ==========
 
     async def _finalize_item(self, session_id: int) -> None:
-        """@alg: orchestrator/finalize-item"""
+        """Делегирует в session_manager."""
         await self.session_manager.increment_processed(session_id)
 
     async def _exit_batch_completed(self, session_id: int) -> None:
-        """@alg: orchestrator/exit-batch-completed"""
+        """Делегирует в session_manager."""
         await self.session_manager.finalize_session(session_id, success=True)
         logger.info("batch_completed", session_id=session_id)
 
     async def _exit_batch_failed(self, session_id: int) -> None:
-        """@alg: orchestrator/exit-batch-failed"""
+        """Делегирует в session_manager."""
         await self.session_manager.finalize_session(session_id, success=False)
         logger.error("batch_failed", session_id=session_id)

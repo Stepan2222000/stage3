@@ -1,7 +1,5 @@
 """
 Mock Avito Parser.
-
-@alg: avito-parser/start
 """
 from ..models import AvitoParserResult, ArticleGroup
 

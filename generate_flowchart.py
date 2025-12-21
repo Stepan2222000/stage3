@@ -273,7 +273,35 @@ def parse_description(desc: str) -> list:
     return blocks
 
 
-def format_node_text(step_data: dict, max_width: int = 60, min_tail: int = 20) -> str:
+def get_impl_status_icon(step_data: dict) -> str:
+    """Определить текстовый статус реализации.
+
+    [ГОТОВО] = impl_status: full + verified: true
+    [РЕАЛИЗОВАНО] = impl_status: full + verified: false (нужна проверка)
+    [ЧАСТИЧНО] = impl_status: partial
+    [ЗАГЛУШКА] = impl_status: mock | none
+    "" = нет file: (не нужен статус)
+    """
+    # Если нет file: — это теоретический шаг, статус не нужен
+    if "file" not in step_data:
+        return ""
+
+    impl_status = step_data.get("impl_status", "none")
+    verified = step_data.get("verified", False)
+
+    if impl_status == "full" and verified:
+        return "[ГОТОВО]"
+    elif impl_status == "full" and not verified:
+        return "[РЕАЛИЗОВАНО]"
+    elif impl_status == "partial":
+        return "[ЧАСТИЧНО]"
+    elif impl_status in ("mock", "none") or impl_status is None:
+        return "[ЗАГЛУШКА]"
+
+    return ""
+
+
+def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", max_width: int = 60, min_tail: int = 20) -> str:
     """Форматировать текст узла из данных шага.
 
     Умный парсинг description:
@@ -284,15 +312,27 @@ def format_node_text(step_data: dict, max_width: int = 60, min_tail: int = 20) -
 
     Title выделяется жирным на отдельной строке.
     Если есть docs — добавляется индикатор 📚.
+    Если есть file — добавляется маркер @alg для поиска в коде.
+    Если есть impl_status — добавляется иконка статуса реализации.
     """
     parts = []
 
     # Заголовок (всегда на отдельной строке)
     title = step_data.get("title", "")
     if title:
+        # Иконка статуса реализации (в начале)
+        impl_icon = get_impl_status_icon(step_data)
+        if impl_icon:
+            title = f"{impl_icon} {title}"
+        # Иконка документации
         if step_data.get("docs"):
             title = f"📚 {title}"
         parts.append(f"**{title}**")
+
+    # Маркер для поиска в коде (показываем @alg: вместо имени файла)
+    if "file" in step_data and alg_name and step_name:
+        # Формат: @alg: algorithm/step — можно искать grep'ом в коде
+        parts.append(f"📁 @alg: {alg_name}/{step_name}")
 
     # Описание с умным парсингом структуры
     if "description" in step_data:
@@ -401,7 +441,7 @@ def generate_mermaid(data: dict, show_all: bool = False) -> str:
         for step_name, step_data in alg_data["steps"].items():
             node_id = make_node_id(alg_name, step_name)
             node_type = step_data.get("type", "process")
-            node_text = format_node_text(step_data)
+            node_text = format_node_text(step_data, alg_name, step_name)
             node_text = escape_mermaid_text(node_text)
 
             # Форма узла
