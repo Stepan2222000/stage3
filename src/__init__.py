@@ -1,7 +1,5 @@
 """
-Import Validation Pipeline - Stage 3.
+Stage 3: Система валидации импорта автозапчастей с eBay.
 
-Система валидации eBay объявлений для импорта автозапчастей.
+@alg: orchestrator/start
 """
-
-__version__ = "1.0.0"

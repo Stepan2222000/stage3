@@ -1,731 +1,431 @@
 """
-Основной Orchestrator batch-обработки.
+Orchestrator — центральный контроллер системы валидации.
 
-Validates: US-1
+Batch обрабатывается ПОЭТАПНО:
+1. ВСЕ группы → KB Check (параллельно)
+2. ВСЕ группы → Avito Parser (параллельно)
+3. ВСЕ группы → Agent 1 (параллельно, семафор=3)
+4. ВСЕ группы → Web Search (параллельно, семафор=5)
+5. КАЖДЫЙ item → Agent 2 (параллельно, семафор=2)
+
+@alg: orchestrator/start
 """
-
 import asyncio
-import logging
-from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, field
-import time
+import structlog
+from decimal import Decimal
+from typing import Optional
 
-from ..config import (
-    ORCHESTRATOR_CONFIG,
-    ProcessingStage,
-    OverallStatus,
-    OrchestratorConfig,
-    AvitoStatus,
-    Decision,
+from ..config import config
+from ..models import (
+    EbayListing,
+    ArticleGroup,
+    ValidationDecision,
+    RejectType,
 )
-from ..db.connection import get_kb_pool, get_smart_pool, ConnectionPool
+from ..stages import (
+    MockKBCheck,
+    MockAvitoParser,
+    MockAgent1,
+    MockWebSearch,
+    MockAgent2,
+)
+from ..stages.results_storage import MockResultsStorage
 from .session import SessionManager
-from .ebay_input import EbayItem, EbayItemParser
+from .ebay_input import EbayInputProcessor
 
-# Импорт заглушек
-from ..stages.kb_check import KBCheckStub, KBCheckResult
-from ..stages.avito_parser import AvitoParserStub, AvitoParserResult
-from ..stages.agent_1 import Agent1Stub, Agent1Result
-from ..stages.web_search import WebSearchStub, WebSearchResult
-from ..stages.agent_2 import Agent2Stub, Agent2Result
-
-logger = logging.getLogger(__name__)
-
-
-# @scenario:orchestration:batch-processing#stop-batch-invalid-json
-# @scenario:agent2:final-decision#stop-batch-invalid-json
-class InvalidAgent2JsonError(Exception):
-    """Ошибка невалидного JSON от Agent 2 — STOP batch."""
-    pass
-
-
-@dataclass
-class GroupContext:
-    """
-    Контекст группы (smart_article -> items).
-
-    Хранит результаты всех этапов для группы.
-    """
-
-    smart_article: str
-    items: List[EbayItem]
-
-    # Результаты этапов
-    kb_result: Optional[KBCheckResult] = None
-    avito_result: Optional[AvitoParserResult] = None
-    agent1_result: Optional[Agent1Result] = None
-    web_result: Optional[WebSearchResult] = None
-
-    # Статус
-    rejected: bool = False
-    reject_reason: Optional[str] = None
-    error: Optional[str] = None
-
-    # Мета из Smart таблицы
-    weight_from_smart: Optional[float] = None
-    volume_from_smart: Optional[float] = None
+logger = structlog.get_logger(__name__)
 
 
 class Orchestrator:
     """
-    Оркестратор batch-обработки eBay объявлений.
+    Центральный контроллер batch-обработки eBay объявлений.
 
-    Coordinates:
-    - Группировка по smart_article
-    - Поэтапная обработка с семафорами
-    - Обработка ошибок и восстановление
+    @alg: orchestrator/start
     """
 
-    def __init__(self, config: OrchestratorConfig = ORCHESTRATOR_CONFIG):
+    def __init__(
+        self,
+        session_manager: Optional[SessionManager] = None,
+        kb_check: Optional[MockKBCheck] = None,
+        avito_parser: Optional[MockAvitoParser] = None,
+        agent_1: Optional[MockAgent1] = None,
+        web_search: Optional[MockWebSearch] = None,
+        agent_2: Optional[MockAgent2] = None,
+    ):
+        self.session_manager = session_manager or SessionManager()
+        self.input_processor = EbayInputProcessor()
+
+        # Mock stages
+        self.kb_check = kb_check or MockKBCheck()
+        self.avito_parser = avito_parser or MockAvitoParser()
+        self.agent_1 = agent_1 or MockAgent1()
+        self.web_search = web_search or MockWebSearch()
+        self.agent_2 = agent_2 or MockAgent2()
+        self.results_storage = MockResultsStorage(self.session_manager)
+
+        # Семафоры для ограничения параллелизма
+        self._agent1_sem = asyncio.Semaphore(config.AGENT1_SEMAPHORE)
+        self._agent2_sem = asyncio.Semaphore(config.AGENT2_SEMAPHORE)
+        self._websearch_sem = asyncio.Semaphore(config.WEBSEARCH_SEMAPHORE)
+
+    # ========== START ==========
+
+    async def process_batch(self, listings: list[EbayListing]) -> int:
         """
-        Инициализация Orchestrator.
+        Главная точка входа batch-обработки.
 
-        Args:
-            config: Конфигурация (семафоры, таймауты)
+        @alg: orchestrator/start
         """
-        self.config = config
-        self.session_manager = SessionManager()
+        logger.info("batch_start", total_listings=len(listings))
 
-        # Заглушки этапов (заменятся реальными реализациями)
-        self.kb_check = KBCheckStub()
-        self.avito_parser = AvitoParserStub()
-        self.agent_1 = Agent1Stub()
-        self.web_search = WebSearchStub()
-        self.agent_2 = Agent2Stub()
+        # Пустой batch
+        if not listings:
+            session_id = await self.session_manager.create_session(total_items=0)
+            await self.session_manager.finalize_session(session_id, success=True)
+            return session_id
 
-        # Семафоры
-        self._agent1_semaphore = asyncio.Semaphore(config.agent1_semaphore)
-        self._websearch_semaphore = asyncio.Semaphore(config.websearch_semaphore)
-        self._agent2_semaphore = asyncio.Semaphore(config.agent2_semaphore)
-
-        # Состояние
-        self._session_id: Optional[int] = None
-
-    # ========================================
-    # Главная точка входа
-    # ========================================
-
-    # @scenario:orchestration:batch-processing#create-session-init-batch
-    # @scenario:orchestration:batch-processing#batch-completed-success
-    # @scenario:orchestration:batch-processing#stop-batch-invalid-json
-    async def run(self, ebay_items: List[EbayItem]) -> Dict[str, Any]:
-        """
-        Главная точка входа для batch-обработки.
-
-        Args:
-            ebay_items: Список eBay объявлений
-
-        Returns:
-            Dict с результатами и статистикой
-        """
-        start_time = time.time()
-        logger.info(f"Orchestrator.run() started with {len(ebay_items)} items")
+        # Init session
+        groups = await self._init_session(listings)
+        total_items = sum(len(g.items) for g in groups)
+        session_id = await self.session_manager.create_session(total_items=total_items)
 
         try:
-            # 1. Дедупликация
-            items = await self.session_manager.deduplicate_items(ebay_items)
-            if not items:
-                logger.info("All items already processed, nothing to do")
-                return {"status": "no_new_items", "processed": 0}
+            # ===== ЭТАП 1: KB CHECK =====
+            groups = await self._stage_kb_check(session_id, groups)
 
-            # 2. Создание сессии
-            self._session_id = await self.session_manager.create_session(len(items))
-            await self.session_manager.init_article_processing(self._session_id, items)
+            # ===== ЭТАП 2: AVITO PARSER =====
+            groups = await self._stage_avito_parser(session_id, groups)
 
-            # 3. Группировка по smart_article
-            groups = await self._group_by_smart_article(items)
-            if not groups:
-                logger.warning("No items with valid smart_article")
-                await self.session_manager.complete_session(self._session_id)
-                return {"status": "no_valid_articles", "processed": 0}
+            # ===== ЭТАП 3: AGENT 1 =====
+            groups = await self._stage_agent_1(session_id, groups)
 
-            # 4. Поэтапная обработка
-            await self._run_pipeline(groups)
+            # ===== ЭТАП 4: WEB SEARCH =====
+            groups = await self._stage_web_search(session_id, groups)
 
-            # 5. Завершение сессии
-            await self.session_manager.complete_session(self._session_id)
-            stats = await self.session_manager.get_session_stats(self._session_id)
+            # ===== ЭТАП 5: AGENT 2 (для каждого item) =====
+            await self._stage_agent_2(session_id, groups)
 
-            elapsed = time.time() - start_time
-            logger.info(
-                f"Orchestrator.run() completed in {elapsed:.2f}s: {stats}"
-            )
-            return {"status": "completed", "elapsed_seconds": elapsed, **stats}
-
-        except InvalidAgent2JsonError as e:
-            # STOP batch
-            logger.error(f"STOP batch: Invalid JSON from Agent 2: {e}")
-            if self._session_id:
-                await self.session_manager.fail_session(self._session_id, str(e))
-            raise
+            # Успех
+            await self._exit_batch_completed(session_id)
 
         except Exception as e:
-            logger.exception(f"Orchestrator error: {e}")
-            if self._session_id:
-                await self.session_manager.fail_session(self._session_id, str(e))
+            logger.exception("batch_failed", session_id=session_id, error=str(e))
+            await self._exit_batch_failed(session_id)
             raise
 
-        finally:
-            await ConnectionPool.close_all()
+        return session_id
 
-    # ========================================
-    # Группировка
-    # ========================================
+    # ========== INIT ==========
 
-    # @scenario:orchestration:batch-processing#group-by-smart-article
-    # @scenario:kb-check:fast-reject#smart-article-not-found
-    async def _group_by_smart_article(
-        self,
-        items: List[EbayItem]
-    ) -> Dict[str, GroupContext]:
+    async def _init_session(self, listings: list[EbayListing]) -> list[ArticleGroup]:
         """
-        Группировка eBay items по smart_article.
-
-        Items без smart_article пропускаются с логированием.
-
-        Args:
-            items: Список EbayItem
-
-        Returns:
-            Dict[smart_article] -> GroupContext
+        @alg: orchestrator/init-session
+        @alg: orchestrator/group-by-smart-article
         """
-        groups: Dict[str, GroupContext] = {}
-        skipped = 0
-
-        for item in items:
-            articles = item.get_articles_for_lookup()
-            if not articles:
-                logger.warning(f"Item {item.number}: no articles, skipping")
-                await self.session_manager.mark_error(
-                    item.number,
-                    ProcessingStage.KB_CHECK,
-                    "No articles for lookup"
-                )
-                skipped += 1
-                continue
-
-            # Lookup в Smart таблице
-            smart_data = await self._lookup_smart_article(articles)
-            if not smart_data:
-                logger.warning(f"Item {item.number}: smart_article not found, skipping")
-                await self.session_manager.mark_error(
-                    item.number,
-                    ProcessingStage.KB_CHECK,
-                    "smart_article not found in parts_info.smart"
-                )
-                skipped += 1
-                continue
-
-            smart_article = smart_data["smart"]
-            item.smart_article = smart_article
-
-            # Добавляем в группу
-            if smart_article not in groups:
-                groups[smart_article] = GroupContext(
-                    smart_article=smart_article,
-                    items=[],
-                    weight_from_smart=smart_data.get("weight"),
-                    volume_from_smart=smart_data.get("volume"),
-                )
-            groups[smart_article].items.append(item)
-
-        logger.info(
-            f"Grouped into {len(groups)} smart_articles, skipped {skipped} items"
-        )
+        groups = self.input_processor.process(listings)
+        logger.info("session_initialized", groups=len(groups))
         return groups
 
-    # @scenario:kb-check:fast-reject#lookup-smart-article
-    async def _lookup_smart_article(
-        self,
-        articles: List[str]
-    ) -> Optional[Dict[str, Any]]:
+    # ========== STAGE 1: KB CHECK ==========
+
+    async def _stage_kb_check(
+        self, session_id: int, groups: list[ArticleGroup]
+    ) -> list[ArticleGroup]:
         """
-        Поиск smart_article в Smart таблице.
+        Этап 1: KB Check для ВСЕХ групп параллельно.
 
-        SQL: SELECT smart, вес, объем FROM parts_info.smart
-             WHERE артикул && ARRAY[...] LIMIT 1
-
-        Args:
-            articles: Список артикулов для поиска
-
-        Returns:
-            Dict с smart, weight, volume или None
+        @alg: orchestrator/process-stage-kb-check
         """
-        pool = await get_smart_pool()
+        logger.info("stage_kb_check_start", groups=len(groups))
 
-        row = await pool.fetchrow(
-            """
-            SELECT smart, вес, объем
-            FROM public.smart
-            WHERE артикул && $1::varchar[]
-            LIMIT 1
-            """,
-            articles,
+        async def process_one(group: ArticleGroup) -> tuple[ArticleGroup, bool]:
+            """Обработка одной группы. Возвращает (group, keep)."""
+            result = await self.kb_check.check(group)
+            group.avito_status = result.avito_status
+            group.original_count = result.original_count
+            return group, True  # KB Check не делает reject в mock
+
+        results = await asyncio.gather(
+            *[process_one(g) for g in groups],
+            return_exceptions=True,
         )
 
-        if row:
-            return {
-                "smart": row["smart"],
-                "weight": float(row["вес"]) if row["вес"] else None,
-                "volume": float(row["объем"]) if row["объем"] else None,
-            }
-        return None
+        # Фильтруем ошибки
+        kept = []
+        for r in results:
+            if isinstance(r, Exception):
+                logger.exception("kb_check_failed", error=str(r))
+            else:
+                group, keep = r
+                if keep:
+                    kept.append(group)
 
-    # ========================================
-    # Pipeline
-    # ========================================
+        logger.info("stage_kb_check_complete", kept=len(kept))
+        return kept
 
-    # @scenario:orchestration:batch-processing#sequential-stage-processing
-    # @scenario:orchestration:batch-processing#group-error-handling
-    # @scenario:orchestration:cache-validation#newly-parsed-run-agent1
-    async def _run_pipeline(self, groups: Dict[str, GroupContext]) -> None:
+    # ========== STAGE 2: AVITO PARSER ==========
+
+    async def _stage_avito_parser(
+        self, session_id: int, groups: list[ArticleGroup]
+    ) -> list[ArticleGroup]:
         """
-        Поэтапная обработка всех групп.
+        Этап 2: Avito Parser для ВСЕХ групп параллельно.
 
-        Args:
-            groups: Dict[smart_article] -> GroupContext
+        После этого этапа решается: нужен Agent 1 или используем кэш.
+
+        @alg: orchestrator/process-stage-avito-parser
         """
-        # ЭТАП 1: KB_CHECK — БЕЗ семафора
-        logger.info(f"Stage 1: KB_CHECK for {len(groups)} groups")
-        await self._run_stage_kb_check(groups)
+        logger.info("stage_avito_parser_start", groups=len(groups))
 
-        # Фильтрация отклонённых
-        active_groups = {k: v for k, v in groups.items() if not v.rejected}
-        logger.info(f"After KB_CHECK: {len(active_groups)} active groups")
+        # Храним newly_parsed для каждой группы
+        newly_parsed_map: dict[str, int] = {}
 
-        if not active_groups:
-            logger.info("All groups rejected at KB_CHECK stage")
-            return
+        async def process_one(group: ArticleGroup) -> ArticleGroup:
+            result = await self.avito_parser.parse(group)
+            newly_parsed_map[group.smart] = result.newly_parsed
+            return group
 
-        # ЭТАП 2: AVITO_PARSER — БЕЗ семафора
-        logger.info(f"Stage 2: AVITO_PARSER for {len(active_groups)} groups")
-        await self._run_stage_avito_parser(active_groups)
-
-        # Фильтрация
-        active_groups = {k: v for k, v in active_groups.items() if not v.rejected}
-
-        if not active_groups:
-            logger.info("All groups rejected at AVITO_PARSER stage")
-            return
-
-        # ЭТАП 3: AGENT_1 — С СЕМАФОРОМ
-        # Только группы с newly_parsed > 0 или без данных в KB
-        groups_need_agent1 = {
-            k: v for k, v in active_groups.items()
-            if v.avito_result and (
-                v.avito_result.newly_parsed > 0
-                or not (v.kb_result and v.kb_result.early_exit)
-            )
-        }
-        if groups_need_agent1:
-            logger.info(
-                f"Stage 3: AGENT_1 for {len(groups_need_agent1)} groups "
-                f"(semaphore={self.config.agent1_semaphore})"
-            )
-            await self._run_stage_agent_1(groups_need_agent1)
-
-        # Обновить active после Agent 1
-        active_groups = {k: v for k, v in active_groups.items() if not v.rejected}
-
-        if not active_groups:
-            logger.info("All groups rejected at AGENT_1 stage")
-            return
-
-        # ЭТАП 4: WEB_SEARCH — С СЕМАФОРОМ
-        # Только группы без web_search_data в KB
-        groups_need_websearch = {
-            k: v for k, v in active_groups.items()
-            if not (v.kb_result and v.kb_result.web_search_data_exist)
-        }
-        if groups_need_websearch:
-            logger.info(
-                f"Stage 4: WEB_SEARCH for {len(groups_need_websearch)} groups "
-                f"(semaphore={self.config.websearch_semaphore})"
-            )
-            await self._run_stage_web_search(groups_need_websearch)
-
-        # ЭТАП 5: AGENT_2 — С СЕМАФОРОМ, для КАЖДОГО item
-        logger.info(
-            f"Stage 5: AGENT_2 for items in {len(active_groups)} groups "
-            f"(semaphore={self.config.agent2_semaphore})"
+        results = await asyncio.gather(
+            *[process_one(g) for g in groups],
+            return_exceptions=True,
         )
-        await self._run_stage_agent_2(active_groups)
 
-    # ========================================
-    # Этапы
-    # ========================================
+        kept = []
+        for r in results:
+            if isinstance(r, Exception):
+                logger.exception("avito_parser_failed", error=str(r))
+            else:
+                group = r
+                # Decision: check-need-agent1
+                newly_parsed = newly_parsed_map.get(group.smart, 0)
+                group._newly_parsed = newly_parsed  # временно храним
+                kept.append(group)
 
-    # @scenario:kb-check:fast-reject#check-cached-status
-    # @scenario:kb-check:fast-reject#compare-min-rejected-price
-    # @scenario:kb-check:early-exit#full-kb-data
-    async def _run_stage_kb_check(self, groups: Dict[str, GroupContext]) -> None:
+        logger.info("stage_avito_parser_complete", kept=len(kept))
+        return kept
+
+    # ========== STAGE 3: AGENT 1 ==========
+
+    async def _stage_agent_1(
+        self, session_id: int, groups: list[ArticleGroup]
+    ) -> list[ArticleGroup]:
         """
-        ЭТАП 1: KB_CHECK — БЕЗ семафора.
+        Этап 3: Agent 1 для групп где newly_parsed > 0.
 
-        Проверяет:
-        - Быстрый отказ по min_rejected_price
-        - Early exit если все данные уже в KB
+        Группы с newly_parsed = 0 проверяются через check-cache-valid.
+
+        @alg: orchestrator/process-stage-agent-1
         """
-        async def check_group(ctx: GroupContext):
-            try:
-                max_price = max(item.price for item in ctx.items)
-                ctx.kb_result = await self.kb_check.check(ctx.smart_article, max_price)
+        logger.info("stage_agent_1_start", groups=len(groups))
 
-                if ctx.kb_result.fast_reject:
-                    ctx.rejected = True
-                    ctx.reject_reason = ctx.kb_result.fast_reject_reason
+        kept = []
 
-                    # Помечаем все items как отклонённые
-                    for item in ctx.items:
-                        await self.session_manager.mark_completed(item.number)
-                        await self.session_manager.save_validation_result(
-                            ebay_item_id=item.number,
-                            smart_article=ctx.smart_article,
-                            decision=Decision.REJECT,
-                            reject_type=ctx.kb_result.fast_reject_reason,
-                            ebay_price=item.price,
-                        )
-                else:
-                    # Обновить статус items
-                    for item in ctx.items:
-                        await self.session_manager.update_stage(
-                            item.number,
-                            ProcessingStage.AVITO_PARSER
-                        )
-                        await self.session_manager.record_stage_history(
-                            item.number,
-                            ProcessingStage.KB_CHECK,
-                            "COMPLETED"
-                        )
+        async def process_one(group: ArticleGroup) -> tuple[ArticleGroup, bool, str]:
+            """Возвращает (group, keep, reason)."""
+            newly_parsed = getattr(group, "_newly_parsed", 0)
 
-            except Exception as e:
-                ctx.error = str(e)
-                logger.error(f"KB_CHECK error for {ctx.smart_article}: {e}")
-                for item in ctx.items:
-                    await self.session_manager.mark_error(
-                        item.number,
-                        ProcessingStage.KB_CHECK,
-                        str(e)
-                    )
+            # Decision: check-need-agent1
+            if newly_parsed > 0:
+                # Нужен Agent 1
+                async with self._agent1_sem:
+                    result = await self.agent_1.filter_originals(group)
+                    group.original_count = result.original_count
+                    group.max_buy_price = result.max_buy_price
+                    group.reference_photos = result.reference_photos
+                    group.min_price_avito_rub = result.min_price_avito_rub
+            else:
+                # Decision: check-cache-valid
+                cache_route = self._check_cache_valid(group)
+                if cache_route != "continue":
+                    return group, False, cache_route
 
-        # Параллельно БЕЗ семафора
-        await asyncio.gather(*[
-            check_group(ctx) for ctx in groups.values()
-        ], return_exceptions=True)
+            # Decision: check-original-count
+            if group.original_count < config.MIN_ORIGINAL_COUNT:
+                return group, False, RejectType.INSUFFICIENT_ORIGINALS
 
-    # @scenario:orchestration:cache-validation#no-listings-reject
-    async def _run_stage_avito_parser(self, groups: Dict[str, GroupContext]) -> None:
+            return group, True, "ok"
+
+        results = await asyncio.gather(
+            *[process_one(g) for g in groups],
+            return_exceptions=True,
+        )
+
+        for r in results:
+            if isinstance(r, Exception):
+                logger.exception("agent_1_failed", error=str(r))
+                continue
+
+            group, keep, reason = r
+            if keep:
+                kept.append(group)
+            else:
+                # REJECT всей группы
+                await self._reject_group(session_id, group, reason)
+
+        logger.info("stage_agent_1_complete", kept=len(kept))
+        return kept
+
+    # ========== STAGE 4: WEB SEARCH ==========
+
+    async def _stage_web_search(
+        self, session_id: int, groups: list[ArticleGroup]
+    ) -> list[ArticleGroup]:
         """
-        ЭТАП 2: AVITO_PARSER — БЕЗ семафора.
+        Этап 4: Web Search для групп без web_search_data.
 
-        Парсит/получает из кэша объявления Avito.
+        @alg: orchestrator/process-stage-web-search
         """
-        async def parse_group(ctx: GroupContext):
-            try:
-                ctx.avito_result = await self.avito_parser.parse(ctx.smart_article)
+        logger.info("stage_web_search_start", groups=len(groups))
 
-                # Проверка что есть объявления
-                if not ctx.avito_result.listings:
-                    ctx.rejected = True
-                    ctx.reject_reason = "no_avito_listings"
+        kept = []
 
-                    for item in ctx.items:
-                        await self.session_manager.mark_completed(item.number)
-                        await self.session_manager.save_validation_result(
-                            ebay_item_id=item.number,
-                            smart_article=ctx.smart_article,
-                            decision=Decision.REJECT,
-                            reject_type="no_avito_listings",
-                            ebay_price=item.price,
-                        )
-                else:
-                    for item in ctx.items:
-                        await self.session_manager.update_stage(
-                            item.number,
-                            ProcessingStage.AGENT_1
-                        )
-                        await self.session_manager.record_stage_history(
-                            item.number,
-                            ProcessingStage.AVITO_PARSER,
-                            "COMPLETED"
-                        )
-
-            except Exception as e:
-                ctx.error = str(e)
-                logger.error(f"AVITO_PARSER error for {ctx.smart_article}: {e}")
-                for item in ctx.items:
-                    await self.session_manager.mark_error(
-                        item.number,
-                        ProcessingStage.AVITO_PARSER,
-                        str(e)
-                    )
-
-        await asyncio.gather(*[
-            parse_group(ctx) for ctx in groups.values()
-        ], return_exceptions=True)
-
-    # @scenario:agent1:filter-originals#process-listings
-    # @scenario:agent1:filter-originals#insufficient-originals-reject
-    async def _run_stage_agent_1(self, groups: Dict[str, GroupContext]) -> None:
-        """
-        ЭТАП 3: AGENT_1 — С СЕМАФОРОМ.
-
-        Фильтрует оригиналы, определяет эталонные фото.
-        """
-        async def filter_group(ctx: GroupContext):
-            async with self._agent1_semaphore:
-                try:
-                    listings = ctx.avito_result.listings if ctx.avito_result else []
-                    ctx.agent1_result = await self.agent_1.filter(
-                        ctx.smart_article,
-                        listings
-                    )
-
-                    # Проверка статуса
-                    if ctx.agent1_result.avito_status != AvitoStatus.OK:
-                        ctx.rejected = True
-                        ctx.reject_reason = ctx.agent1_result.avito_status
-
-                        for item in ctx.items:
-                            await self.session_manager.mark_completed(item.number)
-                            await self.session_manager.save_validation_result(
-                                ebay_item_id=item.number,
-                                smart_article=ctx.smart_article,
-                                decision=Decision.REJECT,
-                                reject_type=ctx.agent1_result.avito_status,
-                                ebay_price=item.price,
-                                min_price_avito=float(ctx.agent1_result.min_price_avito_rub),
-                            )
-                    else:
-                        for item in ctx.items:
-                            await self.session_manager.update_stage(
-                                item.number,
-                                ProcessingStage.WEB_SEARCH
-                            )
-                            await self.session_manager.record_stage_history(
-                                item.number,
-                                ProcessingStage.AGENT_1,
-                                "COMPLETED"
-                            )
-
-                except Exception as e:
-                    ctx.error = str(e)
-                    logger.error(f"AGENT_1 error for {ctx.smart_article}: {e}")
-                    for item in ctx.items:
-                        await self.session_manager.mark_error(
-                            item.number,
-                            ProcessingStage.AGENT_1,
-                            str(e)
-                        )
-
-        await asyncio.gather(*[
-            filter_group(ctx) for ctx in groups.values()
-        ], return_exceptions=True)
-
-    # @scenario:web-search:data-collection#search-usa-price
-    # @scenario:web-search:data-collection#search-weight
-    async def _run_stage_web_search(self, groups: Dict[str, GroupContext]) -> None:
-        """
-        ЭТАП 4: WEB_SEARCH — С СЕМАФОРОМ.
-
-        Поиск цены USA, веса, объёма.
-        """
-        async def search_group(ctx: GroupContext):
-            async with self._websearch_semaphore:
-                try:
-                    ctx.web_result = await self.web_search.search(ctx.smart_article)
-
-                    for item in ctx.items:
-                        await self.session_manager.update_stage(
-                            item.number,
-                            ProcessingStage.AGENT_2
-                        )
-                        await self.session_manager.record_stage_history(
-                            item.number,
-                            ProcessingStage.WEB_SEARCH,
-                            "COMPLETED"
-                        )
-
-                except Exception as e:
-                    ctx.error = str(e)
-                    logger.error(f"WEB_SEARCH error for {ctx.smart_article}: {e}")
-                    for item in ctx.items:
-                        await self.session_manager.mark_error(
-                            item.number,
-                            ProcessingStage.WEB_SEARCH,
-                            str(e)
-                        )
-
-        await asyncio.gather(*[
-            search_group(ctx) for ctx in groups.values()
-        ], return_exceptions=True)
-
-    # @scenario:agent2:final-decision#analyze-item
-    # @scenario:orchestration:batch-processing#continue-on-timeout
-    async def _run_stage_agent_2(self, groups: Dict[str, GroupContext]) -> None:
-        """
-        ЭТАП 5: AGENT_2 — С СЕМАФОРОМ, для КАЖДОГО item.
-
-        Финальный анализ и решение.
-        """
-        async def analyze_item(item: EbayItem, ctx: GroupContext):
-            async with self._agent2_semaphore:
-                start_time = time.time()
-                try:
-                    # Подготовка контекста
-                    reference_photos = (
-                        ctx.agent1_result.reference_photos
-                        if ctx.agent1_result
-                        else []
-                    )
-
-                    economics = {
-                        "min_price_avito_rub": (
-                            float(ctx.agent1_result.min_price_avito_rub)
-                            if ctx.agent1_result
-                            else None
-                        ),
-                        "min_price_usa": (
-                            float(ctx.web_result.min_price_usa)
-                            if ctx.web_result and ctx.web_result.min_price_usa
-                            else None
-                        ),
-                        "weight_kg": (
-                            float(ctx.web_result.weight_kg)
-                            if ctx.web_result and ctx.web_result.weight_kg
-                            else ctx.weight_from_smart
-                        ),
-                        "volume_cm3": (
-                            float(ctx.web_result.volume_cm3)
-                            if ctx.web_result and ctx.web_result.volume_cm3
-                            else ctx.volume_from_smart
-                        ),
+        async def process_one(group: ArticleGroup) -> tuple[ArticleGroup, bool, str]:
+            # Decision: check-web-search-data
+            if group.web_search_data is None:
+                async with self._websearch_sem:
+                    result = await self.web_search.search(group)
+                    group.min_price_usa = result.min_price_usa
+                    group.web_search_data = {
+                        "min_price_usa": float(result.min_price_usa) if result.min_price_usa else None,
+                        "weight": result.weight,
                     }
 
-                    # Анализ
-                    result = await asyncio.wait_for(
-                        self.agent_2.analyze(
-                            item,
-                            ctx.smart_article,
-                            reference_photos,
-                            economics
-                        ),
-                        timeout=self.config.agent2_timeout
-                    )
+            return group, True, "ok"
 
-                    processing_time_ms = int((time.time() - start_time) * 1000)
+        results = await asyncio.gather(
+            *[process_one(g) for g in groups],
+            return_exceptions=True,
+        )
 
-                    # Сохранение результата
-                    await self.session_manager.save_validation_result(
-                        ebay_item_id=item.number,
-                        smart_article=ctx.smart_article,
-                        decision=result.decision,
-                        reject_type=result.reject_type,
-                        ebay_price=item.price,
-                        max_buy_price=result.max_buy_price,
-                        min_price_avito=economics.get("min_price_avito_rub"),
-                        min_price_usa=economics.get("min_price_usa"),
-                        weight_used=economics.get("weight_kg"),
-                        reasoning_full=result.reasoning_full,
-                        clarify_message=result.clarify_message,
-                        seller_id=item.seller_id,
-                        seller_name=item.seller,
-                        processing_time_ms=processing_time_ms,
-                    )
+        for r in results:
+            if isinstance(r, Exception):
+                logger.exception("web_search_failed", error=str(r))
+                continue
 
-                    await self.session_manager.mark_completed(item.number)
-                    await self.session_manager.record_stage_history(
-                        item.number,
-                        ProcessingStage.AGENT_2,
-                        "COMPLETED"
-                    )
+            group, keep, reason = r
+            kept.append(group)
 
-                    logger.info(
-                        f"Item {item.number}: decision={result.decision}, "
-                        f"time={processing_time_ms}ms"
-                    )
+        logger.info("stage_web_search_complete", kept=len(kept))
+        return kept
 
-                except InvalidAgent2JsonError:
-                    raise  # STOP batch
+    # ========== STAGE 5: AGENT 2 (per item) ==========
 
-                except asyncio.TimeoutError:
-                    await self.session_manager.mark_error(
-                        item.number,
-                        ProcessingStage.AGENT_2,
-                        f"Timeout after {self.config.agent2_timeout}s"
-                    )
-                    logger.warning(f"Item {item.number}: Agent 2 timeout")
-
-                except Exception as e:
-                    await self.session_manager.mark_error(
-                        item.number,
-                        ProcessingStage.AGENT_2,
-                        str(e)
-                    )
-                    logger.error(f"AGENT_2 error for item {item.number}: {e}")
-
-        # Собираем все items из всех групп
-        tasks = []
-        for ctx in groups.values():
-            for item in ctx.items:
-                if not ctx.rejected:
-                    tasks.append(analyze_item(item, ctx))
-
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
-
-    # ========================================
-    # Восстановление
-    # ========================================
-
-    # @scenario:orchestration:batch-processing#resume-after-restart
-    async def resume(self) -> Dict[str, Any]:
+    async def _stage_agent_2(
+        self, session_id: int, groups: list[ArticleGroup]
+    ) -> None:
         """
-        Продолжение обработки с места остановки.
+        Этап 5: Agent 2 для КАЖДОГО item отдельно.
 
-        Ищет незавершённую сессию и возвращает информацию о pending items.
-
-        Returns:
-            Dict с информацией о сессии и pending items по этапам
+        @alg: orchestrator/process-stage-agent-2
         """
-        session_id = await self.session_manager.find_running_session()
-        if not session_id:
-            logger.info("No running session to resume")
-            return {"status": "nothing_to_resume"}
+        # Собираем все items со своими группами
+        items_with_groups = [
+            (item, group)
+            for group in groups
+            for item in group.items
+        ]
 
-        logger.info(f"Resuming session {session_id}")
-        self._session_id = session_id
+        logger.info("stage_agent_2_start", items=len(items_with_groups))
 
-        pending = await self.session_manager.get_pending_items(session_id)
-        if not pending:
-            logger.info("No pending items to resume")
-            await self.session_manager.complete_session(session_id)
-            return {"status": "session_completed", "session_id": session_id}
+        async def process_item(item: EbayListing, group: ArticleGroup) -> None:
+            # Decision: calc-point-2
+            if not self._calc_point_2(item, group):
+                await self._reject_item(session_id, item, RejectType.PRICE_TOO_HIGH)
+                await self._finalize_item(session_id)
+                return
 
-        # Группируем pending items по current_stage
-        stage_groups: Dict[str, List[str]] = {}
-        for item_info in pending:
-            stage = item_info['current_stage']
-            ebay_id = item_info['ebay_item_id']
-            if stage not in stage_groups:
-                stage_groups[stage] = []
-            stage_groups[stage].append(ebay_id)
+            # Decision: calc-point-3
+            if not self._calc_point_3(item, group):
+                await self._reject_item(session_id, item, RejectType.USA_CHEAPER)
+                await self._finalize_item(session_id)
+                return
 
-        logger.info(f"Resume: {len(pending)} items across stages: {list(stage_groups.keys())}")
+            # Agent 2
+            async with self._agent2_sem:
+                decision = await self.agent_2.analyze(item, group)
 
-        # NOTE: Для полной реализации resume нужно:
-        # 1. Загрузить EbayItem из внешнего источника (eBay API/DB) по ebay_item_id
-        # 2. Пересоздать GroupContext для каждой группы smart_article
-        # 3. Продолжить pipeline с соответствующего этапа
-        #
-        # Текущая реализация возвращает информацию о pending items,
-        # что позволяет оператору принять решение о продолжении
+            # Handle decision
+            await self._handle_decision(session_id, item, decision)
+            await self._finalize_item(session_id)
 
-        return {
-            "status": "resume_info",
-            "session_id": session_id,
-            "pending_count": len(pending),
-            "stages": {stage: len(ids) for stage, ids in stage_groups.items()},
-            "pending_items": stage_groups,
-            "note": "Full resume requires EbayItem source integration"
-        }
+        await asyncio.gather(
+            *[process_item(item, group) for item, group in items_with_groups],
+            return_exceptions=True,
+        )
+
+        logger.info("stage_agent_2_complete")
+
+    # ========== DECISION NODES ==========
+
+    def _check_cache_valid(self, group: ArticleGroup) -> str:
+        """
+        @alg: orchestrator/check-cache-valid
+        """
+        if group.avito_status is None:
+            return RejectType.NO_AVITO_DATA
+
+        if group.avito_status != "ok" or group.original_count < config.MIN_ORIGINAL_COUNT:
+            return RejectType.CACHED_INSUFFICIENT
+
+        return "continue"
+
+    def _calc_point_2(self, item: EbayListing, group: ArticleGroup) -> bool:
+        """
+        @alg: orchestrator/calc-point-2
+        """
+        if group.max_buy_price is None:
+            return False
+        return item.price <= group.max_buy_price
+
+    def _calc_point_3(self, item: EbayListing, group: ArticleGroup) -> bool:
+        """
+        @alg: orchestrator/calc-point-3
+        """
+        if group.min_price_usa is None:
+            return True  # Пропускаем сравнение
+        return item.price < group.min_price_usa
+
+    # ========== REJECT ==========
+
+    async def _reject_group(
+        self, session_id: int, group: ArticleGroup, reject_type: str
+    ) -> None:
+        """REJECT всей группы."""
+        logger.info("group_rejected", smart=group.smart, reject_type=reject_type)
+        for item in group.items:
+            await self._reject_item(session_id, item, reject_type)
+            await self._finalize_item(session_id)
+
+    async def _reject_item(
+        self, session_id: int, item: EbayListing, reject_type: str
+    ) -> None:
+        """REJECT одного item."""
+        await self.results_storage.save_reject(
+            session_id=session_id,
+            item=item,
+            reject_type=reject_type,
+        )
+
+    # ========== HANDLE DECISION ==========
+
+    async def _handle_decision(
+        self, session_id: int, item: EbayListing, decision: ValidationDecision
+    ) -> None:
+        """@alg: orchestrator/handle-decision"""
+        await self.results_storage.save(session_id=session_id, item=item, decision=decision)
+
+    # ========== FINALIZE ==========
+
+    async def _finalize_item(self, session_id: int) -> None:
+        """@alg: orchestrator/finalize-item"""
+        await self.session_manager.increment_processed(session_id)
+
+    async def _exit_batch_completed(self, session_id: int) -> None:
+        """@alg: orchestrator/exit-batch-completed"""
+        await self.session_manager.finalize_session(session_id, success=True)
+        logger.info("batch_completed", session_id=session_id)
+
+    async def _exit_batch_failed(self, session_id: int) -> None:
+        """@alg: orchestrator/exit-batch-failed"""
+        await self.session_manager.finalize_session(session_id, success=False)
+        logger.error("batch_failed", session_id=session_id)

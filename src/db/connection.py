@@ -1,103 +1,52 @@
 """
-Connection pools для PostgreSQL.
+Database connection pool.
 
-Реализует: @scenario:infrastructure:database-schema
-Validates: US-1
+@alg: orchestrator/init-session
 """
-
 import asyncpg
-import logging
+import structlog
 from typing import Optional
+from pathlib import Path
 
-from ..config import KB_DB_CONFIG, SMART_DB_CONFIG, DBConfig
+from ..config import config
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
+
+# Глобальный пул соединений
+_pool: Optional[asyncpg.Pool] = None
 
 
-class ConnectionPool:
-    """Singleton connection pools для Knowledge Base и Smart таблицы."""
-
-    _kb_pool: Optional[asyncpg.Pool] = None
-    _smart_pool: Optional[asyncpg.Pool] = None
-
-    @classmethod
-    async def _create_pool(cls, config: DBConfig) -> asyncpg.Pool:
-        """
-        Создание пула соединений.
-
-        Args:
-            config: Конфигурация БД
-
-        Returns:
-            asyncpg.Pool
-        """
-        dsn = f"postgresql://{config.user}:{config.password}@{config.host}:{config.port}/{config.database}"
-
-        pool = await asyncpg.create_pool(
-            dsn=dsn,
-            min_size=config.min_size,
-            max_size=config.max_size,
-            command_timeout=60,
+async def get_pool() -> asyncpg.Pool:
+    """Получить или создать connection pool."""
+    global _pool
+    if _pool is None:
+        _pool = await asyncpg.create_pool(
+            host=config.DB_HOST,
+            port=config.DB_PORT,
+            database=config.DB_NAME,
+            user=config.DB_USER,
+            password=config.DB_PASSWORD,
+            min_size=config.DB_MIN_POOL_SIZE,
+            max_size=config.DB_MAX_POOL_SIZE,
         )
-
-        return pool
-
-    @classmethod
-    async def get_kb_pool(cls) -> asyncpg.Pool:
-        """
-        Пул для Knowledge Base (import_validation).
-
-        Returns:
-            asyncpg.Pool для Knowledge Base
-        """
-        if cls._kb_pool is None:
-            cls._kb_pool = await cls._create_pool(KB_DB_CONFIG)
-            logger.info(
-                f"KB pool created: {KB_DB_CONFIG.host}:{KB_DB_CONFIG.port}/{KB_DB_CONFIG.database}"
-            )
-        return cls._kb_pool
-
-    @classmethod
-    async def get_smart_pool(cls) -> asyncpg.Pool:
-        """
-        Пул для Smart таблицы (parts_info.smart).
-
-        Returns:
-            asyncpg.Pool для Smart таблицы
-        """
-        if cls._smart_pool is None:
-            cls._smart_pool = await cls._create_pool(SMART_DB_CONFIG)
-            logger.info(
-                f"Smart pool created: {SMART_DB_CONFIG.host}:{SMART_DB_CONFIG.port}/{SMART_DB_CONFIG.database}"
-            )
-        return cls._smart_pool
-
-    @classmethod
-    async def close_all(cls) -> None:
-        """Закрытие всех пулов соединений."""
-        if cls._kb_pool:
-            await cls._kb_pool.close()
-            cls._kb_pool = None
-            logger.info("KB pool closed")
-
-        if cls._smart_pool:
-            await cls._smart_pool.close()
-            cls._smart_pool = None
-            logger.info("Smart pool closed")
-
-    @classmethod
-    def reset(cls) -> None:
-        """Сброс пулов (для тестирования)."""
-        cls._kb_pool = None
-        cls._smart_pool = None
+        logger.info("database_pool_created", host=config.DB_HOST, db=config.DB_NAME)
+    return _pool
 
 
-# Удобные алиасы
-async def get_kb_pool() -> asyncpg.Pool:
-    """Получить пул для Knowledge Base."""
-    return await ConnectionPool.get_kb_pool()
+async def close_pool() -> None:
+    """Закрыть connection pool."""
+    global _pool
+    if _pool is not None:
+        await _pool.close()
+        _pool = None
+        logger.info("database_pool_closed")
 
 
-async def get_smart_pool() -> asyncpg.Pool:
-    """Получить пул для Smart таблицы."""
-    return await ConnectionPool.get_smart_pool()
+async def init_schema() -> None:
+    """Инициализировать схему из schema.sql."""
+    pool = await get_pool()
+    schema_path = Path(__file__).parent / "schema.sql"
+    if schema_path.exists():
+        async with pool.acquire() as conn:
+            await conn.execute(schema_path.read_text())
+        logger.info("schema_initialized")

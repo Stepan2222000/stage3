@@ -1,139 +1,42 @@
 """
-Заглушка Agent 1 (Filter Originals).
+Mock Agent 1 (Filter Originals).
 
-Validates: US-4
+@alg: agent-1/start
 """
-
-from dataclasses import dataclass, field
-from typing import List, Dict, Any, Optional
 from decimal import Decimal
-import logging
+from typing import Optional
 
-from ..config import AvitoStatus
-
-logger = logging.getLogger(__name__)
+from ..models import Agent1Result, ArticleGroup
 
 
-# @scenario:agent1:filter-originals#agent1-result
-@dataclass
-class Agent1Result:
-    """Результат Agent 1."""
-
-    smart_article: str
-    original_count: int
-    processed_count: int
-    duplicate_groups_count: int
-
-    # Детали по объявлениям
-    listings_details: List[Dict[str, Any]] = field(default_factory=list)
-
-    # Эталонные фото
-    reference_photos: List[bytes] = field(default_factory=list)
-    reference_photos_meta: List[Dict[str, Any]] = field(default_factory=list)
-
-    # Результаты
-    min_price_avito_rub: Decimal = Decimal("0")
-    avito_status: str = AvitoStatus.OK  # ok, insufficient_originals, no_originals, model_error
-
-    # Мета
-    processing_time_ms: Optional[int] = None
-    model_response_raw: Optional[str] = None
-
-
-# @scenario:agent1:filter-originals#process-listings
-# @scenario:agent1:filter-originals#insufficient-originals-reject
-# @scenario:agent1:filter-originals#select-reference-photos
-class Agent1Stub:
+class MockAgent1:
     """
-    Заглушка для Agent 1.
+    Mock для Agent 1 этапа.
 
-    В реальной реализации использует ML модель для:
-    - Фильтрации оригиналов от подделок
-    - Дедупликации объявлений
-    - Выбора эталонных фото
+    Возвращает предсказуемые результаты для тестирования Orchestrator.
     """
 
-    # @scenario:agent1:filter-originals#process-listings
-    # @scenario:agent1:filter-originals#insufficient-originals-reject
-    # @scenario:agent1:filter-originals#select-reference-photos
-    # @scenario:agent1:filter-originals#calculate-min-price
-    async def filter(
-        self,
-        smart_article: str,
-        listings: List[Any]
-    ) -> Agent1Result:
+    def __init__(self, default_original_count: int = 6, default_max_buy_price: Decimal = Decimal("71.00")):
+        self.default_original_count = default_original_count
+        self.default_max_buy_price = default_max_buy_price
+        self._responses: dict[str, Agent1Result] = {}
+
+    def set_response(self, smart: str, result: Agent1Result) -> None:
+        """Установить кастомный ответ для smart article."""
+        self._responses[smart] = result
+
+    async def filter_originals(self, group: ArticleGroup) -> Agent1Result:
         """
-        Mock фильтрация оригиналов.
+        Фильтрация оригиналов в группе.
 
-        Args:
-            smart_article: Артикул
-            listings: Список AvitoListing
-
-        Returns:
-            Agent1Result с mock данными (8 оригиналов из 10)
+        @alg: agent-1/start
         """
-        logger.info(f"Agent1Stub: filtering {smart_article}, {len(listings)} listings")
-
-        if not listings:
-            return Agent1Result(
-                smart_article=smart_article,
-                original_count=0,
-                processed_count=0,
-                duplicate_groups_count=0,
-                avito_status=AvitoStatus.NO_ORIGINALS,
-            )
-
-        # Mock: 8 оригиналов из 10
-        original_count = min(8, len(listings))
-        min_price = min(l.price for l in listings)
-
-        listings_details = [
-            {
-                "avito_item_id": l.avito_item_id,
-                "is_original": i < original_count,
-                "is_new": True,
-                "price": l.price,
-                "reason": "OEM packaging" if i < original_count else "Fake packaging",
-            }
-            for i, l in enumerate(listings)
-        ]
-
-        # Определяем статус
-        if original_count == 0:
-            avito_status = AvitoStatus.NO_ORIGINALS
-        elif original_count < 5:
-            avito_status = AvitoStatus.INSUFFICIENT_ORIGINALS
-        else:
-            avito_status = AvitoStatus.OK
+        if group.smart in self._responses:
+            return self._responses[group.smart]
 
         return Agent1Result(
-            smart_article=smart_article,
-            original_count=original_count,
-            processed_count=len(listings),
-            duplicate_groups_count=0,
-            listings_details=listings_details,
-            reference_photos=[],  # Mock: пустой список
-            reference_photos_meta=[],
-            min_price_avito_rub=Decimal(str(min_price)),
-            avito_status=avito_status,
-            processing_time_ms=100,
+            original_count=self.default_original_count,
+            max_buy_price=self.default_max_buy_price,
+            reference_photos=["photo1.jpg", "photo2.jpg"],
+            min_price_avito_rub=Decimal("5800"),
         )
-
-    # @scenario:agent1:filter-originals#filter-batch
-    async def filter_batch(
-        self,
-        groups: Dict[str, List[Any]]
-    ) -> Dict[str, Agent1Result]:
-        """
-        Mock batch фильтрация.
-
-        Args:
-            groups: Dict[smart_article] -> List[AvitoListing]
-
-        Returns:
-            Dict[smart_article] -> Agent1Result
-        """
-        results = {}
-        for sa, listings in groups.items():
-            results[sa] = await self.filter(sa, listings)
-        return results

@@ -1,0 +1,150 @@
+"""
+Dataclass-модели для системы валидации.
+
+@alg: orchestrator/init-session
+"""
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Literal, Optional
+from datetime import datetime
+
+
+@dataclass
+class EbayListing:
+    """
+    Структура eBay listing после обогащения item_specifics.
+
+    Согласно docs:ebay-listing-structure из algorithms.yaml.
+    """
+    # Базовые поля
+    id: int
+    number: str  # eBay Item ID (например '1234567890')
+    query: str  # артикул поиска
+    title: str
+    description: str
+    price: Decimal  # полная цена в USD
+    price_without_delivery: Decimal
+    delivery_price: Decimal
+    condition: str  # 'New', 'Used', etc.
+    location: str  # 'USA', etc.
+    seller: str
+    seller_id: Optional[int] = None
+
+    # Поля после загрузки item_specifics
+    item_specifics: dict = field(default_factory=dict)
+    brand_values: list[str] = field(default_factory=list)
+    article_values: list[str] = field(default_factory=list)
+    country_region: str = ""
+
+    # Поля NEW системы
+    articles: list[str] = field(default_factory=list)
+    matched_articles_from_db: list[str] = field(default_factory=list)
+
+    # Smart article (для группировки)
+    smart: Optional[str] = None
+
+
+@dataclass
+class ArticleGroup:
+    """
+    Группа eBay listings с одинаковым smart (ID группировки запчасти).
+
+    @alg: orchestrator/group-by-smart-article
+    """
+    smart: str  # ID группировки (PK в таблице parts_info.smart)
+    items: list[EbayListing] = field(default_factory=list)
+
+    # Данные из KB (после kb-check)
+    avito_status: Optional[str] = None  # 'ok', 'insufficient_originals', None
+    original_count: int = 0
+
+    # Данные от mock-классов
+    max_buy_price: Optional[Decimal] = None  # от Agent 1 mock
+    min_price_usa: Optional[Decimal] = None  # от Web Search mock
+    web_search_data: Optional[dict] = None
+
+    # Reference данные от Agent 1
+    reference_photos: list[str] = field(default_factory=list)
+    min_price_avito_rub: Optional[Decimal] = None
+
+
+@dataclass
+class StageResult:
+    """Результат выполнения этапа."""
+    status: Literal["success", "reject", "error"]
+    data: dict = field(default_factory=dict)
+    reject_reason: Optional[str] = None
+
+
+@dataclass
+class ValidationDecision:
+    """
+    Финальное решение Agent 2.
+
+    @alg: orchestrator/handle-decision
+    """
+    decision: Literal["buy", "reject", "clarify"]
+    reject_type: Optional[str] = None  # 'fake', 'price', 'quality', 'usa_cheaper'
+    max_buy_price: Optional[float] = None
+    reasoning: str = ""
+
+
+@dataclass
+class SessionStatus:
+    """Статус сессии обработки."""
+    id: int
+    batch_id: str
+    status: str  # 'RUNNING', 'COMPLETED', 'FAILED'
+    total_items: int
+    processed_items: int
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+
+
+@dataclass
+class KBCheckResult:
+    """Результат проверки KB Check."""
+    avito_status: Optional[str]  # 'ok', 'insufficient_originals', None
+    original_count: int
+    min_price_avito: Optional[Decimal] = None
+    weight: Optional[float] = None
+    reference_photos_exist: bool = False
+
+
+@dataclass
+class AvitoParserResult:
+    """Результат парсинга Avito."""
+    newly_parsed: int
+    from_cache: int
+    listings: list[dict] = field(default_factory=list)
+    failed: int = 0
+
+
+@dataclass
+class Agent1Result:
+    """Результат фильтрации Agent 1."""
+    original_count: int
+    max_buy_price: Optional[Decimal] = None
+    reference_photos: list[str] = field(default_factory=list)
+    min_price_avito_rub: Optional[Decimal] = None
+
+
+@dataclass
+class WebSearchResult:
+    """Результат Web Search."""
+    min_price_usa: Optional[Decimal] = None
+    weight: Optional[float] = None
+    volume: Optional[float] = None
+    status: str = "success"
+
+
+# Типы REJECT причин
+class RejectType:
+    NO_AVITO_DATA = "no_avito_data"
+    CACHED_INSUFFICIENT = "cached_insufficient"
+    INSUFFICIENT_ORIGINALS = "insufficient_originals"
+    NO_ORIGINALS = "no_originals"
+    PRICE_TOO_HIGH = "price_too_high"
+    USA_CHEAPER = "usa_cheaper"
+    FAKE = "fake"
+    QUALITY = "quality"

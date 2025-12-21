@@ -1,111 +1,39 @@
 """
-Заглушка Avito Parser.
+Mock Avito Parser.
 
-Validates: US-3
+@alg: avito-parser/start
 """
-
-from dataclasses import dataclass, field
-from typing import List, Dict, Any, Optional
-import logging
-
-logger = logging.getLogger(__name__)
+from ..models import AvitoParserResult, ArticleGroup
 
 
-# @scenario:avito-parser:cached-parsing#avito-listing
-@dataclass
-class AvitoListing:
-    """Mock Avito объявление."""
-
-    id: int
-    avito_item_id: str
-    articulum: str
-    title: str
-    price: int  # Рубли
-    description: str
-    seller_name: str
-    photos: List[bytes] = field(default_factory=list)
-    characteristics: Dict[str, str] = field(default_factory=dict)
-    image_hashes: List[str] = field(default_factory=list)
-
-
-# @scenario:avito-parser:cached-parsing#avito-parser-result
-@dataclass
-class AvitoParserResult:
-    """Результат Avito Parser."""
-
-    articulum: str
-    listings: List[AvitoListing] = field(default_factory=list)
-    from_cache: int = 0
-    newly_parsed: int = 0
-    failed: int = 0
-    pending_ids: List[str] = field(default_factory=list)
-
-
-# @scenario:avito-parser:cached-parsing#check-cache
-# @scenario:avito-parser:cached-parsing#return-from-cache
-# @scenario:avito-parser:cached-parsing#parse-pending
-# @scenario:orchestration:cache-validation#24h-cache-valid
-class AvitoParserStub:
+class MockAvitoParser:
     """
-    Заглушка для Avito Parser.
+    Mock для Avito Parser этапа.
 
-    В реальной реализации интегрируется с avito_data_scrape.Controller.
+    Возвращает предсказуемые результаты для тестирования Orchestrator.
     """
 
-    # @scenario:avito-parser:cached-parsing#check-cache
-    # @scenario:avito-parser:cached-parsing#return-from-cache
-    # @scenario:avito-parser:cached-parsing#parse-pending
-    async def parse(self, smart_article: str) -> AvitoParserResult:
+    def __init__(self, default_newly_parsed: int = 3, default_from_cache: int = 5):
+        self.default_newly_parsed = default_newly_parsed
+        self.default_from_cache = default_from_cache
+        self._responses: dict[str, AvitoParserResult] = {}
+
+    def set_response(self, smart: str, result: AvitoParserResult) -> None:
+        """Установить кастомный ответ для smart article."""
+        self._responses[smart] = result
+
+    async def parse(self, group: ArticleGroup) -> AvitoParserResult:
         """
-        Mock парсинг Avito.
+        Парсинг Avito для группы.
 
-        Args:
-            smart_article: Артикул
-
-        Returns:
-            AvitoParserResult с mock данными (10 объявлений из кэша)
+        @alg: avito-parser/start
         """
-        logger.info(f"AvitoParserStub: parsing {smart_article}")
-
-        # Mock: 10 объявлений, все из кэша
-        listings = [
-            AvitoListing(
-                id=i,
-                avito_item_id=f"avito_{smart_article}_{i}",
-                articulum=smart_article,
-                title=f"Запчасть {smart_article} #{i}",
-                price=5000 + i * 100,  # Рубли
-                description="Mock описание оригинальной запчасти",
-                seller_name=f"Продавец_{i}",
-                photos=[],
-                characteristics={"Состояние": "Новое"},
-            )
-            for i in range(10)
-        ]
+        if group.smart in self._responses:
+            return self._responses[group.smart]
 
         return AvitoParserResult(
-            articulum=smart_article,
-            listings=listings,
-            from_cache=10,
-            newly_parsed=0,
+            newly_parsed=self.default_newly_parsed,
+            from_cache=self.default_from_cache,
+            listings=[{"id": i, "title": f"Listing {i}"} for i in range(5)],
             failed=0,
         )
-
-    # @scenario:avito-parser:cached-parsing#parse-batch
-    async def parse_batch(
-        self,
-        smart_articles: List[str]
-    ) -> Dict[str, AvitoParserResult]:
-        """
-        Mock batch парсинг.
-
-        Args:
-            smart_articles: Список артикулов
-
-        Returns:
-            Dict[smart_article] -> AvitoParserResult
-        """
-        results = {}
-        for sa in smart_articles:
-            results[sa] = await self.parse(sa)
-        return results

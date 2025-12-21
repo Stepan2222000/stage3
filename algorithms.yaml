@@ -92,8 +92,6 @@ algorithms:
       # ------------------------------------------------------------------------
       init-session:
         title: "Инициализация сессии обработки"
-        docs:
-          - exchange-api
         description: |
           Создание сессии в БД и подготовка batch к обработке.
 
@@ -113,13 +111,8 @@ algorithms:
              - overall_status: 'PENDING'
              - current_stage: 'KB_CHECK'
 
-          4. Получить курс валют из Exchange API:
-             - Один запрос на весь batch
-             - Кэшируется в памяти
-
           Граничные условия:
           - Ошибка создания сессии → прервать batch
-          - Exchange API недоступен → batch останавливается
         type: process
         flow:
           - group-by-smart-article
@@ -128,28 +121,33 @@ algorithms:
       # ГРУППИРОВКА ПО SMART_ARTICLE
       # ------------------------------------------------------------------------
       group-by-smart-article:
-        title: "Группировка по smart_article"
+        title: "Группировка по smart"
         description: |
-          Оптимизация обработки: группировка eBay listings по smart_article.
+          Оптимизация обработки: группировка eBay listings по smart.
+
+          Терминология:
+          - smart — ID группировки запчасти (PK в таблице parts_info.smart)
+          - артикул — вариант написания OEM номера (в массиве smart.артикул[])
 
           Принцип:
-          - Несколько eBay listings с одним smart_article обрабатываются оптимально
-          - Этапы KB_CHECK, AVITO_PARSER, AGENT_1, WEB_SEARCH — один раз на smart_article
+          - Несколько eBay listings с одним smart обрабатываются оптимально
+          - Этапы KB_CHECK, AVITO_PARSER, AGENT_1, WEB_SEARCH — один раз на smart
           - Этап AGENT_2 — для КАЖДОГО eBay item (разные ebay_price, разные продавцы)
 
           Алгоритм группировки:
           1. Для каждого item в batch:
-             - Извлечь артикулы из article_values и articles
-             - Найти smart_article в Smart таблице
-             - Добавить item в группу по smart_article
+             - Взять matched_articles_from_db (уже проверенные артикулы)
+             - Взять ПЕРВЫЙ артикул из списка (если несколько)
+             - Найти smart в таблице Smart где артикул ∈ smart.артикул[]
+             - Добавить item в группу по smart
 
-          2. Если smart_article НЕ найден:
-             - ПРОПУСТИТЬ артикул (не обрабатывать)
-             - ЛОГИРОВАТЬ ошибку с деталями
-             - Артикул НЕ блокирует остальной batch
+          2. Если smart НЕ найден:
+             - ПРОПУСТИТЬ item (не обрабатывать)
+             - ЛОГИРОВАТЬ: ebay_item_id, артикул
+             - Item НЕ блокирует остальной batch
 
           Результат:
-          - groups: Dict[smart_article] → List[ebay_items]
+          - groups: Dict[smart] → List[ebay_items]
 
           Пример:
             Group A (smart_123): [item1, item2, item3]
@@ -208,9 +206,12 @@ algorithms:
           - Парсер сам управляет своей нагрузкой
           - Все группы обрабатываются параллельно
 
-          Для каждой активной группы:
-          - Вызвать avito-parser/start
-          - Получить ArticleResult с listings
+          Для каждой активной группы (smart):
+          1. Взять ВСЕ артикулы из smart.артикул[]
+             (не только matched_articles_from_db — ВСЕ варианты написания!)
+          2. Передать артикулы в Avito Parser
+          3. Получить ArticleResult с listings
+          4. Объединить результаты по avito_item_id (без дубликатов)
 
           Обработка результата:
           - newly_parsed > 0 → нужен Agent 1
@@ -1115,232 +1116,72 @@ algorithms:
           - orchestrator/process-stage-avito-parser
 
   # ==========================================================================
-  # AVITO-PARSER - Парсинг объявлений Avito (БЛОК 4)
+  # AVITO-PARSER - Готовая библиотека парсинга (БЛОК 4)
   # ==========================================================================
   avito-parser:
-    title: "Avito Parser - Парсинг с кэшированием"
+    title: "Avito Parser - Готовая библиотека"
 
     steps:
       # ------------------------------------------------------------------------
-      # ТОЧКА ВХОДА
+      # ВЫЗОВ AVITO PARSER
       # ------------------------------------------------------------------------
       start:
-        title: "Точка входа Avito Parser"
+        title: "Вызов Avito Parser"
+        docs:
+          - avito-parser-api
         description: |
-          Парсинг объявлений Avito по артикулам с умным кэшированием.
+          Готовая библиотека: avito_data_scrape/
 
-          Режим работы: BATCH
-          - Получает все артикулы сразу
-          - Оптимизирует через кэш
+          ВХОД:
+          - articles: List[str] — артикулы (НЕ smart!)
+          - timeout_seconds: 300 (опционально)
 
-          Ключевой принцип:
-          - Не парсим то, что уже спарсили
-          - Только PASSED объявления из zamer_sys
+          Пример: ["90919-02239", "9091902239", "90919 02239"]
 
-          Когда запускается:
-          - ВСЕГДА после KB CHECK (если не было быстрого отказа)
-          - Parser сам оптимизирует через кэш
+          ЧТО ДЕЛАЕТ ВНУТРИ (кратко):
+          - Находит PASSED объявления в zamer_sys (final_passed=true)
+          - Проверяет кэш (image_scraper.listings)
+          - Парсит только НОВЫЕ объявления
+          - Возвращает ВСЕ (кэш + новые)
 
-          Готовый код: avito_data_scrape/ — существующая библиотека.
+          СУТЬ: Найти оригинальные объявления Avito
+          по артикулам, с умным кэшированием.
+
+          Важно:
+          - Мы НЕ управляем внутренней логикой
+          - Просто передаём артикулы и получаем результат
         type: start
         flow:
-          - query-zamer-sys
-
-      # ------------------------------------------------------------------------
-      # ЗАПРОС К ZAMER_SYS
-      # ------------------------------------------------------------------------
-      query-zamer-sys:
-        title: "Запрос к zamer_sys"
-        description: |
-          Получение списка PASSED объявлений из zamer_sys.
-
-          SQL запрос:
-            SELECT DISTINCT articulum, avito_item_id
-            FROM analytics_articulum_report
-            WHERE articulum = ANY($1)
-            AND final_passed = true
-
-          Параметры:
-          - $1: массив артикулов (smart_articles)
-
-          Результат:
-          - Dict[articulum] → ZamerSysItems(passed=[avito_item_ids])
-
-          Важно:
-          - Только PASSED объявления (final_passed = true)
-          - Объявления прошли валидацию в zamer_sys
-          - Но могут содержать подделки (Agent 1 перепроверит)
-        type: process
-        flow:
-          - get-cached-listings
-
-      # ------------------------------------------------------------------------
-      # ПОЛУЧЕНИЕ КЭШИРОВАННЫХ LISTINGS
-      # ------------------------------------------------------------------------
-      get-cached-listings:
-        title: "Получение кэшированных listings"
-        description: |
-          Запрос к кэшу (image_scraper.listings).
-
-          SQL запрос:
-            SELECT * FROM image_scraper.listings
-            WHERE articulum = ANY($1)
-
-          Параметры:
-          - $1: массив артикулов
-
-          Результат:
-          - Dict[articulum] → List[Listing]
-
-          Структура Listing:
-          - id: ID в БД
-          - avito_item_id: ID объявления на Avito
-          - articulum: артикул
-          - title: заголовок
-          - price: цена в РУБЛЯХ
-          - description: описание
-          - seller_name: имя продавца
-          - characteristics: JSONB
-          - photos: List[bytes] (из image_scraper.images)
-        type: process
-        flow:
-          - compare-and-find-new
-
-      # ------------------------------------------------------------------------
-      # СРАВНЕНИЕ И ПОИСК НОВЫХ
-      # ------------------------------------------------------------------------
-      compare-and-find-new:
-        title: "Сравнение кэша с zamer_sys"
-        description: |
-          Определение какие объявления нужно парсить.
-
-          Алгоритм для каждого артикула:
-          1. zamer_ids = set(zamer_items.passed)
-          2. cached_ids = {l.avito_item_id for l in cache}
-          3. new_ids = zamer_ids - cached_ids
-
-          Важно:
-          - Если new_ids ≠ ∅ → парсим только НОВЫЕ объявления
-          - Старые данные в кэше НЕ УДАЛЯЮТСЯ
-          - Возвращаются ВСЕ: старые из кэша + новые после парсинга
-          - Смысла повторно парсить нет — данные не устаревают
-
-          Результат:
-          - new_ids_per_article: Dict[articulum] → Set[avito_item_id]
-        type: decision
-        flow:
-          - exit-from-cache: "new_ids пустой (всё в кэше)"
-          - create-parse-tasks: "new_ids не пустой (нужен парсинг)"
-
-      # ------------------------------------------------------------------------
-      # EXIT: ВСЁ ИЗ КЭША
-      # ------------------------------------------------------------------------
-      exit-from-cache:
-        title: "EXIT: Все данные из кэша"
-        description: |
-          Все объявления уже есть в кэше, парсинг не нужен.
-
-          Результат ArticleResult:
-          - articulum: smart_article
-          - listings: List[Listing] (из кэша)
-          - from_cache: len(listings)
-          - newly_parsed: 0
-          - failed: 0
-
-          Следующий шаг в Orchestrator:
-          - check-need-agent1 (newly_parsed = 0)
-          - → check-cache-valid (проверка кэшированных данных Agent 1)
-        type: exit
-        flow:
-          - orchestrator/check-need-agent1
-
-      # ------------------------------------------------------------------------
-      # СОЗДАНИЕ ЗАДАЧ НА ПАРСИНГ
-      # ------------------------------------------------------------------------
-      create-parse-tasks:
-        title: "Создание задач на парсинг"
-        description: |
-          Создание задач для парсинга новых объявлений.
-
-          Для каждого нового avito_item_id:
-          - Создать TaskData:
-            - articulum: артикул
-            - avito_item_id: ID объявления
-            - status: PASSED
-
-          Задачи отправляются в очередь парсера.
-          Парсер работает асинхронно.
-        type: process
-        flow:
-          - wait-parsing-completion
-
-      # ------------------------------------------------------------------------
-      # ОЖИДАНИЕ ЗАВЕРШЕНИЯ ПАРСИНГА
-      # ------------------------------------------------------------------------
-      wait-parsing-completion:
-        title: "Ожидание завершения парсинга"
-        description: |
-          Ожидание завершения всех задач парсинга.
-
-          Метод: wait_for_tasks_completion
-
-          Параметры:
-          - timeout_seconds: 300 (5 минут)
-
-          Парсер:
-          - Открывает страницу объявления на Avito
-          - Извлекает данные (title, price, description, etc.)
-          - Скачивает фото (сохраняет как BYTEA)
-          - Сохраняет в image_scraper.listings и images
-
-          Граничные условия:
-          - Timeout → вернуть частичный результат
-          - Ошибка парсинга → логировать, пропустить объявление
-        type: warning
-        flow:
-          - get-parsed-listings
-
-      # ------------------------------------------------------------------------
-      # ПОЛУЧЕНИЕ СПАРСЕННЫХ LISTINGS
-      # ------------------------------------------------------------------------
-      get-parsed-listings:
-        title: "Получение спарсенных listings"
-        description: |
-          Получение результатов парсинга из БД.
-
-          Метод: get_listings_by_avito_ids
-
-          Запрос:
-            SELECT * FROM image_scraper.listings
-            WHERE avito_item_id = ANY($1)
-
-          Объединение результатов:
-          - Старые из кэша (from_cache)
-          - Новые после парсинга (newly_parsed)
-          - Неудачные (failed)
-        type: process
-        flow:
-          - exit-with-results
+          - exit-results
 
       # ------------------------------------------------------------------------
       # EXIT: РЕЗУЛЬТАТЫ ПАРСИНГА
       # ------------------------------------------------------------------------
-      exit-with-results:
+      exit-results:
         title: "EXIT: Результаты парсинга"
         description: |
-          Возврат результатов парсинга.
+          ВЫХОД: Dict[articulum] → ArticleResult
 
-          Формат ArticleResult:
-          - articulum: smart_article
-          - listings: List[Listing] (все объявления)
-          - from_cache: количество из кэша
-          - newly_parsed: количество новых
-          - failed: количество неудачных
+          ArticleResult:
+          - articulum: str — артикул
+          - listings: List[Listing] — все объявления
+          - from_cache: int — из кэша
+          - newly_parsed: int — новых
+          - failed: int — неудачных
 
-          Следующий шаг в Orchestrator:
-          - check-need-agent1
-          - Если newly_parsed > 0 → Agent 1
-          - Если newly_parsed = 0 → check-cache-valid
+          Listing:
+          - avito_item_id: str
+          - title, description: str
+          - price: int — РУБЛИ!
+          - seller_name: str
+          - characteristics: Dict
+          - images: List[Image] — с bytes
+
+          Важно: price в РУБЛЯХ (конвертация в USD — задача Orchestrator)
+
+          Маршрутизация в Orchestrator:
+          - newly_parsed > 0 → Agent 1
+          - newly_parsed = 0 → check-cache-valid
         type: exit
         flow:
           - orchestrator/check-need-agent1
@@ -1694,6 +1535,12 @@ algorithms:
           - exchange-api
         description: |
           Сохранение результатов в БД.
+
+          Конвертация RUB → USD (LAZY LOADING):
+          - ПЕРВОЕ использование курса валют за batch
+          - Запрос к Exchange API выполняется ЗДЕСЬ (не в init-session!)
+          - Курс кэшируется в памяти для последующих использований
+          - min_price_avito_usd = min_price_avito_rub / rate
 
           Таблица smart_article_status:
           - smart_article
@@ -2627,14 +2474,14 @@ docs:
       }
 
       Стратегия использования:
-      1. Запрос к основному URL
-      2. При ошибке → fallback на Cloudflare
-      3. Кэширование в памяти на batch
+      1. Lazy loading — курс запрашивается при ПЕРВОМ использовании
+      2. ПЕРВОЕ использование: после Agent 1 (конвертация RUB → USD)
+      3. Кэширование в памяти на весь batch
+      4. При ошибке → fallback на Cloudflare
 
       Где используется:
-      - orchestrator/init-session (получение курсов)
-      - web-search/extract-and-validate (конвертация цен в USD)
-      - После agent-1 (конвертация min_price_avito RUB → USD)
+      - После Agent 1 (конвертация min_price_avito RUB → USD) — ПЕРВОЕ
+      - web-search/extract-and-validate (конвертация найденных цен в USD)
 
   # --------------------------------------------------------------------------
   # ФОРМУЛА МАРЖИ И MAX_BUY_PRICE
@@ -2760,7 +2607,7 @@ docs:
       ══════════════════════════════════════════════════════════
 
       articles: List[str]
-        Список артикулов (smart_articles).
+        Список артикулов.
         Пример: ["90919-01253", "90080-91180"]
 
       timeout_seconds: int = 300 (опционально)

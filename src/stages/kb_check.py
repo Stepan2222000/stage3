@@ -1,99 +1,46 @@
 """
-Заглушка KB Check.
+Mock KB Check.
 
-Validates: US-2
+@alg: kb-check/start
 """
+from decimal import Decimal
+from typing import Optional
 
-from dataclasses import dataclass
-from typing import Optional, List, Dict, Any
-import logging
-
-logger = logging.getLogger(__name__)
+from ..models import KBCheckResult, ArticleGroup
 
 
-# @scenario:kb-check:fast-reject#kb-check-result
-# @scenario:kb-check:early-exit#kb-check-result
-@dataclass
-class KBCheckResult:
-    """Результат KB Check."""
-
-    smart_article: str
-    fast_reject: bool = False
-    fast_reject_reason: Optional[str] = None
-    early_exit: bool = False
-
-    # Данные из KB (если early exit)
-    reference_photos_exist: bool = False
-    web_search_data_exist: bool = False
-    avito_status: Optional[str] = None
-    min_price_avito_rub: Optional[float] = None
-    min_rejected_price: Optional[float] = None
-
-    # Вес и объём из Smart таблицы
-    weight_kg: Optional[float] = None
-    volume_cm3: Optional[float] = None
-
-
-# @scenario:kb-check:fast-reject#check-cached-status
-# @scenario:kb-check:fast-reject#compare-min-rejected-price
-# @scenario:kb-check:early-exit#full-kb-data
-class KBCheckStub:
+class MockKBCheck:
     """
-    Заглушка для KB Check.
+    Mock для KB Check этапа.
 
-    Возвращает mock данные для тестирования Orchestrator.
-    В реальной реализации проверяет:
-    - smart_article_status.min_rejected_price для быстрого отказа
-    - smart_article_status для early exit (все данные уже есть)
-    - parts_info.smart для weight/volume
+    Возвращает предсказуемые результаты для тестирования Orchestrator.
     """
 
-    # @scenario:kb-check:fast-reject#check-cached-status
-    # @scenario:kb-check:fast-reject#compare-min-rejected-price
-    # @scenario:kb-check:early-exit#full-kb-data
-    # @scenario:economics:profit-calculation#calculate-max-buy-price
-    async def check(
-        self,
-        smart_article: str,
-        ebay_price: float
-    ) -> KBCheckResult:
+    def __init__(self, default_status: str = "ok", default_count: int = 6):
+        self.default_status = default_status
+        self.default_count = default_count
+        # Кастомные ответы для конкретных smart articles
+        self._responses: dict[str, KBCheckResult] = {}
+
+    def set_response(self, smart: str, result: KBCheckResult) -> None:
+        """Установить кастомный ответ для smart article."""
+        self._responses[smart] = result
+
+    async def check(self, group: ArticleGroup) -> KBCheckResult:
         """
-        Mock проверка в KB.
+        Проверка в Knowledge Base.
 
-        Args:
-            smart_article: Артикул
-            ebay_price: Цена eBay
-
-        Returns:
-            KBCheckResult с mock данными
+        @alg: kb-check/start
         """
-        logger.info(f"KBCheckStub: checking {smart_article}, price={ebay_price}")
+        # Кастомный ответ если есть
+        if group.smart in self._responses:
+            return self._responses[group.smart]
 
-        # Mock: всегда возвращаем "нет fast reject, нет early exit"
+        # Дефолтный ответ
         return KBCheckResult(
-            smart_article=smart_article,
-            fast_reject=False,
-            early_exit=False,
-            reference_photos_exist=False,
-            web_search_data_exist=False,
+            avito_status=self.default_status,
+            original_count=self.default_count,
+            min_price_avito=Decimal("100.00"),
+            weight=0.5,
+            reference_photos_exist=True,
         )
-
-    # @scenario:kb-check:fast-reject#check-batch
-    async def check_batch(
-        self,
-        groups: Dict[str, List[Any]]
-    ) -> Dict[str, KBCheckResult]:
-        """
-        Mock batch проверка.
-
-        Args:
-            groups: Dict[smart_article] -> List[EbayItem]
-
-        Returns:
-            Dict[smart_article] -> KBCheckResult
-        """
-        results = {}
-        for smart_article, items in groups.items():
-            max_price = max(item.price for item in items) if items else 0
-            results[smart_article] = await self.check(smart_article, max_price)
-        return results

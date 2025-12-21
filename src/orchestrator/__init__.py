@@ -1,16 +1,6 @@
-"""
-Orchestrator module.
-
-Provides batch processing orchestration for eBay items validation.
-"""
-
-from .ebay_input import EbayItem, EbayItemParser
-from .session import SessionManager
+"""Orchestrator module."""
 from .orchestrator import Orchestrator
+from .session import SessionManager
+from .ebay_input import EbayInputProcessor
 
-__all__ = [
-    "EbayItem",
-    "EbayItemParser",
-    "SessionManager",
-    "Orchestrator",
-]
+__all__ = ["Orchestrator", "SessionManager", "EbayInputProcessor"]
