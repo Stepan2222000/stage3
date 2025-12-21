@@ -102,26 +102,26 @@ algorithms:
         verified_date: 2025-12-21
         impl_notes: "Дедупликация и создание article_processing не реализованы"
         description: |
-          Создание сессии в БД и подготовка batch к обработке.
+          Создание сессии в БД и подготовка пакета к обработке.
 
           Действия:
-          1. Создать запись в таблице sessions:
-             - started_at: текущее время
-             - status: 'RUNNING'
-             - total_items: количество артикулов в batch
-             - processed_items: 0
+          1. Создать запись сессии:
+             - Время старта
+             - Статус: в работе
+             - Общее количество товаров в пакете
+             - Обработано: 0
 
-          2. Дедупликация eBay items:
-             - Проверить validation_history по ebay_item_id
-             - Если item уже обработан (есть decision) → пропустить
+          2. Дедупликация товаров eBay:
+             - Проверить историю по ebay_item_id
+             - Если товар уже обработан (есть решение) → пропустить
              - Предотвращает повторную обработку при перезапуске
 
-          3. Создать записи в article_processing для всего batch:
-             - overall_status: 'PENDING'
-             - current_stage: 'KB_CHECK'
+          3. Подготовить товары к обработке:
+             - Статус: ожидает
+             - Текущий этап: Проверка в базе знаний
 
-          Граничные условия:
-          - Ошибка создания сессии → прервать batch
+          Граничные случаи:
+          - Ошибка создания сессии → пакет прерывается
         type: process
         flow:
           - group-by-smart-article
@@ -148,24 +148,24 @@ algorithms:
           - Этап AGENT_2 — для КАЖДОГО eBay item (разные ebay_price, разные продавцы)
 
           Алгоритм группировки:
-          1. Для каждого item в batch:
-             - Взять matched_articles_from_db (уже проверенные артикулы)
+          1. Для каждого товара в пакете:
+             - Взять артикулы из eBay объявления
              - Взять ПЕРВЫЙ артикул из списка (если несколько)
-             - Найти smart в таблице Smart где артикул ∈ smart.артикул[]
-             - Добавить item в группу по smart
+             - Найти smart_article по артикулу
+             - Добавить товар в группу по smart_article
 
-          2. Если smart НЕ найден:
-             - ПРОПУСТИТЬ item (не обрабатывать)
-             - ЛОГИРОВАТЬ: ebay_item_id, артикул
-             - Item НЕ блокирует остальной batch
+          2. Если smart_article НЕ найден:
+             - ПРОПУСТИТЬ товар (не обрабатывать)
+             - Залогировать: ebay_item_id, артикул
+             - Товар НЕ блокирует остальной пакет
 
           Результат:
-          - groups: Dict[smart] → List[ebay_items]
+          - Группы товаров по smart_article
 
           Пример:
-            Group A (smart_123): [item1, item2, item3]
-            Group B (smart_456): [item4]
-            Group C (smart_789): [item5, item6, item7, item8, item9]
+            Группа A (smart_123): 3 товара
+            Группа B (smart_456): 1 товар
+            Группа C (smart_789): 5 товаров
         type: process
         flow:
           - process-stage-kb-check
@@ -180,33 +180,32 @@ algorithms:
         verified: true
         verified_date: 2025-12-21
         description: |
-          Запуск этапа KB CHECK для всех групп.
+          Запуск этапа Проверки в базе знаний для всех групп.
 
           Режим: БЕЗ СЕМАФОРА
 
-          ШАГ 1: Батчевая загрузка данных из БД (ОДИН запрос)
-          - Собираем все smart_articles из batch
-          - ОДИН SQL запрос загружает данные для ВСЕХ артикулов:
-            - smart_article_status (min_price_avito, original_count, avito_status, agent_max_price)
-            - web_search_data (min_price_usa, weight, volume)
-            - reference_photos (существование)
-            - user_max_price из Smart таблицы
-          - Результат: Dict[smart_article] → KBData
+          ШАГ 1: Пакетная загрузка данных из БД (ОДИН запрос)
+          - Собираем все smart_article из пакета
+          - ОДИН запрос загружает данные для ВСЕХ артикулов:
+            - Статусы: минимальная цена Авито, количество оригиналов, статус проверки
+            - Данные поиска: цена США, вес, объём (если уже искали)
+            - Эталонные фото: есть или нет
+            - Лимит цены от пользователя (если установлен)
+          - Результат: данные по каждому артикулу
 
           ШАГ 2: Обработка каждой группы (на загруженных данных)
-          - Для каждой группы: вызвать kb-check/start с ГОТОВЫМИ данными
+          - Для каждой группы: вызвать Проверку в базе знаний с ГОТОВЫМИ данными
           - KB Check НЕ делает запросов к БД — только логика проверок
-          - Все группы обрабатываются параллельно (asyncio.gather)
+          - Все группы обрабатываются параллельно
 
           Обработка ошибок:
-          - return_exceptions=True в asyncio.gather
           - Ошибка одной группы НЕ останавливает остальные
           - Ошибочные группы пропускаются
 
           После этапа:
           - Фильтруем отклонённые (быстрый отказ)
-          - Фильтруем early exit (все данные в KB)
-          - Остальные переходят к Avito Parser
+          - Фильтруем ускоренный путь (все данные уже в KB)
+          - Остальные переходят к Парсингу Авито
         type: process
         flow:
           - kb-check/start
@@ -253,26 +252,26 @@ algorithms:
           Определение нужен ли запуск Agent 1 для каждой группы.
 
           Условие запуска Agent 1:
-          - newly_parsed > 0 (появились новые объявления)
+          - Появились новые объявления
           - ИЛИ первая обработка артикула (нет данных в KB)
 
-          Если newly_parsed = 0:
-          - Переход к проверке валидности кэша (D_CACHE_OK)
-          - Проверяется avito_status и original_count из KB
+          Если новых объявлений нет:
+          - Переход к проверке валидности кэша
+          - Проверяется статус Авито и количество оригиналов из KB
 
           Маршрутизация:
-          - newly_parsed > 0 → process-stage-agent-1
-          - newly_parsed = 0 → check-cache-valid
+          - Есть новые объявления → Agent 1
+          - Всё из кэша → проверка валидности
         type: decision
         flow:
-          - process-stage-agent-1: "newly_parsed > 0"
-          - check-cache-valid: "newly_parsed = 0 (всё из кэша)"
+          - process-stage-agent-1: "есть новые объявления"
+          - check-cache-valid: "всё из кэша"
 
       # ------------------------------------------------------------------------
       # ПРОВЕРКА ВАЛИДНОСТИ КЭША
       # ------------------------------------------------------------------------
       check-cache-valid:
-        title: "Проверка валидности кэша (D_CACHE_OK)"
+        title: "Проверка валидности кэша"
         file: src/orchestrator/orchestrator.py
         impl_status: full
         verified: true
@@ -282,27 +281,27 @@ algorithms:
 
           ТРИ СЛУЧАЯ:
 
-          Случай 1: avito_status = null (Agent 1 НИКОГДА не запускался)
+          Случай 1: Agent 1 НИКОГДА не запускался
           - Это первый раз для артикула
           - ИЛИ на Авито вообще нет объявлений
-          - → reject-no-avito-data
+          - → отклонение: нет данных Авито
 
-          Случай 2: avito_status ≠ 'ok' (Agent 1 запускался, но мало оригиналов)
+          Случай 2: Agent 1 запускался, но мало оригиналов
           - Ранее было недостаточно оригиналов
-          - Новых объявлений нет (newly_parsed = 0)
+          - Новых объявлений нет
           - Ситуация не изменится
-          - → reject-cached-insufficient
+          - → отклонение: недостаточно данных в кэше
 
-          Случай 3: avito_status = 'ok' И original_count >= 5
-          - Кэш валиден
-          - → check-web-search-data
+          Случай 3: Кэш валиден (достаточно оригиналов)
+          - 5+ уникальных оригиналов (порог в конфиге)
+          - → проверка данных поиска
 
-          Критично: При newly_parsed = 0 ситуация не изменится!
+          Критично: При отсутствии новых объявлений ситуация не изменится!
         type: decision
         flow:
-          - check-web-search-data: "кэш валиден (avito_status='ok' И original_count>=5)"
-          - reject-no-avito-data: "avito_status=null (первый раз, данных нет)"
-          - reject-cached-insufficient: "avito_status≠'ok' (мало оригиналов ранее)"
+          - check-web-search-data: "кэш валиден"
+          - reject-no-avito-data: "нет данных Авито"
+          - reject-cached-insufficient: "мало оригиналов в кэше"
 
       # ------------------------------------------------------------------------
       # REJECT: НЕТ ДАННЫХ АВИТО (ПЕРВЫЙ РАЗ)
@@ -313,17 +312,17 @@ algorithms:
           Отклонение: на Авито нет объявлений по этому артикулу.
 
           Условие:
-          - avito_status = null (Agent 1 никогда не запускался)
-          - newly_parsed = 0 (Avito Parser не нашёл объявлений)
+          - Agent 1 никогда не запускался для этого артикула
+          - Парсер Авито не нашёл объявлений
 
           Причина:
-          - В zamer_sys нет PASSED объявлений по этому артикулу
+          - Нет одобренных объявлений по этому артикулу
           - Нечего анализировать
 
           Действие:
-          - Создать запись REJECT в validation_history
-          - reject_type: 'no_avito_listings'
-          - reasoning: "На Авито нет объявлений по этому артикулу"
+          - Создать запись отклонения
+          - Тип: нет объявлений на Авито
+          - Обоснование: "На Авито нет объявлений по этому артикулу"
 
           Переход к сохранению результата.
         type: error
@@ -339,8 +338,8 @@ algorithms:
           Отклонение артикула на основе кэшированных данных.
 
           Условие:
-          - avito_status ≠ 'ok' (Agent 1 ранее нашёл мало оригиналов)
-          - newly_parsed = 0 (новых объявлений нет)
+          - Agent 1 ранее нашёл мало оригиналов (< 5)
+          - Новых объявлений нет
 
           Причина:
           - Ранее Agent 1 нашёл недостаточно оригиналов
@@ -348,9 +347,9 @@ algorithms:
           - Ситуация не изменится без новых объявлений
 
           Действие:
-          - Создать запись REJECT в validation_history
-          - reject_type: 'cached_insufficient_originals'
-          - reasoning: "Ранее недостаточно оригиналов, новых объявлений нет"
+          - Создать запись отклонения
+          - Тип: недостаточно оригиналов в кэше
+          - Обоснование: "Ранее недостаточно оригиналов, новых объявлений нет"
 
           Переход к сохранению результата.
         type: error
@@ -361,7 +360,7 @@ algorithms:
       # ЭТАП 3: AGENT 1
       # ------------------------------------------------------------------------
       process-stage-agent-1:
-        title: "Этап 3: AGENT 1 (Filter)"
+        title: "Этап 3: AGENT 1 (Фильтр)"
         file: src/orchestrator/orchestrator.py
         impl_status: full
         verified: true
@@ -371,16 +370,16 @@ algorithms:
 
           Режим: С СЕМАФОРОМ
           - Тяжёлая ML модель Qwen
-          - Семафор: config.agent1_semaphore (default=3)
+          - Семафор: 3 параллельных вызова (в конфиге)
 
-          Для каждой группы с newly_parsed > 0:
-          - Передать ВСЕ listings (старые из кэша + новые)
-          - Вызвать agent-1/start
-          - Agent 1 ЗАМЕНЯЕТ старые reference_photos на новые
+          Для каждой группы с новыми объявлениями:
+          - Передать ВСЕ объявления (старые из кэша + новые)
+          - Вызвать Agent 1
+          - Agent 1 ЗАМЕНЯЕТ старые эталонные фото на новые
 
           Обработка ошибок:
-          - Ошибка группы → пропускаем, batch продолжается
-          - Невалидный JSON от модели → reject_type: 'model_error'
+          - Ошибка группы → пропускаем, пакет продолжается
+          - Невалидный ответ модели → отклонение с типом "ошибка модели"
         type: process
         flow:
           - agent-1/start
@@ -389,23 +388,23 @@ algorithms:
       # ПРОВЕРКА КОЛИЧЕСТВА ОРИГИНАЛОВ
       # ------------------------------------------------------------------------
       check-original-count:
-        title: "Проверка количества оригиналов (D_ORIG)"
+        title: "Проверка количества оригиналов"
         description: |
           Проверка достаточно ли уникальных оригиналов после Agent 1.
 
-          Порог: min_original_count = 5 (из конфига)
+          Порог: 5 уникальных оригиналов (в конфиге)
 
-          Важно: original_count — это уникальные оригиналы ПОСЛЕ дедупликации!
+          Важно: считаются уникальные оригиналы ПОСЛЕ дедупликации!
           Пример: 10 объявлений, 6 оригиналов, 2 группы дубликатов по 3
-          → original_count = 2 (не 6!)
+          → уникальных = 2 (не 6!)
 
           Маршрутизация:
-          - original_count >= 5 → calc-point-2
-          - original_count < 5 → reject-insufficient-originals
+          - Достаточно оригиналов → расчёт экономики
+          - Мало оригиналов → отклонение
         type: decision
         flow:
-          - calc-point-2: "original_count >= 5 (достаточно)"
-          - reject-insufficient-originals: "original_count < 5 (мало оригиналов)"
+          - calc-point-2: "достаточно оригиналов"
+          - reject-insufficient-originals: "мало оригиналов"
 
       # ------------------------------------------------------------------------
       # REJECT: НЕДОСТАТОЧНО ОРИГИНАЛОВ
@@ -415,17 +414,15 @@ algorithms:
         description: |
           Отклонение артикула из-за малого количества оригиналов.
 
-          Условие: original_count < min_original_count (5)
+          Условие: оригиналов меньше минимального порога (5 по умолчанию, в конфиге).
 
-          reject_type зависит от ситуации:
-          - original_count = 0 → 'no_originals'
-          - original_count < 5 → 'insufficient_originals'
+          Причина отклонения зависит от количества:
+          - Нет ни одного оригинала — невозможно сравнить
+          - Есть, но мало — ненадёжная выборка
 
-          Сохранение в smart_article_status:
-          - avito_status: 'insufficient_originals' или 'no_originals'
-          - original_count: фактическое значение
-
-          Переход к сохранению результата.
+          Действия:
+          - Сохранить статус артикула с количеством оригиналов
+          - Переход к сохранению результата
         type: error
         flow:
           - results-storage/start
@@ -459,8 +456,8 @@ algorithms:
           - ebay_price <= max_buy_price → check-web-search-data
         type: decision
         flow:
-          - check-web-search-data: "выгодно (ebay_price <= max_buy_price)"
-          - reject-price-too-high: "невыгодно (ebay_price > max_buy_price)"
+          - check-web-search-data: "цена допустима"
+          - reject-price-too-high: "цена слишком высокая"
 
       # ------------------------------------------------------------------------
       # REJECT: ЦЕНА СЛИШКОМ ВЫСОКАЯ
@@ -471,14 +468,14 @@ algorithms:
         description: |
           Отклонение из-за высокой цены на eBay.
 
-          Условие: ebay_price > formula_max_price
-          Формула расчёта formula_max_price: см. docs margin-formula.
+          Условие: цена eBay выше расчётной максимальной.
+          Формула расчёта: см. docs margin-formula.
 
-          reject_type: 'price'
-          reasoning: "Цена eBay ${ebay_price} выше максимальной ${formula_max_price}"
+          Причина отклонения: невыгодная цена.
+          Обоснование: указывается разница между ценой eBay и допустимой.
 
           Действия:
-          - Создать запись в validation_history
+          - Записать историю проверки
           - Переход к сохранению результата
         type: error
         flow:
@@ -488,25 +485,25 @@ algorithms:
       # ПРОВЕРКА НАЛИЧИЯ WEB SEARCH DATA
       # ------------------------------------------------------------------------
       check-web-search-data:
-        title: "Проверка наличия web_search_data (D_WEB)"
+        title: "Проверка наличия данных Web Search"
         description: |
-          Проверка есть ли данные из Web Search в KB.
+          Проверка есть ли данные из Web Search в базе знаний.
 
           Что проверяется:
-          - Существует ли запись в таблице web_search_data по smart_article
+          - Выполнялся ли ранее поиск по этому артикулу (smart_article)
 
           Важно:
-          - Если запись существует с min_price_usa: null — это OK
+          - Если поиск выполнялся, но цена США не найдена — это OK
           - Повторный поиск НЕ выполняется (бессмысленно)
           - TTL данных: ВЕЧНЫЙ
 
           Маршрутизация:
-          - Данные есть → process-stage-agent-2
-          - Данных нет → process-stage-web-search
+          - Данные есть → финальный анализ
+          - Данных нет → запуск поиска
         type: decision
         flow:
-          - process-stage-agent-2: "web_search_data существует"
-          - process-stage-web-search: "web_search_data НЕТ"
+          - process-stage-agent-2: "данные есть"
+          - process-stage-web-search: "данных нет"
 
       # ------------------------------------------------------------------------
       # ЭТАП 4: WEB SEARCH
@@ -518,18 +515,18 @@ algorithms:
         verified: true
         verified_date: 2025-12-21
         description: |
-          Запуск этапа Web Search для групп без данных в KB.
+          Запуск этапа Web Search для групп без данных в базе знаний.
 
           Режим: С СЕМАФОРОМ
           - Serper API + Scrapfly
-          - Семафор: config.websearch_semaphore (default=5)
+          - Ограничение параллелизма (5 по умолчанию, в конфиге)
 
-          Для каждой группы без web_search_data:
+          Для каждой группы без данных поиска:
           - Вызвать web-search/start
-          - Получить: min_price_usa, weight, volume
+          - Получить: цена США, вес, объём
 
           Обработка ошибок:
-          - Serper ошибка → retry до serper_retry_count
+          - Serper ошибка → повторные попытки (количество в конфиге)
           - Scrapfly перегрузка → бесконечно ждём с интервалом 10 сек
           - Общий таймаут → сохраняем что успели
         type: process
@@ -563,8 +560,8 @@ algorithms:
           - ebay_price < min_price_usa → process-stage-agent-2
         type: decision
         flow:
-          - process-stage-agent-2: "выгодно ИЛИ min_price_usa не найден"
-          - reject-usa-cheaper: "США дешевле (ebay_price >= min_price_usa)"
+          - process-stage-agent-2: "выгодно ИЛИ цена США не найдена"
+          - reject-usa-cheaper: "США дешевле"
 
       # ------------------------------------------------------------------------
       # REJECT: США ДЕШЕВЛЕ
@@ -574,10 +571,10 @@ algorithms:
         description: |
           Отклонение из-за более низкой цены в США.
 
-          Условие: ebay_price >= min_price_usa
+          Условие: цена eBay >= минимальная цена в США.
 
-          reject_type: 'usa_cheaper'
-          reasoning: "Цена eBay ${ebay_price} >= цена США ${min_price_usa}"
+          Причина отклонения: невыгодная покупка в США.
+          Обоснование: сравнение цен eBay и минимальной цены США.
 
           Логика:
           - Если OEM можно купить в США дешевле
@@ -603,19 +600,19 @@ algorithms:
 
           Режим: С СЕМАФОРОМ
           - Тяжёлая VL модель Qwen
-          - Семафор: config.agent2_semaphore (default=2)
+          - Ограничение параллелизма (2 по умолчанию, в конфиге)
 
           Особенность:
-          - Agent 2 вызывается для КАЖДОГО eBay item в группе
-          - Разные ebay_price → разные решения
+          - Agent 2 вызывается для КАЖДОГО eBay товара в группе
+          - Разные цены eBay → разные решения
 
           Пример:
-            Group A (smart_123): [item1, item2, item3]
+            Группа A (smart_123): 3 товара
             → Agent 2 × 3 (три независимых вызова)
 
           Обработка ошибок:
-          - КРИТИЧНО: Невалидный JSON → ВЕСЬ BATCH ОСТАНАВЛИВАЕТСЯ
-          - Timeout, API error → пропускаем item, batch продолжается
+          - КРИТИЧНО: Невалидный ответ модели → ВЕСЬ BATCH ОСТАНАВЛИВАЕТСЯ
+          - Таймаут, ошибка API → пропускаем товар, batch продолжается
         type: process
         flow:
           - agent-2/start
@@ -654,25 +651,24 @@ algorithms:
       # ФИНАЛИЗАЦИЯ ITEM
       # ------------------------------------------------------------------------
       finalize-item:
-        title: "Финализация обработки item"
+        title: "Финализация обработки товара"
         file: src/orchestrator/session.py
         impl_status: full
         verified: true
         verified_date: 2025-12-21
         description: |
-          Завершение обработки одного eBay item.
+          Завершение обработки одного eBay товара.
 
           Действия:
-          1. Обновить article_processing:
-             - overall_status: 'COMPLETED'
-             - current_stage: 'DONE'
+          1. Обновить статус обработки:
+             - Общий статус: завершён
+             - Текущий этап: готово
 
-          2. Обновить sessions:
-             - processed_items += 1
+          2. Увеличить счётчик обработанных товаров в сессии
 
-          3. Записать в stage_history со статусом COMPLETED
+          3. Записать в историю этапов со статусом "завершён"
 
-          Переход к следующему item или завершению batch.
+          Переход к следующему товару или завершению batch.
         type: process
         flow:
           - check-batch-complete
@@ -683,21 +679,21 @@ algorithms:
       check-batch-complete:
         title: "Проверка завершения batch"
         description: |
-          Проверка все ли items в batch обработаны.
+          Проверка все ли товары в batch обработаны.
 
           Условия:
-          - processed_items == total_items → batch завершён
+          - Все товары обработаны → batch завершён
           - Есть необработанные → продолжить
 
           Поэтапная обработка:
-          - Сначала все KB_CHECK
-          - Потом все AVITO_PARSER
-          - Потом все AGENT_1
+          - Сначала все проходят Проверку в базе знаний
+          - Потом все Парсинг Авито
+          - Потом все Классификацию (Agent 1)
           - и т.д.
         type: decision
         flow:
-          - exit-batch-completed: "все items обработаны"
-          - process-stage-kb-check: "есть необработанные (следующий этап)"
+          - exit-batch-completed: "все товары обработаны"
+          - process-stage-kb-check: "есть необработанные"
 
       # ------------------------------------------------------------------------
       # УСПЕШНОЕ ЗАВЕРШЕНИЕ BATCH
@@ -712,18 +708,18 @@ algorithms:
           Успешное завершение обработки всего batch.
 
           Действия:
-          1. Обновить sessions:
-             - status: 'COMPLETED'
-             - completed_at: текущее время
+          1. Обновить статус сессии:
+             - Статус: завершён
+             - Время завершения: текущее
 
           2. Логирование итогов:
-             - Всего items: N
-             - Успешно (buy): X
-             - Отклонено (reject): Y
-             - Уточнение (clarify): Z
+             - Всего товаров
+             - Успешно (buy)
+             - Отклонено (reject)
+             - Уточнение (clarify)
 
           Результат:
-          - Все решения сохранены в validation_history
+          - Все решения сохранены в истории проверок
           - Все статистики обновлены
         type: exit
 
@@ -740,22 +736,22 @@ algorithms:
           Критическая ошибка, останавливающая весь batch.
 
           Причины:
-          1. Невалидный JSON от Agent 2 (проблема с промптом)
+          1. Невалидный ответ от Agent 2 (проблема с промптом)
           2. Ошибка структуры ответа модели
 
           Действия:
-          1. Обновить sessions:
-             - status: 'FAILED'
-             - completed_at: текущее время
+          1. Обновить статус сессии:
+             - Статус: ошибка
+             - Время завершения: текущее
 
           2. Сохранить состояние для отладки:
              - Сырой ответ модели
-             - ebay_item_id
+             - Идентификатор товара (ebay_item_id)
              - Контекст запроса
 
           Важно:
-          - Только невалидный JSON от Agent 2 останавливает batch
-          - Другие ошибки — пропуск item, batch продолжается
+          - Только невалидный ответ от Agent 2 останавливает batch
+          - Другие ошибки — пропуск товара, batch продолжается
         type: exit
 
 
@@ -782,16 +778,16 @@ algorithms:
           Входные данные (УЖЕ ЗАГРУЖЕНЫ в orchestrator/process-stage-kb-check):
           - smart_article
           - eBay listing с артикулами
-          - KBData — предзагруженные данные из БД:
-            - min_price_avito (цена Avito в USD)
-            - weight (Smart таблица приоритет, иначе web_search_data)
-            - volume (Smart таблица приоритет, иначе web_search_data)
-            - min_price_usa (если Web Search уже выполнялся)
-            - agent_max_price (если Agent 2 устанавливал)
-            - agent_max_price_updated_at (для проверки TTL 60 дней)
-            - user_max_price (если пользователь ставил вручную)
-            - reference_photos_exist: bool
-            - web_search_data_exist: bool
+          - Предзагруженные данные из БД:
+            - Цена Avito в USD
+            - Вес (приоритет: Smart таблица, иначе данные поиска)
+            - Объём (приоритет: Smart таблица, иначе данные поиска)
+            - Цена США (если Web Search уже выполнялся)
+            - Лимит от Agent 2 (если устанавливал)
+            - Дата установки лимита (для проверки TTL 60 дней)
+            - Лимит пользователя (если ставил вручную)
+            - Есть ли эталонные фото
+            - Есть ли данные Web Search
 
           ВАЖНО: KB Check НЕ делает запросов к БД!
           Все данные загружены батчем в Orchestrator.
@@ -819,113 +815,113 @@ algorithms:
         description: |
           Первая проверка Fast Reject: экономический потолок.
 
-          Расчёт formula_max_price: см. docs margin-formula.
+          Расчёт максимальной цены: см. docs margin-formula.
 
           Особенность KB CHECK:
-          - Если weight известен → полный расчёт с доставкой
-          - Если weight НЕ известен → расчёт без доставки (delivery = 0)
+          - Если вес известен → полный расчёт с доставкой
+          - Если вес НЕ известен → расчёт без доставки
 
-          ВАЖНО — user_max_price как OVERRIDE:
-          - Если user_max_price установлена И user_max_price > formula_max_price
+          ВАЖНО — лимит пользователя как OVERRIDE:
+          - Если лимит пользователя установлен И выше расчётного
           - → ПРОПУСКАЕМ проверку формулы (пользователь хочет купить дороже)
-          - → Используем user_max_price как потолок вместо формулы
+          - → Используем лимит пользователя как потолок вместо формулы
 
-          Условие REJECT (только если user_max НЕ override):
-          - ebay_price > formula_max_price → REJECT
+          Условие REJECT (только если лимит пользователя НЕ override):
+          - Цена eBay выше максимальной расчётной → REJECT
 
-          reject_type: 'price'
-          reasoning: "Цена eBay выше математического потолка formula_max"
+          Причина отклонения: невыгодная цена.
+          Обоснование: цена eBay выше математического потолка.
         type: decision
         flow:
-          - check-user-max: "user_max > formula_max (override) ИЛИ ebay_price <= formula_max"
-          - exit-reject-formula: "ebay_price > formula_max (невыгодно)"
+          - check-user-max: "override ИЛИ цена допустима"
+          - exit-reject-formula: "невыгодно"
 
       # ------------------------------------------------------------------------
       # FAST REJECT: ПРОВЕРКА 2 — USER_MAX_PRICE
       # ------------------------------------------------------------------------
       check-user-max:
-        title: "Проверка 2: user_max_price"
+        title: "Проверка 2: Лимит пользователя"
         description: |
           Вторая проверка Fast Reject: лимит пользователя.
 
           Два режима работы:
 
-          РЕЖИМ 1 — OVERRIDE (user_max > formula_max):
+          РЕЖИМ 1 — OVERRIDE (лимит выше формулы):
           - Пользователь ХОЧЕТ купить дороже формулы
-          - user_max_price становится ПОТОЛКОМ вместо formula_max
-          - Условие REJECT: ebay_price > user_max_price
+          - Лимит пользователя становится ПОТОЛКОМ вместо формулы
+          - Условие REJECT: цена eBay выше лимита
 
-          РЕЖИМ 2 — ДОПОЛНИТЕЛЬНЫЙ ЛИМИТ (user_max <= formula_max):
+          РЕЖИМ 2 — ДОПОЛНИТЕЛЬНЫЙ ЛИМИТ (ниже формулы):
           - Пользователь хочет ограничить цену ЕЩЁ НИЖЕ формулы
-          - Условие REJECT: ebay_price > user_max_price
+          - Условие REJECT: цена eBay выше лимита
 
-          Если user_max_price = null:
+          Если лимит не установлен:
           - Пропускаем, идём к следующей проверке
 
-          reject_type: 'price'
-          reasoning: "Цена eBay выше лимита пользователя user_max_price"
+          Причина отклонения: невыгодная цена.
+          Обоснование: цена eBay выше лимита пользователя.
 
           Важно:
-          - user_max_price имеет приоритет над agent_max_price
+          - Лимит пользователя имеет приоритет над лимитом Agent 2
           - Устанавливается пользователем вручную в БД
         type: decision
         flow:
-          - exit-reject-user: "ebay_price > user_max_price"
-          - check-agent-max: "user_max_price не установлена ИЛИ ebay_price <= user_max"
+          - exit-reject-user: "превышен лимит пользователя"
+          - check-agent-max: "лимит не установлен ИЛИ цена допустима"
 
       # ------------------------------------------------------------------------
       # FAST REJECT: ПРОВЕРКА 3 — AGENT_MAX_PRICE
       # ------------------------------------------------------------------------
       check-agent-max:
-        title: "Проверка 3: agent_max_price"
+        title: "Проверка 3: Лимит Agent 2"
         description: |
           Третья проверка Fast Reject: история Agent 2.
 
           Особые случаи (пропускаем проверку, идём дальше):
-          1. agent_max_price не существует → пропускаем (первое объявление)
-          2. agent_max_price > formula_max_price → формула изменилась, нужен пересмотр
-          3. agent_max_price_updated_at старше 60 дней → TTL истёк, нужен пересмотр
+          1. Лимит от Agent 2 не существует → пропускаем (первое объявление)
+          2. Лимит от Agent 2 выше расчётной формулы → формула изменилась, нужен пересмотр
+          3. Лимит установлен более 60 дней назад → TTL истёк, нужен пересмотр
 
-          Если agent_max_price валидна:
-          - Условие REJECT: ebay_price > agent_max_price → FAST REJECT
+          Если лимит валиден:
+          - Условие REJECT: цена eBay выше лимита → FAST REJECT
 
-          reject_type: 'fast_reject'
-          reasoning: "Agent 2 ранее установил max_price, текущая цена выше"
+          Причина отклонения: быстрый отказ (fast reject).
+          Обоснование: Agent 2 ранее установил лимит, текущая цена выше.
 
           Важно:
-          - fast_reject означает решение на основе истории Agent 2
+          - Fast reject — решение на основе истории Agent 2
           - Без полной проверки текущего объявления
           - Экономит ресурсы (не вызываем Agent 2)
         type: decision
         flow:
-          - exit-reject-agent: "ebay_price > agent_max_price (fast reject)"
-          - check-usa-early: "agent_max_price не валидна ИЛИ ebay_price <= agent_max"
+          - exit-reject-agent: "fast reject"
+          - check-usa-early: "лимит не валиден ИЛИ цена допустима"
 
       # ------------------------------------------------------------------------
       # FAST REJECT: ПРОВЕРКА 4 — MIN_PRICE_USA (РАННЯЯ)
       # ------------------------------------------------------------------------
       check-usa-early:
-        title: "Проверка 4: min_price_usa (ранняя)"
+        title: "Проверка 4: Цена США (ранняя)"
         description: |
           Четвёртая проверка Fast Reject: цена в США.
 
           Условие проверки:
-          - Выполняется ТОЛЬКО если min_price_usa существует в KB
-          - Если min_price_usa = null → пропускаем (Web Search не запускался ранее)
+          - Выполняется ТОЛЬКО если цена США известна в базе знаний
+          - Если цена США неизвестна → пропускаем (Web Search не запускался ранее)
 
           Условие REJECT:
-          - ebay_price >= min_price_usa → REJECT
+          - Цена eBay >= цена США → REJECT
 
-          reject_type: 'usa_cheaper'
-          reasoning: "В США можно купить OEM за ту же или меньшую цену"
+          Причина отклонения: в США дешевле.
+          Обоснование: в США можно купить OEM за ту же или меньшую цену.
 
           Логика:
           - Если OEM можно купить в США за ту же или меньшую цену
           - Нет смысла покупать на eBay для перепродажи
         type: decision
         flow:
-          - exit-reject-usa: "ebay_price >= min_price_usa (США дешевле)"
-          - check-all-data-in-kb: "min_price_usa нет ИЛИ ebay_price < min_price_usa"
+          - exit-reject-usa: "США дешевле"
+          - check-all-data-in-kb: "цена США неизвестна ИЛИ выгодно"
 
       # ------------------------------------------------------------------------
       # EXIT: REJECT ПО ФОРМУЛЕ
@@ -936,13 +932,13 @@ algorithms:
           Отклонение: цена выше математического потолка.
 
           Условие:
-          - ebay_price > formula_max_price
+          - Цена eBay выше максимальной расчётной
 
-          reject_type: 'price'
-          reasoning: "Цена eBay ${ebay_price} выше максимальной ${formula_max_price}"
+          Причина отклонения: невыгодная цена.
+          Обоснование: цена eBay выше расчётного потолка.
 
           Действия:
-          - Создать запись в validation_history
+          - Записать историю проверки
           - Avito Parser НЕ вызывается (экономия ресурсов)
 
           Переход к сохранению результата.
@@ -954,18 +950,18 @@ algorithms:
       # EXIT: REJECT ПО USER_MAX_PRICE
       # ------------------------------------------------------------------------
       exit-reject-user:
-        title: "EXIT: Reject по user_max_price"
+        title: "EXIT: Reject по лимиту пользователя"
         description: |
           Отклонение: цена выше лимита пользователя.
 
           Условие:
-          - ebay_price > user_max_price
+          - Цена eBay выше лимита пользователя
 
-          reject_type: 'price'
-          reasoning: "Цена eBay ${ebay_price} выше лимита пользователя ${user_max_price}"
+          Причина отклонения: невыгодная цена.
+          Обоснование: цена eBay выше лимита, установленного пользователем.
 
           Действия:
-          - Создать запись в validation_history
+          - Записать историю проверки
           - Avito Parser НЕ вызывается (экономия ресурсов)
 
           Переход к сохранению результата.
@@ -977,20 +973,19 @@ algorithms:
       # EXIT: REJECT ПО AGENT_MAX_PRICE (FAST REJECT)
       # ------------------------------------------------------------------------
       exit-reject-agent:
-        title: "EXIT: Fast Reject по agent_max_price"
+        title: "EXIT: Fast Reject по лимиту Agent 2"
         description: |
           Отклонение на основе истории Agent 2.
 
           Условие:
-          - ebay_price > agent_max_price
-          - agent_max_price валидна (не старше TTL, не выше формулы)
+          - Цена eBay выше лимита от Agent 2
+          - Лимит валиден (не старше TTL, не выше формулы)
 
-          reject_type: 'fast_reject'
-          reasoning: "Agent 2 ранее установил max_price=${agent_max_price},
-                      текущая цена ${ebay_price} выше"
+          Причина отклонения: быстрый отказ (fast reject).
+          Обоснование: Agent 2 ранее установил лимит, текущая цена выше.
 
           Действия:
-          - Создать запись в validation_history
+          - Записать историю проверки
           - Avito Parser НЕ вызывается (экономия ресурсов)
 
           Переход к сохранению результата.
@@ -1007,10 +1002,10 @@ algorithms:
           Отклонение: в США дешевле или так же.
 
           Условие:
-          - ebay_price >= min_price_usa
+          - Цена eBay >= цена США
 
-          reject_type: 'usa_cheaper'
-          reasoning: "Цена eBay ${ebay_price} >= цена США ${min_price_usa}"
+          Причина отклонения: в США дешевле.
+          Обоснование: OEM можно купить в США за ту же или меньшую цену.
 
           Логика:
           - OEM можно купить в США за ту же или меньшую цену
@@ -1025,37 +1020,37 @@ algorithms:
       # ПРОВЕРКА ПОЛНОТЫ ДАННЫХ В KB
       # ------------------------------------------------------------------------
       check-all-data-in-kb:
-        title: "Проверка: все данные в KB? (D_KB_FULL)"
+        title: "Проверка: все данные в KB?"
         description: |
           Проверка возможности early exit и маршрутизация.
 
           Проверяем три условия:
-          1. reference_photos существуют? (Agent 1 уже запускался)
-          2. web_search_data существует? (Web Search уже запускался)
-          3. avito_status = 'ok'? (достаточно оригиналов)
+          1. Есть эталонные фото? (Agent 1 уже запускался)
+          2. Есть данные Web Search? (Web Search уже запускался)
+          3. Достаточно оригиналов? (классификация прошла успешно)
 
           МАРШРУТИЗАЦИЯ (по приоритету):
 
-          Случай 1: Нет reference_photos
+          Случай 1: Нет эталонных фото
           → Avito Parser → Agent 1 (создаст эталонные фото)
           → Потом Web Search → Agent 2
 
-          Случай 2: Есть reference_photos, но avito_status ≠ 'ok'
+          Случай 2: Есть эталонные фото, но мало оригиналов
           → Avito Parser (проверить появились ли новые объявления)
-          → Если newly_parsed > 0 → Agent 1 пересмотрит → Web Search → Agent 2
-          → Если newly_parsed = 0 → REJECT (ситуация не изменится)
+          → Если есть новые объявления → Agent 1 пересмотрит
+          → Если нет новых → REJECT (ситуация не изменится)
 
-          Случай 3: Есть reference_photos + avito_status='ok', но нет web_search_data
+          Случай 3: Есть эталонные фото + достаточно оригиналов, но нет данных Web Search
           → Web Search НАПРЯМУЮ (Avito Parser НЕ нужен!)
           → Эталонные фото уже есть, нужны только данные о цене США и весе
 
-          Случай 4: ВСЕ условия выполнены (фото + web_search + avito_status='ok')
+          Случай 4: ВСЕ условия выполнены (фото + web_search + достаточно оригиналов)
           → Early exit к Agent 2 (быстрый путь)
         type: decision
         flow:
-          - calc-point-1-early-exit: "ВСЕ данные есть, avito_status='ok'"
-          - exit-need-web-search: "есть фото + avito_status='ok', но нет web_search"
-          - exit-need-avito: "нет фото ИЛИ avito_status≠'ok'"
+          - calc-point-1-early-exit: "ВСЕ данные есть"
+          - exit-need-web-search: "есть фото, но нет Web Search"
+          - exit-need-avito: "нет фото ИЛИ мало оригиналов"
 
       # ------------------------------------------------------------------------
       # ТОЧКА 1: EARLY EXIT РАСЧЁТ
@@ -1066,23 +1061,23 @@ algorithms:
         description: |
           Полный экономический расчёт когда ВСЕ данные есть в KB.
 
-          Данные из KB:
-          - reference_photos: есть
-          - web_search_data: min_price_usa, weight, volume
-          - smart_article_status: min_price_avito_usd, original_count
+          Данные из базы знаний:
+          - Эталонные фото: есть
+          - Данные Web Search: цена США, вес, объём
+          - Статус артикула: цена Avito в USD, количество оригиналов
 
-          Полный расчёт max_buy_price С доставкой.
+          Полный расчёт максимальной цены С доставкой.
           Формула: см. docs margin-formula.
 
-          Сравнение с min_price_usa:
-          - ebay_price >= min_price_usa → REJECT (США дешевле)
+          Сравнение с ценой США:
+          - Цена eBay >= цена США → REJECT (США дешевле)
 
           Условие STOP:
-          - ebay_price > max_buy_price → REJECT
-          - ebay_price <= max_buy_price → Agent 2
+          - Цена eBay выше максимальной → REJECT
+          - Цена eBay допустима → Agent 2
         type: decision
         flow:
-          - exit-early-to-agent2: "выгодно (ebay_price <= max_buy_price)"
+          - exit-early-to-agent2: "выгодно"
           - exit-early-reject: "невыгодно"
 
       # ------------------------------------------------------------------------
@@ -1119,13 +1114,13 @@ algorithms:
 
           Условие:
           - Все данные есть в KB
-          - НО: ebay_price > formula_max_price (с учётом доставки)
-          - ИЛИ: ebay_price >= min_price_usa (США дешевле)
+          - НО: цена eBay выше максимальной (с учётом доставки)
+          - ИЛИ: цена eBay >= цена США (США дешевле)
 
-          reject_type: 'price' или 'usa_cheaper'
+          Причина отклонения: невыгодная цена ИЛИ в США дешевле.
 
           Действия:
-          - Создать запись в validation_history
+          - Записать историю проверки
 
           Переход к сохранению результата.
         type: exit
@@ -1141,16 +1136,16 @@ algorithms:
           Эталонные фото есть, но нет данных Web Search.
 
           Условие:
-          - reference_photos существуют (Agent 1 уже запускался)
-          - web_search_data НЕТ (Web Search никогда не запускался)
-          - avito_status = 'ok' (достаточно оригиналов)
+          - Эталонные фото существуют (Agent 1 уже запускался)
+          - Данных Web Search нет (Web Search никогда не запускался)
+          - Достаточно оригиналов (классификация прошла успешно)
 
           Avito Parser НЕ нужен!
           - Эталонные фото уже есть
           - Нужны только данные о цене США и весе
 
           Следующий этап:
-          - Web Search для получения min_price_usa и weight
+          - Web Search для получения цены США и веса
           - Затем Agent 2
         type: exit
         flow:
@@ -1166,17 +1161,17 @@ algorithms:
 
           Причины вызова:
 
-          1. Нет reference_photos (Agent 1 никогда не запускался)
+          1. Нет эталонных фото (Agent 1 никогда не запускался)
              → Avito Parser → Agent 1 создаст эталонные фото
 
-          2. avito_status ≠ 'ok' (ранее было мало оригиналов)
+          2. Недостаточно оригиналов (ранее было мало)
              → Avito Parser проверит появились ли новые объявления
-             → Если newly_parsed > 0 → Agent 1 пересмотрит
-             → Если newly_parsed = 0 → REJECT (ситуация не изменится)
+             → Если есть новые объявления → Agent 1 пересмотрит
+             → Если нет новых → REJECT (ситуация не изменится)
 
           Следующий этап:
           - Avito Parser для получения объявлений
-          - Затем маршрутизация по newly_parsed
+          - Затем маршрутизация по наличию новых объявлений
         type: exit
         flow:
           - orchestrator/process-stage-avito-parser
@@ -1203,14 +1198,14 @@ algorithms:
           Готовая библиотека: avito_data_scrape/
 
           ВХОД:
-          - articles: List[str] — артикулы (НЕ smart!)
-          - timeout_seconds: 300 (опционально)
+          - Список артикулов (НЕ smart!)
+          - Таймаут: 300 секунд (опционально)
 
           Пример: ["90919-02239", "9091902239", "90919 02239"]
 
           ЧТО ДЕЛАЕТ ВНУТРИ (кратко):
-          - Находит PASSED объявления в zamer_sys (final_passed=true)
-          - Проверяет кэш (image_scraper.listings)
+          - Находит одобренные объявления из базы
+          - Проверяет кэш
           - Парсит только НОВЫЕ объявления
           - Возвращает ВСЕ (кэш + новые)
 
@@ -1230,28 +1225,28 @@ algorithms:
       exit-results:
         title: "EXIT: Результаты парсинга"
         description: |
-          ВЫХОД: Dict[articulum] → ArticleResult
+          ВЫХОД: результаты по каждому артикулу
 
-          ArticleResult:
-          - articulum: str — артикул
-          - listings: List[Listing] — все объявления
-          - from_cache: int — из кэша
-          - newly_parsed: int — новых
-          - failed: int — неудачных
+          Для каждого артикула:
+          - Артикул
+          - Все объявления (из кэша + новые)
+          - Сколько из кэша
+          - Сколько новых
+          - Сколько неудачных
 
-          Listing:
-          - avito_item_id: str
-          - title, description: str
-          - price: int — РУБЛИ!
-          - seller_name: str
-          - characteristics: Dict
-          - images: List[Image] — с bytes
+          Каждое объявление содержит:
+          - Идентификатор (avito_item_id)
+          - Заголовок, описание
+          - Цена (в РУБЛЯХ!)
+          - Имя продавца
+          - Характеристики
+          - Изображения
 
-          Важно: price в РУБЛЯХ (конвертация в USD — задача Orchestrator)
+          Важно: цена в РУБЛЯХ (конвертация в USD — задача Orchestrator)
 
           Маршрутизация в Orchestrator:
-          - newly_parsed > 0 → Agent 1
-          - newly_parsed = 0 → check-cache-valid
+          - Есть новые объявления → Agent 1
+          - Всё из кэша → проверка валидности кэша
         type: exit
         flow:
           - orchestrator/check-need-agent1
@@ -1283,14 +1278,14 @@ algorithms:
 
           Когда запускается:
           - При первой обработке артикула (нет данных в KB)
-          - При пересмотре (newly_parsed > 0 от Avito Parser)
+          - При пересмотре (есть новые объявления от Avito Parser)
 
           Что делает:
           1. Классифицирует каждое объявление: оригинал/подделка
           2. Определяет дубликаты (многоуровневая проверка)
-          3. Выбирает reference_photos (эталонные фото)
-          4. Вычисляет min_price_avito (в рублях)
-          5. Подсчитывает original_count (после дедупликации)
+          3. Выбирает эталонные фото
+          4. Вычисляет минимальную цену Avito (в рублях)
+          5. Подсчитывает количество оригиналов (после дедупликации)
 
           Важно:
           - Конвертация RUB → USD происходит ПОСЛЕ Agent 1
@@ -1307,10 +1302,10 @@ algorithms:
         description: |
           Подготовка фото для отправки в модель.
 
-          Лимиты:
-          - max_images_per_listing: 5 (первые 5 фото)
-          - max_images_total: 100 (всего за вызов)
-          - max_listings: 200 (максимум объявлений)
+          Лимиты (настраиваются в конфиге):
+          - До 5 фото на объявление (первые 5)
+          - До 100 фото за вызов
+          - До 200 объявлений
 
           Порядок обработки объявлений: РАНДОМНЫЙ
           - Не по дате, не по цене
@@ -1318,12 +1313,12 @@ algorithms:
           Если лимит изображений достигнут:
           1. Обрабатываем сколько можем (до лимита)
           2. Остальные → статус "не обработанные"
-          3. При следующем запуске (newly_parsed > 0) будут обработаны
+          3. При следующем запуске (есть новые) будут обработаны
           4. Это только если УЖЕ нашли достаточно оригиналов
 
           Загрузка фото:
-          - Из таблицы image_scraper.images по listing_id
-          - Формат: bytes (BYTEA)
+          - Из базы по идентификатору объявления
+          - Формат: бинарные данные
         type: process
         flow:
           - deduplicate-by-hash
@@ -1332,12 +1327,12 @@ algorithms:
       # ДЕДУПЛИКАЦИЯ ПО ХЕШУ
       # ------------------------------------------------------------------------
       deduplicate-by-hash:
-        title: "Дедупликация по image_hash (SHA256)"
+        title: "Дедупликация по хешу изображения"
         description: |
           Уровень 1 дедупликации: точные дубликаты по хешу.
 
           Алгоритм:
-          1. Для каждого фото есть image_hash (SHA256)
+          1. Для каждого фото вычислен уникальный хеш
           2. Если у двух объявлений одинаковый хеш → дубликаты
           3. Выполняется ДО вызова модели (программно)
 
@@ -1405,7 +1400,7 @@ algorithms:
           }
 
           Обработка ошибок:
-          - Невалидный JSON → REJECT (reject_type: 'model_error')
+          - Невалидный JSON → REJECT (причина: ошибка модели)
           - Сырой ответ СОХРАНЯЕТСЯ в БД для отладки
           - Исправления потом НЕ вносятся
         type: decision
@@ -1419,18 +1414,18 @@ algorithms:
       exit-model-error:
         title: "EXIT: Ошибка ответа модели"
         description: |
-          Модель вернула невалидный JSON.
+          Модель вернула невалидный ответ.
 
           Действия:
-          1. Сохранить сырой ответ в model_response_raw
-          2. Установить avito_status: 'model_error'
+          1. Сохранить сырой ответ для отладки
+          2. Установить статус: ошибка модели
           3. REJECT артикула
 
-          reject_type: 'model_error'
+          Причина отклонения: ошибка модели.
 
           Важно:
           - Это НЕ останавливает batch
-          - Только для Agent 2 невалидный JSON останавливает batch
+          - Только для Agent 2 невалидный ответ останавливает batch
           - Agent 1 просто отклоняет артикул
         type: exit
         flow:
@@ -1536,8 +1531,8 @@ algorithms:
           }
 
           Хранение:
-          - Формат: BYTEA в PostgreSQL
-          - Сохраняем source_listing_id и source_image_order
+          - Формат: бинарные данные
+          - Сохраняем источник фото (объявление и порядок)
           - При пересмотре: ЗАМЕНЯЮТСЯ на новые (старые удаляются)
         type: process
         flow:
@@ -1563,7 +1558,7 @@ algorithms:
           - При "median" — берём медиану вместо минимума
 
           Результат:
-          - min_price_avito_rub: Decimal (в рублях)
+          - Минимальная цена Avito (в рублях)
 
           Важно:
           - Конвертация RUB → USD происходит ПОСЛЕ Agent 1
@@ -1610,29 +1605,28 @@ algorithms:
         description: |
           Сохранение результатов в БД.
 
-          Конвертация RUB → USD (LAZY LOADING):
+          Конвертация RUB → USD (отложенная загрузка):
           - ПЕРВОЕ использование курса валют за batch
           - Запрос к Exchange API выполняется ЗДЕСЬ (не в init-session!)
           - Курс кэшируется в памяти для последующих использований
-          - min_price_avito_usd = min_price_avito_rub / rate
+          - Цена Avito в USD = цена в рублях / курс
 
-          Таблица smart_article_status:
-          - smart_article
-          - avito_count
-          - processed_count
-          - original_count
-          - duplicate_groups_count
-          - avito_status: 'ok' | 'insufficient_originals' | 'no_originals'
-          - min_price_avito_rub
-          - min_price_avito_usd (после конвертации)
-          - listings_details: JSONB
-          - model_response_raw: сырой ответ модели
-          - processing_time_ms
+          Сохраняется статус артикула:
+          - Артикул (smart_article)
+          - Количество объявлений Avito
+          - Количество обработанных
+          - Количество оригиналов
+          - Количество групп дубликатов
+          - Статус: OK / недостаточно оригиналов / нет оригиналов
+          - Минимальная цена в рублях и USD
+          - Детали по объявлениям
+          - Сырой ответ модели (для отладки)
+          - Время обработки
 
-          Таблица reference_photos:
-          - При пересмотре: DELETE старые + INSERT новые
-          - image_data: BYTEA
-          - source_listing_id, source_image_order
+          Эталонные фото:
+          - При пересмотре: старые удаляются, сохраняются новые
+          - Бинарные данные изображений
+          - Источник (объявление и порядок)
         type: process
         flow:
           - exit-success
@@ -1645,16 +1639,16 @@ algorithms:
         description: |
           Возврат результатов Agent 1.
 
-          Agent1Result:
-          - original_count: уникальных оригиналов
-          - processed_count: сколько обработали
-          - duplicate_groups_count: групп дубликатов
-          - listings_details: детали по каждому объявлению
-          - reference_photos: List[bytes]
-          - reference_photos_meta: List[{listing_id, image_order}]
-          - min_price_avito_rub: Decimal
-          - model_response_raw: str
-          - processing_time_ms: int
+          Результаты содержат:
+          - Количество уникальных оригиналов
+          - Количество обработанных объявлений
+          - Количество групп дубликатов
+          - Детали по каждому объявлению
+          - Эталонные фото (бинарные данные)
+          - Метаданные эталонных фото (источник)
+          - Минимальная цена Avito в рублях
+          - Сырой ответ модели (для отладки)
+          - Время обработки
 
           Следующий шаг:
           - check-original-count в Orchestrator
@@ -1723,9 +1717,9 @@ algorithms:
           3. Нет данных — Agent 2 определяет вес/объём визуально
 
           Алгоритм:
-          1. weight в Smart? → weight_from_smart = Smart.weight
-          2. volume в Smart? → volume_from_smart = Smart.volume
-          3. need_search = (weight отсутствует ИЛИ volume отсутствует)
+          1. Вес есть в Smart? → используем
+          2. Объём есть в Smart? → используем
+          3. Нужен ли поиск? → если чего-то не хватает
 
           Если weight/volume есть в Smart:
           - Web Search НЕ ищет эти данные (экономия)
@@ -1748,17 +1742,17 @@ algorithms:
 
           Запрос:
           - query: '"{article}" OEM price buy in usa'
-          - num: config.results_per_query (10)
+          - Количество результатов: 10 (в конфиге)
 
           Пример для артикула 90919-02239:
           - query: '"90919-02239" OEM price buy in usa'
 
           Обработка ошибок:
-          - При ошибке Serper → retry до serper_retry_count (3)
+          - При ошибке Serper → повторные попытки (3 по умолчанию, в конфиге)
           - Логировать каждую попытку
 
           Результат:
-          - price_results: List[URL]
+          - Список URL для скрейпинга
         type: process
         flow:
           - search-weight-serper
@@ -1772,15 +1766,14 @@ algorithms:
           Запрос к Serper.dev для поиска веса (если нужно).
 
           Условие:
-          - need_weight_search = True (weight отсутствует в Smart)
+          - Вес отсутствует в Smart таблице
 
           Запрос:
           - query: '"{article}" weight'
-          - num: config.results_per_query (10)
+          - Количество результатов: 10 (в конфиге)
 
-          Если weight есть в Smart:
-          - Пропускаем этот шаг
-          - weight_results = []
+          Если вес есть в Smart:
+          - Пропускаем этот шаг (экономия)
         type: decision
         flow:
           - merge-urls: "поиск выполнен или пропущен"
@@ -1794,20 +1787,18 @@ algorithms:
           Объединение URL из всех запросов.
 
           Алгоритм:
-          1. all_urls = unique(price_results + weight_results)
+          1. Собрать уникальные URL из всех запросов
 
-          2. Приоритетные сайты ПЕРВЫМИ (из конфига):
+          2. Приоритетные сайты ПЕРВЫМИ (список в конфиге):
              - rockauto.com
              - amazon.com
              - partzilla.com
              - boats.net
              - (список дополняется)
 
-          3. priority_urls = [u for u in all_urls if domain(u) in priority_sites]
-          4. other_urls = [u for u in all_urls if domain(u) not in priority_sites]
-          5. ordered_urls = priority_urls + other_urls
+          3. Сортировка: приоритетные сайты → остальные
 
-          6. urls_to_scrape = ordered_urls[:max_pages_to_scrape (5)]
+          4. Ограничение: до 5 страниц (в конфиге)
 
           Дедупликация:
           - Если URL из обоих запросов → скрейпим ОДИН раз с prompt для цены
@@ -1824,25 +1815,24 @@ algorithms:
         description: |
           Параллельный скрейпинг страниц с AI extraction.
 
-          Семафор: config.websearch_semaphore (из Orchestrator)
+          Семафор: ограничение параллелизма (в конфиге)
 
           Для каждого URL:
           1. Определить prompt:
-             - URL из price_results → extraction_prompts.price
-             - URL из weight_results → extraction_prompts.weight
+             - URL из поиска цен → промпт для извлечения цены
+             - URL из поиска веса → промпт для извлечения веса
 
-          2. Вызвать Scrapfly:
-             result = scrapfly.scrape(url, extraction_prompt=prompt)
+          2. Вызвать Scrapfly с AI extraction
 
           3. Обработка ошибок Scrapfly:
-             - OUT_OF_CAPACITY:
+             - Перегрузка сервиса:
                - Бесконечно ждём с интервалом 10 сек
                - Логируем каждую попытку
              - Другие ошибки:
                - Логируем, пропускаем страницу (НЕ retry)
 
-          4. Если невалидный JSON:
-             - Логируем raw response
+          4. Если невалидный ответ:
+             - Логируем сырой ответ
              - Пропускаем страницу
         type: warning
         flow:
@@ -1859,31 +1849,28 @@ algorithms:
           Обработка результатов скрейпинга.
 
           Для цены:
-          1. Валидация currency:
+          1. Валидация валюты:
              - Поддерживаемые: USD, EUR, GBP, CAD, AUD, JPY, RUB
              - Неизвестная валюта → пропускаем цену
 
           2. Конвертация в USD:
-             - rate = exchange_api.get_rate(currency)
-             - price_usd = price / rate
-             - Пример: 85 EUR → 85 / 0.85 = 100 USD
+             - Получаем курс через Exchange API
+             - Пересчитываем цену в доллары
+             - Пример: 85 EUR → 100 USD
 
           3. Проверка OEM критериев:
-             - is_oem: true
-             - in_stock: true или null (не false!)
-             - condition: "new"
+             - Только оригинальные (OEM) запчасти
+             - В наличии или статус неизвестен (не "нет в наличии"!)
+             - Состояние: новое
 
-          4. Если валидно → добавить в prices:
-             {price, source, brand, is_oem, in_stock}
+          4. Валидные цены добавляются в список с указанием источника и бренда
 
           Для веса/объёма:
-          - weight_kg → добавить в weights
-          - volume_cm3 → добавить в volumes
+          - Найденные веса и объёмы собираются для агрегации
 
           Нормализация артикула:
-          - Удаляем все кроме букв и цифр
-          - Приводим к верхнему регистру
-          - "90919-02239" → "9091902239"
+          - Удаляем спецсимволы, приводим к верхнему регистру
+          - Пример: "90919-02239" → "9091902239"
         type: process
         flow:
           - aggregate-results
@@ -1896,21 +1883,21 @@ algorithms:
         description: |
           Объединение данных из всех источников.
 
-          Цена:
-          - min_price_usa = min(prices) если prices не пуст
-          - min_price_usa = null если prices пуст
-          - min_price_source = URL источника минимальной цены
+          Цена США:
+          - Минимальная из найденных цен
+          - Если цены не найдены — не определена
+          - Сохраняем URL источника минимальной цены
 
           Вес:
-          - Приоритет Smart, иначе среднее из Web
-          - weight_source: 'smart' | 'web_average'
+          - Приоритет: Smart таблица, если нет — среднее из Web Search
+          - Источник указывается для трассировки
 
           Объём:
           - Аналогично весу
-          - Может быть вычислен из габаритов: L × W × H
+          - Может быть вычислен из габаритов (длина × ширина × высота)
 
           Габариты:
-          - Сохраняем если найдены: length_cm, width_cm, height_cm
+          - Сохраняем если найдены (для расчёта доставки)
         type: process
         flow:
           - save-web-search-data
@@ -1919,25 +1906,21 @@ algorithms:
       # СОХРАНЕНИЕ РЕЗУЛЬТАТОВ
       # ------------------------------------------------------------------------
       save-web-search-data:
-        title: "Сохранение в web_search_data"
+        title: "Сохранение результатов поиска"
         description: |
           Сохранение результатов в БД.
 
-          Таблица web_search_data:
-          - smart_article
-          - min_price_usa (может быть null)
-          - min_price_source
-          - min_price_brand
-          - all_prices: JSONB
-          - weight_kg, weight_source, weight_values
-          - volume_cm3, volume_source
-          - dimensions: JSONB
-          - search_meta: JSONB (queries_executed, pages_scraped, etc.)
-          - created_at
+          Сохраняемые данные:
+          - Артикул (smart_article)
+          - Минимальная цена США (может отсутствовать)
+          - Источник и бренд минимальной цены
+          - Все найденные цены (для аудита)
+          - Вес, объём, габариты
+          - Метаданные поиска (сколько запросов, страниц)
 
           Важно:
           - Сохраняем ДАЖЕ если ничего не найдено
-          - search_completed: true
+          - Помечаем что поиск завершён
           - TTL: ВЕЧНЫЙ (не обновляется автоматически)
         type: process
         flow:
@@ -1949,27 +1932,19 @@ algorithms:
       exit-success:
         title: "EXIT: Web Search завершён"
         description: |
-          Возврат результатов Web Search.
+          Возврат результатов Web Search в Orchestrator.
 
-          WebSearchResult:
-          - min_price_usa: Optional[Decimal]
-          - min_price_source: Optional[str]
-          - min_price_brand: Optional[str]
-          - all_prices: List[dict]
-          - weight_kg: Optional[Decimal]
-          - weight_source: Optional[str]
-          - volume_cm3: Optional[Decimal]
-          - volume_source: Optional[str]
-          - dimensions: Optional[dict]
-          - search_completed: bool
-          - queries_executed: int
-          - pages_scraped: int
-          - pages_failed: int
-          - total_time_ms: int
-          - errors: List[dict]
+          Возвращаемые данные:
+          - Минимальная цена США (если найдена)
+          - Источник и бренд минимальной цены
+          - Все найденные цены (для аудита)
+          - Вес и объём (если найдены)
+          - Габариты (если найдены)
+          - Статистика поиска (запросов выполнено, страниц обработано)
+          - Ошибки (если были)
 
           Следующий шаг:
-          - calc-point-3 в Orchestrator
+          - Расчёт Point 3 в Orchestrator (сравнение с ценой США)
         type: exit
         flow:
           - orchestrator/calc-point-3
@@ -2081,9 +2056,9 @@ algorithms:
           - Inline в prompt
           - Нет лимита на количество
 
-          Источник reference_photos:
-          - Из таблицы reference_photos по smart_article
-          - Формат: BYTEA → Base64
+          Источник эталонных фото:
+          - Из БД по артикулу (smart_article)
+          - Кодируются в Base64 для передачи в модель
         type: process
         flow:
           - call-model
@@ -2180,7 +2155,7 @@ algorithms:
           1. Сохранить сырой ответ для отладки
           2. Сохранить контекст запроса
           3. Остановить ВЕСЬ batch
-          4. Обновить sessions.status = 'FAILED'
+          4. Пометить сессию как завершённую с ошибкой
 
           Причина остановки:
           - Невалидный JSON = проблема с промптом
@@ -2324,10 +2299,10 @@ algorithms:
           - Не видно маркировку
           - Непонятна комплектность
 
-          Результат в JSON:
-          - decision: "buy" | "reject" | "clarify"
-          - reject_type: string | null
-          - clarify_message: string | null
+          Результат модели:
+          - Решение: купить / отклонить / уточнить
+          - Причина отклонения (если отклонено)
+          - Сообщение продавцу (если нужно уточнение)
         type: process
         flow:
           - parse-response
@@ -2338,21 +2313,20 @@ algorithms:
       exit-decision:
         title: "EXIT: Решение принято"
         description: |
-          Возврат решения Agent 2.
+          Возврат решения Agent 2 в Orchestrator.
 
-          Agent2Result:
-          - decision: 'buy' | 'reject' | 'clarify'
-          - reject_type: (если reject)
-          - reasoning_full: полный анализ
-          - weight_used: финальный вес
-          - max_buy_price: (пересчитанный если изменён)
-          - clarify_message: (если clarify)
-          - model_response_json: весь JSON
-          - processing_time_ms
+          Возвращаемые данные:
+          - Решение: купить / отклонить / уточнить
+          - Причина отклонения (если отклонено)
+          - Полный chain-of-thought анализ
+          - Финальный вес (возможно пересчитанный)
+          - Максимальная цена покупки (возможно пересчитанная)
+          - Сообщение продавцу (если нужно уточнение)
+          - Полный JSON ответа модели (для аудита)
+          - Время обработки
 
           Следующий шаг:
-          - handle-decision в Orchestrator
-          - → results-storage/start
+          - Обработка решения в Orchestrator → сохранение результатов
         type: exit
         flow:
           - orchestrator/handle-decision
@@ -2383,9 +2357,9 @@ algorithms:
           - Только сохраняет данные
 
           БД (PostgreSQL) хранит ВСЁ:
-          - Все решения (buy / reject / clarify)
-          - reasoning_full — полный chain-of-thought
-          - model_response_json — весь JSON ответа
+          - Все решения (купить / отклонить / уточнить)
+          - Полный chain-of-thought модели
+          - Весь JSON ответа модели (для аудита)
           - История по артикулам
           - Сообщение продавцу (при clarify)
           - Экономические данные
@@ -2397,53 +2371,37 @@ algorithms:
       # СОХРАНЕНИЕ В БД
       # ------------------------------------------------------------------------
       save-to-db:
-        title: "Сохранение в validation_history"
+        title: "Сохранение решения в БД"
         notes:
           - date: 2025-12-20
             text: "reject_type — при реализации уточнить точные имена, соответствующие логике системы."
         description: |
-          Сохранение результата в таблицу validation_history.
+          Сохранение результата валидации.
 
-          Основные поля validation_history:
-          - ebay_item_id
-          - smart_article
-          - seller_id, seller_name
-          - decision: 'buy' | 'reject' | 'clarify'
-          - reject_type: 'price' | 'fake' | 'quality' | 'incomplete' | 'usa_cheaper' | 'fast_reject'
-          - ebay_price, formula_max_price
-          - min_price_avito, min_price_usa
-          - weight_used, weight_override
-          - reasoning_full
-          - model_response_json
-          - clarify_message
-          - processing_time_ms
-          - created_at
+          Основные данные для сохранения:
+          - Идентификаторы: eBay товар, артикул, продавец
+          - Решение: купить / отклонить / уточнить
+          - Причина отклонения (если отклонено):
+            цена, подделка, качество, некомплект, США дешевле, быстрый отказ
+          - Цены: eBay, расчётная максимальная, минимальная Авито, минимальная США
+          - Вес (использованный и переопределённый)
+          - Полный анализ модели
+          - JSON ответа модели (для аудита)
+          - Сообщение продавцу (если нужно уточнение)
+          - Время обработки
 
-          Новые поля validation_history:
-          - agent_max_price_set: какую цену Agent 2 установил
-          - price_changed: менял ли цену
-          - price_change_reason: почему изменил
+          История решений Agent 2:
+          - ВСЕ решения записываются в историю
+          - Хранится: решение, цена, причины изменения цены
+          - Краткое обоснование (для формирования контекста)
 
-          Сохранение в agent_decision_history (НОВАЯ таблица):
-          - ВСЕ решения Agent 2 записываются в историю
-          - smart_article, ebay_item_id
-          - decision, reject_type, is_original
-          - agent_max_price_set, agent_max_price_old
-          - price_changed, price_change_reason
-          - ebay_price, formula_max_at_time, min_price_avito_at_time
-          - reasoning_summary
-          - created_at
+          Обновление статуса артикула:
+          - Максимальная цена Agent 2 обновляется (берётся минимальная если batch)
 
-          Обновление smart_article_status:
-          - agent_max_price = MIN(текущий, новый) если несколько items в batch
-          - agent_max_price_updated_at = NOW()
-
-          Для clarify:
-          - Сохраняется formula_max_price (рассчитан в Agent 2)
-          - Сохраняется clarify_message (сгенерирован в Agent 2)
-          - Дальнейшая обработка вне скоупа системы
-          - Человек сам решает что делать
-          - Сообщение копируется и отправляется продавцу вручную
+          Для уточнения (clarify):
+          - Сохраняется расчётная максимальная цена
+          - Сохраняется сообщение для продавца
+          - Дальнейшая обработка вне скоупа системы (человек решает)
         type: process
         flow:
           - check-reputation-api
@@ -2457,20 +2415,20 @@ algorithms:
           Определение нужно ли отправлять данные в Seller Reputation API.
 
           ОТПРАВЛЯЕМ при:
-          - decision = 'reject'
-          - reject_type = 'fake' ИЛИ 'quality'
+          - Отклонение за подделку
+          - Отклонение за качество
 
           НЕ ОТПРАВЛЯЕМ при:
-          - reject по цене (товар ок, просто дорого)
-          - reject 'usa_cheaper'
-          - reject "мало оригиналов"
-          - clarify (ещё не знаем)
-          - buy (не invalid)
+          - Отклонение по цене (товар ок, просто дорого)
+          - Отклонение "США дешевле"
+          - Отклонение "мало оригиналов"
+          - Уточнение (ещё не знаем)
+          - Покупка (товар хороший)
 
           URL: http://81.30.105.134:8081/api/v1/report/invalid
         type: decision
         flow:
-          - send-reputation-api: "reject + (fake или quality)"
+          - send-reputation-api: "отклонено за подделку или качество"
           - exit-saved: "не нужно отправлять"
 
       # ------------------------------------------------------------------------
@@ -2506,14 +2464,13 @@ algorithms:
           Результат успешно сохранён.
 
           Действия выполнены:
-          - Запись в validation_history
-          - Запись в agent_decision_history (если решение Agent 2)
-          - Обновление agent_max_price в smart_article_status
+          - Запись решения в историю валидаций
+          - Запись в историю решений Agent 2 (если применимо)
+          - Обновление максимальной цены артикула
           - Отправка в Reputation API (если нужно)
 
           Следующий шаг:
-          - finalize-item в Orchestrator
-          - → проверка завершения batch
+          - Финализация товара в Orchestrator → проверка завершения пакета
         type: exit
         flow:
           - orchestrator/finalize-item
