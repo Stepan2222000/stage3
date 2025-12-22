@@ -2,8 +2,8 @@
 
 ## 1. Подготовка инфраструктуры
 
-- [ ] 1.1 Создать директорию `src/stages/agent_1/`
-- [ ] 1.2 Обновить `src/config.py` с параметрами Agent 1:
+- [x] 1.1 Создать директорию `src/stages/agent_1/`
+- [x] 1.2 Обновить `src/config.py` с параметрами Agent 1:
   - SILICONFLOW_API_KEY, SILICONFLOW_BASE_URL
   - AGENT1_MODEL, AGENT1_MODEL_TIMEOUT
   - AGENT1_MAX_IMAGES_PER_CALL, AGENT1_MAX_LISTINGS_PER_CALL
@@ -16,7 +16,7 @@
 - [ ] 1.3 Добавить зависимости в requirements.txt:
   - `openai>=1.0.0`
   - `tenacity>=8.0.0`
-- [ ] 1.4 Создать миграцию БД для новых полей в smart_article_status:
+- [x] 1.4 Создать миграцию БД для новых полей в smart_article_status:
   - `incomplete_response BOOLEAN DEFAULT false` — частичный ответ модели
   - `raw_response TEXT` — сырой JSON ответ для отладки
 

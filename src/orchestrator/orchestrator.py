@@ -27,6 +27,7 @@ from ..stages import (
     MockKBCheck,
     AvitoParser,
     MockAvitoParser,
+    Agent1,
     MockAgent1,
     MockWebSearch,
     MockAgent2,
@@ -48,13 +49,16 @@ class Orchestrator:
         session_manager: Optional[SessionManager] = None,
         kb_check: Optional[MockKBCheck] = None,
         avito_parser: Optional[Union[AvitoParser, MockAvitoParser]] = None,
-        agent_1: Optional[MockAgent1] = None,
+        agent_1: Optional[Union[Agent1, MockAgent1]] = None,
         web_search: Optional[MockWebSearch] = None,
         agent_2: Optional[MockAgent2] = None,
         use_real_avito_parser: bool = False,
+        use_real_agent1: bool = False,
+        db_pool=None,
     ):
         self.session_manager = session_manager or SessionManager()
         self.input_processor = EbayInputProcessor()
+        self.db_pool = db_pool
 
         # Stages
         self.kb_check = kb_check or MockKBCheck()
@@ -67,7 +71,14 @@ class Orchestrator:
         else:
             self.avito_parser = MockAvitoParser()
 
-        self.agent_1 = agent_1 or MockAgent1()
+        # Agent 1: реальный или mock
+        if agent_1 is not None:
+            self.agent_1 = agent_1
+        elif use_real_agent1 and db_pool is not None:
+            self.agent_1 = Agent1(config, db_pool)
+        else:
+            self.agent_1 = MockAgent1()
+
         self.web_search = web_search or MockWebSearch()
         self.agent_2 = agent_2 or MockAgent2()
         self.results_storage = MockResultsStorage(self.session_manager)
@@ -235,6 +246,7 @@ class Orchestrator:
         async def process_one(group: ArticleGroup) -> ArticleGroup:
             result = await self.avito_parser.parse(group)
             newly_parsed_map[group.smart] = result.newly_parsed
+            group.avito_listings = result.listings  # Сохраняем listings для Agent 1
             return group
 
         results = await asyncio.gather(
@@ -282,7 +294,6 @@ class Orchestrator:
                 async with self._agent1_sem:
                     result = await self.agent_1.filter_originals(group)
                     group.original_count = result.original_count
-                    group.max_buy_price = result.max_buy_price
                     group.reference_photos = result.reference_photos
                     group.min_price_avito_rub = result.min_price_avito_rub
             else:

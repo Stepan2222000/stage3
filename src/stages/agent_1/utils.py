@@ -1,0 +1,144 @@
+"""
+Утилиты для подготовки изображений Agent 1.
+
+@alg: agent-1/prepare-images
+"""
+import base64
+from datetime import datetime
+from typing import List, Tuple, Any, TYPE_CHECKING
+
+import structlog
+
+if TYPE_CHECKING:
+    from ...config import Config
+
+log = structlog.get_logger(__name__)
+
+
+def prepare_images(
+    listings: List[Any],
+    config: "Config",
+) -> Tuple[List[dict], List[Any]]:
+    """
+    Подготавливает изображения для отправки в модель.
+
+    Алгоритм равномерной выборки:
+    1. Фильтрация объявлений без фото → FAKE
+    2. Сортировка: новые объявления в приоритете
+    3. По 1 фото (image_order=1) от каждого объявления
+    4. Добиваем до лимита MAX_IMAGES_PER_CALL
+
+    Args:
+        listings: Список объявлений (Listing из avito_data_scrape)
+        config: Конфигурация с лимитами
+
+    Returns:
+        Tuple[listings_with_images, no_photo_listings]:
+        - listings_with_images: подготовленные данные для промпта
+        - no_photo_listings: объявления без фото (автоматически FAKE)
+
+    @alg: agent-1/prepare-images
+    """
+    max_images = config.AGENT1_MAX_IMAGES_PER_CALL
+    max_listings = config.AGENT1_MAX_LISTINGS_PER_CALL
+
+    # Разделяем на объявления с фото и без
+    with_photos = []
+    no_photos = []
+
+    for listing in listings:
+        if hasattr(listing, "images") and listing.images:
+            with_photos.append(listing)
+        else:
+            no_photos.append(listing)
+
+    log.info(
+        "prepare_images_split",
+        with_photos=len(with_photos),
+        no_photos=len(no_photos),
+    )
+
+    # Сортируем: новые в приоритете (по created_at desc, если есть)
+    with_photos.sort(
+        key=lambda x: getattr(x, "created_at", None) or datetime.min,
+        reverse=True,
+    )
+
+    # Ограничиваем количество объявлений
+    with_photos = with_photos[:max_listings]
+
+    # Равномерная выборка фото
+    prepared = []
+    total_images = 0
+
+    # Раунд 1: по 1 фото от каждого объявления
+    for listing in with_photos:
+        if total_images >= max_images:
+            break
+
+        images = sorted(listing.images, key=lambda x: x.image_order)
+        if not images:
+            continue
+
+        first_image = images[0]
+        prepared.append({
+            "avito_item_id": listing.avito_item_id,
+            "title": listing.title,
+            "price": listing.price,
+            "seller_name": listing.seller_name,
+            "images": [{
+                "image_order": first_image.image_order,
+                "base64": base64.b64encode(first_image.image_data).decode("utf-8"),
+            }],
+            "_listing": listing,
+        })
+        total_images += 1
+
+    # Раунд 2: добиваем до лимита (2-е, 3-е фото и т.д.)
+    for round_num in range(2, config.AGENT1_MAX_IMAGES_PER_LISTING + 1):
+        if total_images >= max_images:
+            break
+
+        for item in prepared:
+            if total_images >= max_images:
+                break
+
+            listing = item["_listing"]
+            images = sorted(listing.images, key=lambda x: x.image_order)
+
+            if len(images) >= round_num:
+                img = images[round_num - 1]
+                item["images"].append({
+                    "image_order": img.image_order,
+                    "base64": base64.b64encode(img.image_data).decode("utf-8"),
+                })
+                total_images += 1
+
+    log.info(
+        "prepare_images_done",
+        listings_prepared=len(prepared),
+        total_images=total_images,
+    )
+
+    return prepared, no_photos
+
+
+def get_image_by_order(listing: Any, image_order: int) -> bytes | None:
+    """
+    Извлекает бинарные данные изображения по порядку.
+
+    Args:
+        listing: Объявление с images
+        image_order: Порядковый номер (1, 2, 3...)
+
+    Returns:
+        bytes или None если не найдено
+    """
+    if not hasattr(listing, "images") or not listing.images:
+        return None
+
+    for img in listing.images:
+        if img.image_order == image_order:
+            return img.image_data
+
+    return None

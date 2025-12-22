@@ -60,8 +60,10 @@ CREATE TABLE IF NOT EXISTS smart_article_status (
     -- Данные от Agent 1
     min_price_avito_usd NUMERIC(10,2),
     original_count INTEGER DEFAULT 0,
-    avito_status TEXT CHECK (avito_status IN ('ok', 'insufficient_originals')),
+    avito_status TEXT CHECK (avito_status IN ('ok', 'insufficient_originals', 'model_error')),
     reference_photos_exist BOOLEAN DEFAULT FALSE,
+    incomplete_response BOOLEAN DEFAULT FALSE,  -- частичный ответ модели
+    raw_response TEXT,  -- сырой JSON ответ для отладки
 
     -- Данные от Web Search
     web_search_data_exist BOOLEAN DEFAULT FALSE,

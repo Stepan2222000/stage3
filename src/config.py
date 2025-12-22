@@ -21,6 +21,36 @@ class Config:
     AGENT2_SEMAPHORE: int = 2
     WEBSEARCH_SEMAPHORE: int = 5
 
+    # =============================================================================
+    # Agent 1: SiliconFlow API (Qwen2.5-VL-7B)
+    # =============================================================================
+    SILICONFLOW_API_KEY: str = os.getenv("SILICONFLOW_API_KEY", "")
+    SILICONFLOW_BASE_URL: str = "https://api.siliconflow.com/v1"
+    AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-7B-Instruct"
+
+    # Лимиты изображений
+    AGENT1_MAX_IMAGES_PER_CALL: int = 100
+    AGENT1_MAX_LISTINGS_PER_CALL: int = 200
+    AGENT1_MAX_IMAGES_PER_LISTING: int = 5
+
+    # Эталонные фото
+    AGENT1_MIN_REFERENCE_PHOTOS: int = 1
+    AGENT1_MAX_REFERENCE_PHOTOS: int = 10
+    AGENT1_MIN_ORIGINAL_COUNT: int = 5
+
+    # API параметры
+    AGENT1_MODEL_TIMEOUT: int = 300
+    AGENT1_RETRY_COUNT: int = 3
+    AGENT1_RETRY_BASE_DELAY: float = 5.0
+
+    # Генерация
+    AGENT1_TEMPERATURE: float = 0.2
+    AGENT1_MAX_TOKENS: int = 2048
+    AGENT1_TOP_P: float = 0.9
+
+    # Логирование
+    AGENT1_SAVE_RAW_RESPONSE: bool = True
+
     # Database (ebay_validation_info — общая БД с avito_data_scrape)
     DB_HOST: str = os.getenv("DB_HOST", "81.30.105.134")
     DB_PORT: int = int(os.getenv("DB_PORT", "5401"))

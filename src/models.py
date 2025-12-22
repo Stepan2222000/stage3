@@ -113,8 +113,11 @@ class ArticleGroup:
     web_search_data: Optional[dict] = None
 
     # Reference данные от Agent 1
-    reference_photos: list[str] = field(default_factory=list)
+    reference_photos: List["ReferencePhoto"] = field(default_factory=list)
     min_price_avito_rub: Optional[Decimal] = None
+
+    # Listings от Avito Parser (для Agent 1)
+    avito_listings: List["AvitoListing"] = field(default_factory=list)
 
     # Новые поля для KB Check маршрутизации
     min_price_avito: Optional[Decimal] = None  # в USD
@@ -189,8 +192,7 @@ class AvitoParserResult:
 class Agent1Result:
     """Результат фильтрации Agent 1."""
     original_count: int
-    max_buy_price: Optional[Decimal] = None
-    reference_photos: list[str] = field(default_factory=list)
+    reference_photos: List["ReferencePhoto"] = field(default_factory=list)
     min_price_avito_rub: Optional[Decimal] = None
 
 
