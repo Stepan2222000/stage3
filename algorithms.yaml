@@ -768,7 +768,7 @@ algorithms:
       start:
         title: "Точка входа KB Check"
         file: src/stages/kb_check.py
-        impl_status: mock
+        impl_status: full
         verified: true
         verified_date: 2025-12-21
         docs: margin-formula
@@ -795,22 +795,53 @@ algorithms:
           Расчёт formula_max_price: см. docs margin-formula.
 
           Порядок проверок Fast Reject:
-          1. Проверка формулы (formula_max_price)
-          2. Проверка user_max_price (если установлена)
-          3. Проверка agent_max_price (если установлена и валидна)
-          4. Проверка min_price_usa (если есть данные)
-          5. Проверка "все данные в KB" (early exit)
+          1. Валидация входных данных (min_price_avito)
+          2. Проверка формулы (formula_max_price)
+          3. Проверка user_max_price (если установлена)
+          4. Проверка agent_max_price (если установлена и валидна)
+          5. Проверка min_price_usa (если есть данные)
+          6. Проверка "все данные в KB" (early exit)
 
           KB CHECK НЕ проверяет avito_listings — это делает Avito Parser.
         type: start
         flow:
-          - check-formula
+          - validate-input-data
+
+      # ------------------------------------------------------------------------
+      # ВАЛИДАЦИЯ ВХОДНЫХ ДАННЫХ
+      # ------------------------------------------------------------------------
+      validate-input-data:
+        title: "Валидация входных данных"
+        file: src/stages/kb_check.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
+        description: |
+          Проверка наличия обязательных данных для расчётов.
+
+          Проверяется:
+          - min_price_avito_usd — минимальная цена оригинала на Avito
+
+          Если данных нет:
+          - Невозможно рассчитать формулу → направляем в Avito Parser
+
+          Граничные случаи:
+          - data = None → NEED_AVITO (первое объявление с этим артикулом)
+          - min_price_avito = None → NEED_AVITO (Avito ещё не парсился)
+        type: decision
+        flow:
+          - check-formula: "данные есть"
+          - exit-need-avito: "данных нет"
 
       # ------------------------------------------------------------------------
       # FAST REJECT: ПРОВЕРКА 1 — ФОРМУЛА (ПОТОЛОК)
       # ------------------------------------------------------------------------
       check-formula:
         title: "Проверка 1: Формула (потолок)"
+        file: src/stages/kb_check.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         docs: margin-formula
         description: |
           Первая проверка Fast Reject: экономический потолок.
@@ -841,6 +872,10 @@ algorithms:
       # ------------------------------------------------------------------------
       check-user-max:
         title: "Проверка 2: Лимит пользователя"
+        file: src/stages/kb_check.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Вторая проверка Fast Reject: лимит пользователя.
 
@@ -874,6 +909,10 @@ algorithms:
       # ------------------------------------------------------------------------
       check-agent-max:
         title: "Проверка 3: Лимит Agent 2"
+        file: src/stages/kb_check.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Третья проверка Fast Reject: история Agent 2.
 
@@ -902,6 +941,10 @@ algorithms:
       # ------------------------------------------------------------------------
       check-usa-early:
         title: "Проверка 4: Цена США (ранняя)"
+        file: src/stages/kb_check.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Четвёртая проверка Fast Reject: цена в США.
 
@@ -1021,6 +1064,10 @@ algorithms:
       # ------------------------------------------------------------------------
       check-all-data-in-kb:
         title: "Проверка: все данные в KB?"
+        file: src/stages/kb_check.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         description: |
           Проверка возможности early exit и маршрутизация.
 
@@ -1057,6 +1104,10 @@ algorithms:
       # ------------------------------------------------------------------------
       calc-point-1-early-exit:
         title: "Точка 1: Полный расчёт для early exit"
+        file: src/stages/kb_check.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-21
         docs: margin-formula
         description: |
           Полный экономический расчёт когда ВСЕ данные есть в KB.
@@ -1189,9 +1240,9 @@ algorithms:
       start:
         title: "Вызов Avito Parser"
         file: src/stages/avito_parser.py
-        impl_status: mock
+        impl_status: full
         verified: true
-        verified_date: 2025-12-21
+        verified_date: 2025-12-22
         docs:
           - avito-parser-api
         description: |

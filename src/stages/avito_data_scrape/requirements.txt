@@ -1,0 +1,18 @@
+# Local deployment dependencies
+# Для запуска deployer.py и progress_monitor.py с локальной машины
+
+# Config
+pyyaml>=6.0
+pydantic>=2.0
+
+# Progress bar
+tqdm>=4.66
+
+# Logging
+structlog>=23.0
+
+# Database (для мониторинга)
+asyncpg>=0.29
+
+# SSH (альтернатива sshpass - опционально)
+# paramiko>=3.0
