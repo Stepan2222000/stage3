@@ -2,7 +2,7 @@
 
 ## 1. База данных
 
-- [ ] 1.1 Создать миграцию `migrations/002_add_smart_article_status.sql`
+- [x] 1.1 Создать миграцию `migrations/002_add_smart_article_status.sql`
   - Таблица `smart_article_status` с полями:
     - smart_article (PK)
     - min_price_avito_usd, original_count, avito_status
@@ -17,12 +17,12 @@
   - Индексы на updated_at и smart_article
   - Триггер для auto-update updated_at
 
-- [ ] 1.2 Обновить `src/db/schema.sql`
+- [x] 1.2 Обновить `src/db/schema.sql`
   - Добавить CREATE TABLE smart_article_status
   - Добавить CREATE TABLE reference_photos_data
   - Добавить индексы и триггеры
 
-- [ ] 1.3 Тест: проверить что таблица создаётся
+- [ ] 1.3 Тест: проверить что таблица создаётся (требует БД)
   - `psql` → проверить структуру
 
 ## 2. Модели данных

@@ -11,7 +11,9 @@ Batch обрабатывается ПОЭТАПНО:
 import asyncio
 import structlog
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Union
+
+from collections import defaultdict
 
 from ..config import config
 from ..models import (
@@ -19,9 +21,11 @@ from ..models import (
     ArticleGroup,
     ValidationDecision,
     RejectType,
+    RoutingDecision,
 )
 from ..stages import (
     MockKBCheck,
+    AvitoParser,
     MockAvitoParser,
     MockAgent1,
     MockWebSearch,
@@ -43,17 +47,26 @@ class Orchestrator:
         self,
         session_manager: Optional[SessionManager] = None,
         kb_check: Optional[MockKBCheck] = None,
-        avito_parser: Optional[MockAvitoParser] = None,
+        avito_parser: Optional[Union[AvitoParser, MockAvitoParser]] = None,
         agent_1: Optional[MockAgent1] = None,
         web_search: Optional[MockWebSearch] = None,
         agent_2: Optional[MockAgent2] = None,
+        use_real_avito_parser: bool = False,
     ):
         self.session_manager = session_manager or SessionManager()
         self.input_processor = EbayInputProcessor()
 
-        # Mock stages
+        # Stages
         self.kb_check = kb_check or MockKBCheck()
-        self.avito_parser = avito_parser or MockAvitoParser()
+
+        # Avito Parser: реальный или mock
+        if avito_parser is not None:
+            self.avito_parser = avito_parser
+        elif use_real_avito_parser:
+            self.avito_parser = AvitoParser()
+        else:
+            self.avito_parser = MockAvitoParser()
+
         self.agent_1 = agent_1 or MockAgent1()
         self.web_search = web_search or MockWebSearch()
         self.agent_2 = agent_2 or MockAgent2()
@@ -86,20 +99,43 @@ class Orchestrator:
         session_id = await self.session_manager.create_session(total_items=total_items)
 
         try:
-            # ===== ЭТАП 1: KB CHECK =====
-            groups = await self._stage_kb_check(session_id, groups)
+            # ===== ЭТАП 1: KB CHECK с маршрутизацией =====
+            routed = await self._stage_kb_check(session_id, groups)
 
-            # ===== ЭТАП 2: AVITO PARSER =====
-            groups = await self._stage_avito_parser(session_id, groups)
+            # Обработка REJECT групп
+            reject_groups = routed.get(RoutingDecision.REJECT, [])
+            for group in reject_groups:
+                reject_type = "price"  # default
+                if group.routing_decision == RoutingDecision.REJECT:
+                    reject_type = RejectType.PRICE_TOO_HIGH
+                await self._reject_group(session_id, group, reject_type)
 
-            # ===== ЭТАП 3: AGENT 1 =====
-            groups = await self._stage_agent_1(session_id, groups)
+            # EARLY_EXIT_AGENT2 — пропускаем Avito, Agent 1, Web Search
+            early_exit_groups = routed.get(RoutingDecision.EARLY_EXIT_AGENT2, [])
 
-            # ===== ЭТАП 4: WEB SEARCH =====
-            groups = await self._stage_web_search(session_id, groups)
+            # NEED_WEB_SEARCH — пропускаем Avito, Agent 1
+            need_web_search_groups = routed.get(RoutingDecision.NEED_WEB_SEARCH, [])
 
-            # ===== ЭТАП 5: AGENT 2 (для каждого item) =====
-            await self._stage_agent_2(session_id, groups)
+            # NEED_AVITO — стандартный flow
+            need_avito_groups = routed.get(RoutingDecision.NEED_AVITO, [])
+
+            # ===== ЭТАП 2: AVITO PARSER (только для NEED_AVITO) =====
+            if need_avito_groups:
+                need_avito_groups = await self._stage_avito_parser(session_id, need_avito_groups)
+
+            # ===== ЭТАП 3: AGENT 1 (только для NEED_AVITO) =====
+            if need_avito_groups:
+                need_avito_groups = await self._stage_agent_1(session_id, need_avito_groups)
+
+            # ===== ЭТАП 4: WEB SEARCH (NEED_AVITO + NEED_WEB_SEARCH) =====
+            web_search_groups = need_avito_groups + need_web_search_groups
+            if web_search_groups:
+                web_search_groups = await self._stage_web_search(session_id, web_search_groups)
+
+            # ===== ЭТАП 5: AGENT 2 (все группы после обработки) =====
+            agent2_groups = web_search_groups + early_exit_groups
+            if agent2_groups:
+                await self._stage_agent_2(session_id, agent2_groups)
 
             # Успех
             await self._exit_batch_completed(session_id)
@@ -123,38 +159,61 @@ class Orchestrator:
 
     async def _stage_kb_check(
         self, session_id: int, groups: list[ArticleGroup]
-    ) -> list[ArticleGroup]:
+    ) -> dict[RoutingDecision, list[ArticleGroup]]:
         """
-        Этап 1: KB Check для ВСЕХ групп параллельно.
+        Этап 1: KB Check для ВСЕХ групп с маршрутизацией.
 
         @alg: orchestrator/process-stage-kb-check
+
+        Returns:
+            dict: routing_decision → список групп
         """
         logger.info("stage_kb_check_start", groups=len(groups))
 
-        async def process_one(group: ArticleGroup) -> tuple[ArticleGroup, bool]:
-            """Обработка одной группы. Возвращает (group, keep)."""
-            result = await self.kb_check.check(group)
+        routed: dict[RoutingDecision, list[ArticleGroup]] = defaultdict(list)
+
+        # ШАГ 1: Пакетная загрузка данных
+        smart_articles = [g.smart for g in groups]
+        batch_data = await self.kb_check.load_batch_data(smart_articles)
+
+        # ШАГ 2: Проверка каждой группы
+        async def process_one(group: ArticleGroup) -> tuple[ArticleGroup, RoutingDecision]:
+            """Обработка одной группы. Возвращает (group, routing)."""
+            data = batch_data.get(group.smart)
+            result = await self.kb_check.check(group, data)
+
+            # Обновляем группу данными из KB
             group.avito_status = result.avito_status
             group.original_count = result.original_count
-            return group, True  # KB Check не делает reject в mock
+            group.min_price_avito = result.min_price_avito
+            group.weight = result.weight
+            group.reference_photos_exist = result.reference_photos_exist
+            group.routing_decision = result.routing_decision
+
+            return group, result.routing_decision or RoutingDecision.NEED_AVITO
 
         results = await asyncio.gather(
             *[process_one(g) for g in groups],
             return_exceptions=True,
         )
 
-        # Фильтруем ошибки
-        kept = []
+        # Группируем по routing
         for r in results:
             if isinstance(r, Exception):
                 logger.exception("kb_check_failed", error=str(r))
             else:
-                group, keep = r
-                if keep:
-                    kept.append(group)
+                group, routing = r
+                routed[routing].append(group)
 
-        logger.info("stage_kb_check_complete", kept=len(kept))
-        return kept
+        logger.info(
+            "stage_kb_check_complete",
+            reject=len(routed.get(RoutingDecision.REJECT, [])),
+            early_exit=len(routed.get(RoutingDecision.EARLY_EXIT_AGENT2, [])),
+            need_web_search=len(routed.get(RoutingDecision.NEED_WEB_SEARCH, [])),
+            need_avito=len(routed.get(RoutingDecision.NEED_AVITO, [])),
+        )
+
+        return routed
 
     # ========== STAGE 2: AVITO PARSER ==========
 

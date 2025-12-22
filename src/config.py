@@ -21,14 +21,15 @@ class Config:
     AGENT2_SEMAPHORE: int = 2
     WEBSEARCH_SEMAPHORE: int = 5
 
-    # Database
-    DB_HOST: str = os.getenv("DB_HOST", "localhost")
-    DB_PORT: int = int(os.getenv("DB_PORT", "5432"))
-    DB_NAME: str = os.getenv("DB_NAME", "stage3_validation")
-    DB_USER: str = os.getenv("DB_USER", "postgres")
-    DB_PASSWORD: str = os.getenv("DB_PASSWORD", "postgres")
+    # Database (ebay_validation_info — общая БД с avito_data_scrape)
+    DB_HOST: str = os.getenv("DB_HOST", "81.30.105.134")
+    DB_PORT: int = int(os.getenv("DB_PORT", "5401"))
+    DB_NAME: str = os.getenv("DB_NAME", "ebay_validation_info")
+    DB_USER: str = os.getenv("DB_USER", "admin")
+    DB_PASSWORD: str = os.getenv("DB_PASSWORD", "Password123")
     DB_MIN_POOL_SIZE: int = 2
     DB_MAX_POOL_SIZE: int = 10
+
 
     @property
     def database_url(self) -> str:

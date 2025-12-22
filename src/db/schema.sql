@@ -49,3 +49,67 @@ CREATE INDEX IF NOT EXISTS idx_article_processing_status ON article_processing(o
 CREATE INDEX IF NOT EXISTS idx_validation_history_session ON validation_history(session_id);
 CREATE INDEX IF NOT EXISTS idx_validation_history_ebay_item ON validation_history(ebay_item_id);
 CREATE INDEX IF NOT EXISTS idx_validation_history_decision ON validation_history(decision);
+
+-- =============================================================================
+-- KB Check: Статус артикулов (кэш данных)
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS smart_article_status (
+    smart_article TEXT PRIMARY KEY,
+
+    -- Данные от Agent 1
+    min_price_avito_usd NUMERIC(10,2),
+    original_count INTEGER DEFAULT 0,
+    avito_status TEXT CHECK (avito_status IN ('ok', 'insufficient_originals')),
+    reference_photos_exist BOOLEAN DEFAULT FALSE,
+
+    -- Данные от Web Search
+    web_search_data_exist BOOLEAN DEFAULT FALSE,
+    min_price_usa NUMERIC(10,2),
+    weight NUMERIC(5,2),
+    volume NUMERIC(8,2),
+
+    -- Лимиты
+    user_max_price NUMERIC(10,2),
+    agent_max_price NUMERIC(10,2),
+    agent_max_price_date TIMESTAMP,
+
+    -- Метаданные
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_smart_article_status_updated
+ON smart_article_status(updated_at);
+
+-- KB Check: Эталонные фото (BYTEA)
+CREATE TABLE IF NOT EXISTS reference_photos_data (
+    id SERIAL PRIMARY KEY,
+    smart_article TEXT NOT NULL REFERENCES smart_article_status(smart_article) ON DELETE CASCADE,
+    photo_index INTEGER NOT NULL CHECK (photo_index >= 0 AND photo_index < 10),
+    photo_data BYTEA NOT NULL,
+    source_url TEXT,
+    content_type TEXT DEFAULT 'image/jpeg',
+    created_at TIMESTAMP DEFAULT NOW(),
+
+    UNIQUE(smart_article, photo_index)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reference_photos_smart
+ON reference_photos_data(smart_article);
+
+-- Триггер для автообновления updated_at
+CREATE OR REPLACE FUNCTION update_smart_article_status_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trigger_smart_article_status_updated_at ON smart_article_status;
+
+CREATE TRIGGER trigger_smart_article_status_updated_at
+    BEFORE UPDATE ON smart_article_status
+    FOR EACH ROW
+    EXECUTE FUNCTION update_smart_article_status_updated_at();

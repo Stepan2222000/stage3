@@ -57,11 +57,7 @@ class MockResultsStorage:
         reject_type: str,
         reject_reason: Optional[str] = None,
     ) -> int:
-        """
-        Сохранить REJECT результат.
-
-        @alg: orchestrator/reject-*
-        """
+        """Сохранить REJECT результат."""
         history_id = await self.session_manager.save_validation_result(
             session_id=session_id,
             ebay_item_id=item.number,
