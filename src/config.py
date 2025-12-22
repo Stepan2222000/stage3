@@ -36,7 +36,7 @@ class Config:
     # Эталонные фото
     AGENT1_MIN_REFERENCE_PHOTOS: int = 1
     AGENT1_MAX_REFERENCE_PHOTOS: int = 10
-    AGENT1_MIN_ORIGINAL_COUNT: int = 5
+    # MIN_ORIGINAL_COUNT используется глобально (строка 13)
 
     # API параметры
     AGENT1_MODEL_TIMEOUT: int = 300
@@ -45,7 +45,7 @@ class Config:
 
     # Генерация
     AGENT1_TEMPERATURE: float = 0.2
-    AGENT1_MAX_TOKENS: int = 2048
+    AGENT1_MAX_TOKENS: int = 30000
     AGENT1_TOP_P: float = 0.9
 
     # Логирование

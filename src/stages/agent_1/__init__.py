@@ -106,6 +106,19 @@ class Agent1:
             if item["_listing"] in unique_listings
         ]
 
+        # Проверка: если после дедупликации ничего не осталось
+        if not prepared:
+            log.warning(
+                "agent1_all_duplicates",
+                smart_article=smart_article,
+                hash_groups_count=len(hash_groups),
+            )
+            return Agent1Result(
+                original_count=0,
+                reference_photos=[],
+                min_price_avito_rub=None,
+            )
+
         # 3. Вызов модели
         try:
             messages = build_messages(prepared)
@@ -120,7 +133,7 @@ class Agent1:
                 smart_article=smart_article,
                 error=str(e),
             )
-            await self._save_error(smart_article, str(e), None)
+            await self._save_error(smart_article, str(e), e.raw_response)
             return Agent1Result(
                 original_count=0,
                 reference_photos=[],
@@ -141,14 +154,38 @@ class Agent1:
             )
 
         # 5. Классификация объявлений
+        received_ids = set()
         for lr in response.listings:
             classification[lr.avito_item_id] = lr
+            received_ids.add(lr.avito_item_id)
+
+        # Логируем пропущенные объявления (модель не вернула)
+        expected_ids = {item["avito_item_id"] for item in prepared}
+        missing_ids = expected_ids - received_ids
+        if missing_ids:
+            log.warning(
+                "agent1_missing_listings",
+                smart_article=smart_article,
+                missing_count=len(missing_ids),
+                missing_ids=list(missing_ids)[:10],  # Первые 10 для отладки
+            )
 
         # 6. Визуальная дедупликация (уровень 2) + по продавцу (уровень 3)
-        visual_duplicates = apply_visual_duplicates(unique_listings, response)
+        visual_duplicates = apply_visual_duplicates(response)
         seller_groups = deduplicate_by_seller(unique_listings, classification)
 
-        # 7. Подсчёт уникальных оригиналов
+        # 7. Собираем все ID дубликатов для единообразного исключения
+        all_duplicates: set[str] = set()
+        # hash-дубликаты
+        for duplicates in hash_groups.values():
+            all_duplicates.update(duplicates)
+        # визуальные дубликаты
+        all_duplicates.update(visual_duplicates.keys())
+        # seller-дубликаты
+        for duplicates in seller_groups.values():
+            all_duplicates.update(duplicates)
+
+        # 8. Подсчёт уникальных оригиналов
         original_count = count_unique_originals(
             classification,
             hash_groups,
@@ -156,10 +193,12 @@ class Agent1:
             seller_groups,
         )
 
-        # 8. Вычисление min_price (ПРОГРАММНО)
-        min_price_rub = self._calc_min_price(unique_listings, classification)
+        # 9. Вычисление min_price (ПРОГРАММНО) — исключаем дубликаты
+        min_price_rub = self._calc_min_price(
+            unique_listings, classification, all_duplicates
+        )
 
-        # 9. Выбор эталонных фото
+        # 10. Выбор эталонных фото
         reference_photos = self._select_reference_photos(
             response, unique_listings
         )
@@ -191,11 +230,8 @@ class Agent1:
     def _get_listings_from_group(self, group: "ArticleGroup") -> List[Any]:
         """Извлекает listings из группы."""
         # Listings приходят от AvitoParser через orchestrator
-        # Они могут быть в разных местах в зависимости от реализации
         if hasattr(group, "avito_listings"):
             return group.avito_listings
-        if hasattr(group, "_avito_result") and group._avito_result:
-            return group._avito_result.listings
         return []
 
     def _parse_response(
@@ -237,15 +273,23 @@ class Agent1:
         self,
         listings: List[Any],
         classification: Dict[str, ListingResult],
+        all_duplicates: set[str],
     ) -> Optional[Decimal]:
         """
-        Вычисляет минимальную цену из оригиналов.
+        Вычисляет минимальную цену из УНИКАЛЬНЫХ оригиналов.
+
+        Исключает дубликаты (hash, visual, seller) из расчёта,
+        чтобы min_price соответствовала тем же объявлениям,
+        что учитываются в original_count.
 
         @alg: agent-1/calc-min-price
         """
         prices = []
         for listing in listings:
             avito_id = listing.avito_item_id
+            # Исключаем дубликаты из расчёта min_price
+            if avito_id in all_duplicates:
+                continue
             if avito_id in classification and classification[avito_id].is_original:
                 if listing.price is not None:
                     prices.append(listing.price)
@@ -324,7 +368,7 @@ class Agent1:
 
         # Определяем статус
         avito_status = (
-            "ok" if original_count >= self.config.AGENT1_MIN_ORIGINAL_COUNT
+            "ok" if original_count >= self.config.MIN_ORIGINAL_COUNT
             else "insufficient_originals"
         )
 
@@ -376,13 +420,22 @@ class Agent1:
         raw_response: Optional[str],
     ) -> None:
         """Сохраняет ошибку в БД."""
-        async with self.db.acquire() as conn:
-            await conn.execute("""
-                INSERT INTO smart_article_status (
-                    smart_article, avito_status, raw_response
-                ) VALUES ($1, 'model_error', $2)
-                ON CONFLICT (smart_article) DO UPDATE SET
-                    avito_status = 'model_error',
-                    raw_response = EXCLUDED.raw_response,
-                    updated_at = NOW()
-            """, smart_article, raw_response)
+        try:
+            async with self.db.acquire() as conn:
+                await conn.execute("""
+                    INSERT INTO smart_article_status (
+                        smart_article, avito_status, raw_response
+                    ) VALUES ($1, 'model_error', $2)
+                    ON CONFLICT (smart_article) DO UPDATE SET
+                        avito_status = 'model_error',
+                        raw_response = EXCLUDED.raw_response,
+                        updated_at = NOW()
+                """, smart_article, raw_response)
+        except Exception as db_error:
+            log.error(
+                "agent1_save_error_failed",
+                smart_article=smart_article,
+                original_error=error,
+                db_error=str(db_error),
+                raw_response_preview=raw_response[:500] if raw_response else None,
+            )

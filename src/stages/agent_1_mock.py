@@ -2,9 +2,8 @@
 Mock Agent 1 (Filter Originals).
 """
 from decimal import Decimal
-from typing import Optional
 
-from ..models import Agent1Result, ArticleGroup
+from ..models import Agent1Result, ArticleGroup, ReferencePhoto
 
 
 class MockAgent1:
@@ -14,9 +13,13 @@ class MockAgent1:
     Возвращает предсказуемые результаты для тестирования Orchestrator.
     """
 
-    def __init__(self, default_original_count: int = 6, default_max_buy_price: Decimal = Decimal("71.00")):
+    def __init__(
+        self,
+        default_original_count: int = 6,
+        default_min_price_rub: Decimal = Decimal("5800"),
+    ):
         self.default_original_count = default_original_count
-        self.default_max_buy_price = default_max_buy_price
+        self.default_min_price_rub = default_min_price_rub
         self._responses: dict[str, Agent1Result] = {}
 
     def set_response(self, smart: str, result: Agent1Result) -> None:
@@ -32,9 +35,14 @@ class MockAgent1:
         if group.smart in self._responses:
             return self._responses[group.smart]
 
+        # Создаём mock reference photos с пустыми данными
+        mock_photos = [
+            ReferencePhoto(photo_index=0, photo_data=b"mock_photo_1"),
+            ReferencePhoto(photo_index=1, photo_data=b"mock_photo_2"),
+        ]
+
         return Agent1Result(
             original_count=self.default_original_count,
-            max_buy_price=self.default_max_buy_price,
-            reference_photos=["photo1.jpg", "photo2.jpg"],
-            min_price_avito_rub=Decimal("5800"),
+            reference_photos=mock_photos,
+            min_price_avito_rub=self.default_min_price_rub,
         )

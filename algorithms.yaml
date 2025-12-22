@@ -3083,7 +3083,7 @@ docs:
         AGENT1_MAX_REFERENCE_PHOTOS = 10      # Максимум эталонов
 
       Пороги:
-        AGENT1_MIN_ORIGINAL_COUNT = 5         # Минимум уникальных оригиналов
+        MIN_ORIGINAL_COUNT = 5                # Минимум уникальных оригиналов (глобальный)
 
       API:
         SILICONFLOW_API_KEY = "sk-..."        # API ключ

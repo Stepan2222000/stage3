@@ -50,7 +50,7 @@ def deduplicate_by_hash(listings: List[Any]) -> tuple[List[Any], Dict[str, List[
         elif hasattr(listing, "images") and listing.images:
             first_hash = listing.images[0].image_hash if listing.images else None
 
-        if first_hash:
+        if first_hash and first_hash.strip():
             hash_to_listings[first_hash].append(listing)
         else:
             # Объявления без хеша — уникальные
@@ -82,7 +82,6 @@ def deduplicate_by_hash(listings: List[Any]) -> tuple[List[Any], Dict[str, List[
 
 
 def apply_visual_duplicates(
-    listings: List[Any],
     response: "Agent1Response",
 ) -> Dict[str, str]:
     """
@@ -92,7 +91,6 @@ def apply_visual_duplicates(
     которые визуально похожи на другие.
 
     Args:
-        listings: Список объявлений
         response: Ответ модели с duplicate_of
 
     Returns:
@@ -100,15 +98,29 @@ def apply_visual_duplicates(
 
     @alg: agent-1/detect-duplicates-visual
     """
+    # Собираем все известные ID
+    known_ids: Set[str] = {lr.avito_item_id for lr in response.listings}
+
     duplicate_map: Dict[str, str] = {}
+    invalid_refs = 0
 
     for lr in response.listings:
         if lr.duplicate_of:
+            # Валидация: проверяем что duplicate_of существует
+            if lr.duplicate_of not in known_ids:
+                log.warning(
+                    "invalid_duplicate_of",
+                    avito_item_id=lr.avito_item_id,
+                    duplicate_of=lr.duplicate_of,
+                )
+                invalid_refs += 1
+                continue
             duplicate_map[lr.avito_item_id] = lr.duplicate_of
 
     log.info(
         "apply_visual_duplicates_done",
         visual_duplicates=len(duplicate_map),
+        invalid_refs=invalid_refs,
     )
 
     return duplicate_map
@@ -137,7 +149,10 @@ def deduplicate_by_seller(
     for listing in listings:
         avito_id = listing.avito_item_id
         if avito_id in classification and classification[avito_id].is_original:
-            seller_name = listing.seller_name or "unknown"
+            seller_name = listing.seller_name
+            # Если продавец неизвестен — не дедуплицируем по этому критерию
+            if not seller_name or not seller_name.strip():
+                continue
             seller_to_originals[seller_name].append(listing)
 
     seller_groups: Dict[str, List[str]] = {}

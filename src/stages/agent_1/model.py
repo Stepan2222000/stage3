@@ -110,7 +110,8 @@ class SiliconFlowClient:
                 )
                 raise ResponseTruncatedError(
                     f"Response truncated due to max_tokens={self.config.AGENT1_MAX_TOKENS}. "
-                    "Increase AGENT1_MAX_TOKENS in config."
+                    "Increase AGENT1_MAX_TOKENS in config.",
+                    raw_response=content,
                 )
 
             return content or ""
@@ -120,4 +121,7 @@ class SiliconFlowClient:
 
 class ResponseTruncatedError(Exception):
     """Ошибка при обрезании ответа из-за лимита токенов."""
-    pass
+
+    def __init__(self, message: str, raw_response: str | None = None):
+        super().__init__(message)
+        self.raw_response = raw_response

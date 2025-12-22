@@ -76,11 +76,12 @@ def prepare_images(
         if total_images >= max_images:
             break
 
-        images = sorted(listing.images, key=lambda x: x.image_order)
-        if not images:
+        # Сортируем один раз и кэшируем
+        sorted_images = sorted(listing.images, key=lambda x: x.image_order)
+        if not sorted_images:
             continue
 
-        first_image = images[0]
+        first_image = sorted_images[0]
         prepared.append({
             "avito_item_id": listing.avito_item_id,
             "title": listing.title,
@@ -91,6 +92,7 @@ def prepare_images(
                 "base64": base64.b64encode(first_image.image_data).decode("utf-8"),
             }],
             "_listing": listing,
+            "_sorted_images": sorted_images,  # Кэшируем для раунда 2
         })
         total_images += 1
 
@@ -103,11 +105,11 @@ def prepare_images(
             if total_images >= max_images:
                 break
 
-            listing = item["_listing"]
-            images = sorted(listing.images, key=lambda x: x.image_order)
+            # Используем кэшированный отсортированный список
+            sorted_images = item["_sorted_images"]
 
-            if len(images) >= round_num:
-                img = images[round_num - 1]
+            if len(sorted_images) >= round_num:
+                img = sorted_images[round_num - 1]
                 item["images"].append({
                     "image_order": img.image_order,
                     "base64": base64.b64encode(img.image_data).decode("utf-8"),
