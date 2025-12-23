@@ -9,9 +9,12 @@ Batch обрабатывается ПОЭТАПНО:
 5. КАЖДЫЙ item → Agent 2 (параллельно, семафор=2)
 """
 import asyncio
+import json
 import structlog
 from decimal import Decimal
 from typing import Optional, Union
+from pathlib import Path
+from datetime import datetime
 
 from collections import defaultdict
 
@@ -22,6 +25,7 @@ from ..models import (
     ValidationDecision,
     RejectType,
     RoutingDecision,
+    Agent1Result,
 )
 from ..stages import (
     MockKBCheck,
@@ -296,6 +300,9 @@ class Orchestrator:
                     group.original_count = result.original_count
                     group.reference_photos = result.reference_photos
                     group.min_price_avito_rub = result.min_price_avito_rub
+
+                    # === ВРЕМЕННО: сохранение результатов Agent 1 в JSON ===
+                    self._save_agent1_results(group, result)
             else:
                 # Decision: check-cache-valid
                 cache_route = self._check_cache_valid(group)
@@ -417,6 +424,53 @@ class Orchestrator:
         )
 
         logger.info("stage_agent_2_complete")
+
+    # ========== ВРЕМЕННО: СОХРАНЕНИЕ РЕЗУЛЬТАТОВ AGENT 1 ==========
+
+    def _save_agent1_results(self, group: "ArticleGroup", result: "Agent1Result") -> None:
+        """
+        ВРЕМЕННО: Сохраняет результаты Agent 1 в JSON файл для отладки.
+
+        Файл: src/test_data/agent1_results.json
+        """
+        try:
+            # Путь к файлу результатов
+            results_file = Path(__file__).parent.parent / "test_data" / "agent1_results.json"
+
+            # Загружаем существующие результаты или создаём новые
+            if results_file.exists():
+                with open(results_file, 'r', encoding='utf-8') as f:
+                    all_results = json.load(f)
+            else:
+                all_results = {"results": [], "updated_at": None}
+
+            # Формируем результат для текущей группы
+            group_result = {
+                "smart_article": group.smart,
+                "timestamp": datetime.now().isoformat(),
+                "original_count": result.original_count,
+                "min_price_avito_rub": str(result.min_price_avito_rub) if result.min_price_avito_rub else None,
+                "reference_photos_count": len(result.reference_photos),
+                "avito_listings_count": len(group.avito_listings) if group.avito_listings else 0,
+                "ebay_items_count": len(group.items),
+            }
+
+            # Добавляем в список
+            all_results["results"].append(group_result)
+            all_results["updated_at"] = datetime.now().isoformat()
+
+            # Сохраняем
+            with open(results_file, 'w', encoding='utf-8') as f:
+                json.dump(all_results, f, ensure_ascii=False, indent=2)
+
+            logger.info(
+                "agent1_results_saved_to_json",
+                smart_article=group.smart,
+                original_count=result.original_count,
+                file=str(results_file),
+            )
+        except Exception as e:
+            logger.warning("agent1_results_save_failed", error=str(e))
 
     # ========== DECISION NODES ==========
 

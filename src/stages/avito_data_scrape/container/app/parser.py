@@ -280,7 +280,6 @@ class Parser:
             'description': card_data.description,
             'seller_name': card_data.seller_name,
             'characteristics': card_data.characteristics,  # dict → JSONB
-            'validation_status': task.validation_status.value,  # passed/rejected из задачи
         }
 
         listing_id = await Database.save_listing_with_validation(listing_data)

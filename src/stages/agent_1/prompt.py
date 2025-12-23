@@ -105,6 +105,19 @@ def build_user_prompt(listings_data: List[dict]) -> List[dict]:
         listing_header += f"Цена: {listing.get('price', 'N/A')} руб.\n"
         listing_header += f"Продавец: {listing.get('seller_name', 'N/A')}\n"
 
+        # Описание (ограничиваем 1000 символов для экономии токенов)
+        description = listing.get('description') or 'Нет описания'
+        if len(description) > 1000:
+            description = description[:1000] + "..."
+        listing_header += f"Описание: {description}\n"
+
+        # Характеристики
+        characteristics = listing.get('characteristics', {})
+        if characteristics:
+            listing_header += "Характеристики:\n"
+            for key, value in characteristics.items():
+                listing_header += f"  - {key}: {value}\n"
+
         content.append({"type": "text", "text": listing_header})
 
         # Добавляем изображения

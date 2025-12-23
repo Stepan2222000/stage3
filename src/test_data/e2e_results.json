@@ -1,0 +1,134 @@
+{
+  "start_time": "2025-12-23T14:35:23.741125",
+  "source": "db:LR108984,11127565284,LR001370,A0009051503,A0993200104,LR095838,LR069054",
+  "use_real_avito": false,
+  "use_real_agent1": false,
+  "total_listings": 10,
+  "unique_articles": 1,
+  "articles_list": [
+    "11127565284"
+  ],
+  "session_id": 20,
+  "status": "success",
+  "summary": {
+    "total": 10,
+    "buy": 0,
+    "reject": 10,
+    "clarify": 0
+  },
+  "articles": {
+    "11127565284": {
+      "total": 10,
+      "buy": 0,
+      "reject": 10,
+      "clarify": 0,
+      "reject_reasons": {
+        "price_too_high": 10
+      }
+    }
+  },
+  "items": [
+    {
+      "ebay_item_id": "355933639400",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.759745"
+    },
+    {
+      "ebay_item_id": "196493839334",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.704164"
+    },
+    {
+      "ebay_item_id": "404914505259",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.652870"
+    },
+    {
+      "ebay_item_id": "264357657300",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.634829"
+    },
+    {
+      "ebay_item_id": "224678892991",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.634864"
+    },
+    {
+      "ebay_item_id": "135837278888",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.634791"
+    },
+    {
+      "ebay_item_id": "355933639360",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.633490"
+    },
+    {
+      "ebay_item_id": "375987220435",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:27.633490"
+    },
+    {
+      "ebay_item_id": "136177767094",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:26.306608"
+    },
+    {
+      "ebay_item_id": "376752315189",
+      "smart_article": "11127565284",
+      "decision": "reject",
+      "reject_type": "price_too_high",
+      "reject_reason": null,
+      "max_buy_price": null,
+      "reasoning": "REJECT: price_too_high",
+      "created_at": "2025-12-23T10:35:26.307281"
+    }
+  ],
+  "end_time": "2025-12-23T14:35:29.066349",
+  "duration_seconds": 5.325224
+}

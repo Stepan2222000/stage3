@@ -4,15 +4,50 @@
 @alg: agent-1/prepare-images
 """
 import base64
+import io
 from datetime import datetime
 from typing import List, Tuple, Any, TYPE_CHECKING
 
 import structlog
+from PIL import Image
 
 if TYPE_CHECKING:
     from ...config import Config
 
 log = structlog.get_logger(__name__)
+
+
+def resize_image(image_data: bytes, max_size: int, quality: int) -> bytes:
+    """
+    Ресайз изображения для экономии токенов при отправке в модель.
+
+    Args:
+        image_data: Исходные бинарные данные изображения
+        max_size: Максимальный размер стороны (например, 448)
+        quality: JPEG качество (1-100)
+
+    Returns:
+        Сжатые бинарные данные JPEG
+    """
+    try:
+        img = Image.open(io.BytesIO(image_data))
+
+        # Конвертируем в RGB если нужно (для JPEG)
+        if img.mode in ('RGBA', 'P'):
+            img = img.convert('RGB')
+
+        # Ресайз с сохранением пропорций
+        img.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
+
+        # Сохраняем в JPEG
+        output = io.BytesIO()
+        img.save(output, format='JPEG', quality=quality, optimize=True)
+        return output.getvalue()
+
+    except Exception as e:
+        log.warning("image_resize_failed", error=str(e))
+        # Возвращаем оригинал если ресайз не удался
+        return image_data
 
 
 def prepare_images(
@@ -82,14 +117,22 @@ def prepare_images(
             continue
 
         first_image = sorted_images[0]
+        # Ресайз для экономии токенов
+        resized_data = resize_image(
+            first_image.image_data,
+            config.AGENT1_IMAGE_MAX_SIZE,
+            config.AGENT1_IMAGE_QUALITY,
+        )
         prepared.append({
             "avito_item_id": listing.avito_item_id,
             "title": listing.title,
             "price": listing.price,
             "seller_name": listing.seller_name,
+            "description": listing.description,
+            "characteristics": listing.characteristics or {},
             "images": [{
                 "image_order": first_image.image_order,
-                "base64": base64.b64encode(first_image.image_data).decode("utf-8"),
+                "base64": base64.b64encode(resized_data).decode("utf-8"),
             }],
             "_listing": listing,
             "_sorted_images": sorted_images,  # Кэшируем для раунда 2
@@ -110,9 +153,15 @@ def prepare_images(
 
             if len(sorted_images) >= round_num:
                 img = sorted_images[round_num - 1]
+                # Ресайз для экономии токенов
+                resized_data = resize_image(
+                    img.image_data,
+                    config.AGENT1_IMAGE_MAX_SIZE,
+                    config.AGENT1_IMAGE_QUALITY,
+                )
                 item["images"].append({
                     "image_order": img.image_order,
-                    "base64": base64.b64encode(img.image_data).decode("utf-8"),
+                    "base64": base64.b64encode(resized_data).decode("utf-8"),
                 })
                 total_images += 1
 

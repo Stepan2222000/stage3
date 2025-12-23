@@ -142,7 +142,7 @@ class Database:
                 # Атомарный захват с FOR UPDATE SKIP LOCKED
                 row = await conn.fetchrow(
                     """
-                    SELECT id, articulum, avito_item_id, status, validation_status,
+                    SELECT id, articulum, avito_item_id, status,
                            attempts, last_error, worker_id, heartbeat_at, created_at, updated_at
                     FROM image_scraper.tasks
                     WHERE status = 'pending'
@@ -617,8 +617,8 @@ class Database:
 
         pool = await cls.get_pool()
 
-        # Подготовка данных для executemany (с validation_status)
-        values = [(t.articulum, t.avito_item_id, t.validation_status.value) for t in tasks]
+        # Подготовка данных для executemany
+        values = [(t.articulum, t.avito_item_id) for t in tasks]
 
         # Используем copy для bulk insert
         async with pool.acquire() as conn:
@@ -631,11 +631,11 @@ class Database:
                 [t.avito_item_id for t in tasks],
             )
 
-            # Bulk insert с ON CONFLICT (с validation_status)
+            # Bulk insert с ON CONFLICT
             await conn.executemany(
                 """
-                INSERT INTO image_scraper.tasks (articulum, avito_item_id, status, validation_status)
-                VALUES ($1, $2, 'pending', $3)
+                INSERT INTO image_scraper.tasks (articulum, avito_item_id, status)
+                VALUES ($1, $2, 'pending')
                 ON CONFLICT (avito_item_id) DO NOTHING
                 """,
                 values,
@@ -736,7 +736,7 @@ class Database:
             """
             SELECT l.id, l.task_id, l.avito_item_id, l.articulum,
                    l.title, l.price, l.description, l.seller_name,
-                   l.characteristics, l.validation_status, l.created_at,
+                   l.characteristics, l.created_at,
                    COALESCE(array_agg(i.image_hash ORDER BY i.image_order)
                             FILTER (WHERE i.image_hash IS NOT NULL), '{}') as image_hashes
             FROM image_scraper.listings l
@@ -803,7 +803,7 @@ class Database:
             """
             SELECT l.id, l.task_id, l.avito_item_id, l.articulum,
                    l.title, l.price, l.description, l.seller_name,
-                   l.characteristics, l.validation_status, l.created_at,
+                   l.characteristics, l.created_at,
                    COALESCE(array_agg(i.image_hash ORDER BY i.image_order)
                             FILTER (WHERE i.image_hash IS NOT NULL), '{}') as image_hashes
             FROM image_scraper.listings l
@@ -855,7 +855,7 @@ class Database:
             """
             SELECT l.id, l.task_id, l.avito_item_id, l.articulum,
                    l.title, l.price, l.description, l.seller_name,
-                   l.characteristics, l.validation_status, l.created_at,
+                   l.characteristics, l.created_at,
                    COALESCE(array_agg(i.image_hash ORDER BY i.image_order)
                             FILTER (WHERE i.image_hash IS NOT NULL), '{}') as image_hashes
             FROM image_scraper.listings l
@@ -929,22 +929,21 @@ class Database:
     @classmethod
     async def save_listing_with_validation(cls, listing_data: Dict[str, Any]) -> int:
         """
-        Сохранение листинга с validation_status.
+        Сохранение листинга.
 
         Args:
-            listing_data: Dict с данными листинга (включая validation_status)
+            listing_data: Dict с данными листинга
 
         Returns:
             ID созданного листинга
         """
         pool = await cls.get_pool()
-        validation_status = listing_data.get("validation_status", "passed")
         row = await pool.fetchrow(
             """
             INSERT INTO image_scraper.listings
                 (task_id, avito_item_id, articulum, title, price,
-                 description, seller_name, characteristics, validation_status)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                 description, seller_name, characteristics)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
             RETURNING id
             """,
             listing_data["task_id"],
@@ -955,6 +954,5 @@ class Database:
             listing_data.get("description"),
             listing_data.get("seller_name"),
             json.dumps(listing_data.get("characteristics", {})),
-            validation_status,
         )
         return row["id"]

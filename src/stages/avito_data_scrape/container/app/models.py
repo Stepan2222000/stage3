@@ -10,6 +10,7 @@ Data Models для Avito Image Scraper.
 Validates: REQ-DB-001, REQ-PAR-002
 """
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -139,6 +140,17 @@ class Listing:
         """Создание Listing из строки БД."""
         validation_status_str = row.get("validation_status", "passed")
         image_hashes = row.get("image_hashes") or []
+
+        # Парсинг characteristics (может быть строкой JSON или dict)
+        raw_chars = row.get("characteristics")
+        if isinstance(raw_chars, str):
+            try:
+                characteristics = json.loads(raw_chars)
+            except (json.JSONDecodeError, TypeError):
+                characteristics = {}
+        else:
+            characteristics = raw_chars or {}
+
         return cls(
             id=row["id"],
             task_id=row["task_id"],
@@ -148,7 +160,7 @@ class Listing:
             price=row.get("price"),
             description=row.get("description"),
             seller_name=row.get("seller_name"),
-            characteristics=row.get("characteristics") or {},
+            characteristics=characteristics,
             validation_status=ValidationStatus(validation_status_str),
             created_at=row.get("created_at"),
             image_hashes=list(image_hashes) if image_hashes else [],

@@ -31,11 +31,28 @@ async def get_pool() -> asyncpg.Pool:
     return _pool
 
 
-async def close_pool() -> None:
-    """Закрыть connection pool."""
+async def close_pool(timeout: float = 5.0) -> None:
+    """
+    Закрыть connection pool с таймаутом.
+
+    При превышении таймаута принудительно завершает соединения через terminate().
+    Это предотвращает зависание на 60+ секунд при незакрытых соединениях.
+
+    Args:
+        timeout: Максимальное время ожидания закрытия (секунды)
+    """
+    import asyncio
     global _pool
     if _pool is not None:
-        await _pool.close()
+        try:
+            await asyncio.wait_for(_pool.close(), timeout=timeout)
+        except asyncio.TimeoutError:
+            logger.warning(
+                "database_pool_close_timeout",
+                timeout=timeout,
+                message="Terminating pool forcefully"
+            )
+            _pool.terminate()
         _pool = None
         logger.info("database_pool_closed")
 

@@ -8,7 +8,7 @@ SiliconFlow API клиент для Agent 1.
 from typing import TYPE_CHECKING
 
 import structlog
-from openai import AsyncOpenAI, RateLimitError, APIConnectionError, APITimeoutError, APIStatusError
+from openai import AsyncOpenAI, RateLimitError, APIConnectionError, APITimeoutError, APIStatusError, BadRequestError
 from tenacity import (
     retry,
     stop_after_attempt,
@@ -39,18 +39,30 @@ class SiliconFlowClient:
 
     def _create_retry_decorator(self):
         """Создаёт retry декоратор с параметрами из config."""
+        # Исключаем BadRequestError (400) — это клиентская ошибка, retry не поможет
+        def should_retry(exception):
+            if isinstance(exception, BadRequestError):
+                # Логируем детали BadRequestError для отладки
+                log.error(
+                    "bad_request_no_retry",
+                    error_type=type(exception).__name__,
+                    message=str(exception),
+                    body=getattr(exception, 'body', None),
+                )
+                return False
+            return isinstance(exception, (
+                RateLimitError,
+                APIConnectionError,
+                APITimeoutError,
+            ))
+
         return retry(
             stop=stop_after_attempt(self.config.AGENT1_RETRY_COUNT),
             wait=wait_exponential_jitter(
                 initial=self.config.AGENT1_RETRY_BASE_DELAY,
                 max=30,
             ),
-            retry=retry_if_exception_type((
-                RateLimitError,
-                APIConnectionError,
-                APITimeoutError,
-                APIStatusError,  # 5xx ошибки сервера
-            )),
+            retry=should_retry,
         )
 
     async def classify(self, messages: list) -> str:
@@ -78,10 +90,11 @@ class SiliconFlowClient:
                 messages_count=len(messages),
             )
 
+            # NOTE: Qwen VL не поддерживает response_format=json_object
+            # JSON парсится в _parse_response с очисткой markdown-обёртки
             response = await self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                response_format={"type": "json_object"},
                 temperature=self.config.AGENT1_TEMPERATURE,
                 max_tokens=self.config.AGENT1_MAX_TOKENS,
                 top_p=self.config.AGENT1_TOP_P,

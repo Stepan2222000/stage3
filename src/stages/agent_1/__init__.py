@@ -245,7 +245,25 @@ class Agent1:
         @alg: agent-1/parse-response
         """
         try:
-            data = json.loads(raw_response)
+            # =================================================================
+            # Очистка markdown-обёртки от модели Qwen
+            # Формат ответа модели: ```json\n{"listings":...}\n```
+            # Несмотря на инструкцию в промпте "без markdown", модель
+            # всё равно оборачивает JSON в markdown code block
+            # =================================================================
+            cleaned = raw_response.strip()
+
+            # Убираем открывающий ```json или ``` (первая строка)
+            if cleaned.startswith("```"):
+                first_newline = cleaned.find("\n")
+                if first_newline != -1:
+                    cleaned = cleaned[first_newline + 1:]
+
+            # Убираем закрывающий ``` (последняя строка)
+            if cleaned.rstrip().endswith("```"):
+                cleaned = cleaned.rstrip()[:-3].rstrip()
+
+            data = json.loads(cleaned)
             response = Agent1Response.model_validate(data)
 
             # Проверяем на частичный ответ

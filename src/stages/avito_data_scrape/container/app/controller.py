@@ -533,7 +533,7 @@ class Controller:
         pending_ids = set(avito_ids)
         final_statuses: Dict[str, str] = {}
 
-        logger.info(f"Waiting for {len(avito_ids)} tasks to complete (timeout={timeout_seconds}s)...")
+        logger.info(f"🚀 Waiting for {len(avito_ids)} tasks (timeout={timeout_seconds}s)...")
 
         while pending_ids:
             # Проверить статусы
@@ -561,16 +561,18 @@ class Controller:
 
             # Вывести прогресс
             done = len(avito_ids) - len(pending_ids)
-            logger.debug(f"Progress: {done}/{len(avito_ids)} tasks done, {len(pending_ids)} pending")
+            elapsed = time.time() - start_time
+            logger.info(f"⏳ Parsing progress: {done}/{len(avito_ids)} done ({len(pending_ids)} pending) [{elapsed:.0f}s]")
 
             await asyncio.sleep(poll_interval)
 
         completed = sum(1 for s in final_statuses.values() if s == "completed")
         failed = sum(1 for s in final_statuses.values() if s in ("failed", "timeout"))
         removed = sum(1 for s in final_statuses.values() if s == "removed")
+        elapsed = time.time() - start_time
 
         logger.info(
-            f"Tasks completed: {completed} success, {failed} failed, {removed} removed"
+            f"✅ Parsing done: {completed} success, {failed} failed, {removed} removed [{elapsed:.0f}s]"
         )
         return final_statuses
 

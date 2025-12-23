@@ -24,14 +24,21 @@ class Config:
     # =============================================================================
     # Agent 1: SiliconFlow API (Qwen2.5-VL-7B)
     # =============================================================================
-    SILICONFLOW_API_KEY: str = os.getenv("SILICONFLOW_API_KEY", "")
+    SILICONFLOW_API_KEY: str = os.getenv("SILICONFLOW_API_KEY", "sk-paljmneusopleipsghpxanftbbzedzmonaffnbalnqoujfme")
     SILICONFLOW_BASE_URL: str = "https://api.siliconflow.com/v1"
     AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-7B-Instruct"
 
     # Лимиты изображений
-    AGENT1_MAX_IMAGES_PER_CALL: int = 100
-    AGENT1_MAX_LISTINGS_PER_CALL: int = 200
-    AGENT1_MAX_IMAGES_PER_LISTING: int = 5
+    # 10 изображений × ~800 токенов = ~8000 токенов (лимит модели 32768)
+    AGENT1_MAX_IMAGES_PER_CALL: int = 10
+    AGENT1_MAX_LISTINGS_PER_CALL: int = 10
+    AGENT1_MAX_IMAGES_PER_LISTING: int = 1  # только первое фото
+
+    # Ресайз изображений для экономии токенов
+    # Qwen2.5-VL-7B max_seq_len=32768, каждое большое фото ~2500 токенов
+    # При 448x448 → ~500 токенов, можно отправлять больше
+    AGENT1_IMAGE_MAX_SIZE: int = 448
+    AGENT1_IMAGE_QUALITY: int = 85  # JPEG качество (1-100)
 
     # Эталонные фото
     AGENT1_MIN_REFERENCE_PHOTOS: int = 1
