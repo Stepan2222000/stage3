@@ -17,8 +17,8 @@ from decimal import Decimal
 from typing import List, Optional, Dict, Any
 from pathlib import Path
 
-from .models import TaskData, ZamerSysItems, ArticleResult, Listing
-from .database import Database
+from ..container.app.models import TaskData, ZamerSysItems, ArticleResult, Listing
+from ..container.app.database import Database
 import asyncio
 import time
 
@@ -313,7 +313,7 @@ class Controller:
             - null_price_count: сколько с price=NULL (отфильтрованы)
             - conversion_error_count: сколько ошибок конвертации валюты
         """
-        from ....currency import get_usd_rate, rub_to_usd
+        from ...currency import get_usd_rate, rub_to_usd
 
         # Получаем курс ОДИН РАЗ перед циклом
         rate = await get_usd_rate()
@@ -780,126 +780,3 @@ class Controller:
         )
 
 
-# ========================================
-# Standalone functions
-# ========================================
-
-async def run_scraping_workflow(
-    articles_file: Optional[str] = None,
-    proxies_file: str = "proxies.txt",
-    limit: Optional[int] = None,
-) -> Dict[str, Any]:
-    """
-    Запуск полного workflow скрапинга.
-
-    Args:
-        articles_file: Путь к файлу с артикулами (если None — все с final_passed=true)
-        proxies_file: Путь к файлу с прокси
-        limit: Лимит задач (для тестирования)
-
-    Returns:
-        Dict с результатами: tasks_created, proxies_loaded
-    """
-    controller = Controller()
-    result: Dict[str, Any] = {}
-
-    try:
-        # 1. Загрузка прокси
-        proxies_count = await controller.load_proxies(proxies_file)
-        result["proxies_loaded"] = proxies_count
-
-        # 2. Загрузка задач
-        if articles_file:
-            articles = controller.load_articles_from_file(articles_file)
-            tasks_count = await controller.create_tasks_from_articles(articles)
-        else:
-            tasks = await controller.query_zamer_sys_all_passed(limit=limit)
-            tasks_count = await controller.create_tasks(tasks)
-
-        result["tasks_created"] = tasks_count
-
-        # 3. Вывод статистики
-        stats = await controller.get_progress()
-        proxy_stats = await controller.get_proxy_status()
-
-        result["task_stats"] = stats
-        result["proxy_stats"] = proxy_stats
-
-        logger.info(f"Workflow completed: {result}")
-        return result
-
-    finally:
-        await controller.close()
-
-
-async def run_scraping_workflow_with_cache(
-    articles_file: str,
-    proxies_file: str = "proxies.txt",
-    timeout_seconds: int = 300,
-    output_file: Optional[str] = None,
-) -> Dict[str, Any]:
-    """
-    Запуск workflow скрапинга с кэшированием.
-
-    Алгоритм:
-    1. Загрузить артикулы из файла
-    2. Для каждого артикула: сравнить zamer_sys с кэшем
-    3. Парсить только новые объявления
-    4. Вернуть все данные (кэш + новые)
-
-    Args:
-        articles_file: Путь к файлу с артикулами
-        proxies_file: Путь к файлу с прокси
-        timeout_seconds: Таймаут ожидания парсинга
-        output_file: Путь для сохранения результатов (JSON)
-
-    Returns:
-        Dict с результатами
-    """
-    import json as json_module
-
-    controller = Controller()
-    result: Dict[str, Any] = {}
-
-    try:
-        # 1. Загрузка прокси
-        proxies_count = await controller.load_proxies(proxies_file)
-        result["proxies_loaded"] = proxies_count
-
-        # 2. Загрузка артикулов
-        articles = controller.load_articles_from_file(articles_file)
-        result["articles_count"] = len(articles)
-
-        # 3. Обработка с кэшированием
-        article_results = await controller.process_articles_with_cache(
-            articles,
-            timeout_seconds=timeout_seconds,
-        )
-
-        # 4. Статистика
-        total_listings = sum(len(r.listings) for r in article_results.values())
-        from_cache = sum(r.from_cache for r in article_results.values())
-        newly_parsed = sum(r.newly_parsed for r in article_results.values())
-        failed = sum(r.failed for r in article_results.values())
-
-        result["total_listings"] = total_listings
-        result["from_cache"] = from_cache
-        result["newly_parsed"] = newly_parsed
-        result["failed"] = failed
-        result["results"] = {k: v.to_dict() for k, v in article_results.items()}
-
-        # 5. Сохранение в файл
-        if output_file:
-            with open(output_file, "w", encoding="utf-8") as f:
-                json_module.dump(result, f, ensure_ascii=False, indent=2, default=str)
-            logger.info(f"Results saved to {output_file}")
-
-        logger.info(
-            f"Workflow with cache completed: "
-            f"{len(articles)} articles, {total_listings} listings "
-            f"({from_cache} cache + {newly_parsed} new, {failed} failed)"
-        )
-        return result
-
-    finally:
-        await controller.close()

@@ -11,6 +11,7 @@ from .config_loader import ConfigLoader, ServerConfig, DatabaseConfig, load_conf
 from .deployer import Deployer, DeployResult
 from .deployment_controller import DeploymentController
 from .progress_monitor import ProgressMonitor, TaskStats
+from .controller import Controller
 
 __all__ = [
     # Конфигурация
@@ -21,8 +22,10 @@ __all__ = [
     # Деплой
     "Deployer",
     "DeployResult",
-    # Контроллер
+    # Контроллер деплоя
     "DeploymentController",
+    # Контроллер парсинга Avito
+    "Controller",
     # Мониторинг
     "ProgressMonitor",
     "TaskStats",

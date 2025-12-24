@@ -9,7 +9,7 @@ from typing import Optional
 import structlog
 
 from ..models import AvitoParserResult, ArticleGroup
-from .avito_data_scrape.container.app.controller import Controller
+from .avito_data_scrape.local.controller import Controller
 from .avito_data_scrape.container.app.models import Listing
 from .currency import get_usd_rate, rub_to_usd
 

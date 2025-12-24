@@ -6,7 +6,6 @@ This package contains all components for scraping Avito listings:
 **Core Infrastructure (Iteration 1):**
 - Database: Singleton PostgreSQL connection pool (asyncpg)
 - Task, TaskStatus, Listing, Image, Proxy, TaskData: Data models
-- Controller: Scraping process management
 
 **Worker Infrastructure (Iteration 2):**
 - WorkerPool: Manages N workers as asyncio subprocesses with Xvfb isolation
@@ -35,9 +34,6 @@ from .models import (
 
 # Экспорт Database (Iteration 1)
 from .database import Database
-
-# Экспорт Controller (Iteration 1 + Caching)
-from .controller import Controller, run_scraping_workflow, run_scraping_workflow_with_cache
 
 # =============================================================================
 # Worker Infrastructure (Iteration 2) — ЛЕНИВЫЙ ИМПОРТ
@@ -106,10 +102,6 @@ __all__ = [
     "ZamerSysItems",
     # Database
     "Database",
-    # Controller
-    "Controller",
-    "run_scraping_workflow",
-    "run_scraping_workflow_with_cache",
     # Worker Infrastructure
     "WorkerPool",
     "Worker",

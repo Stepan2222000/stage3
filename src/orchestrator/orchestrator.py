@@ -37,6 +37,7 @@ from ..stages import (
     MockAgent2,
 )
 from ..stages.results_storage import MockResultsStorage
+from ..stages.avito_data_scrape.local import DeploymentController
 from .session import SessionManager
 from .ebay_input import EbayInputProcessor
 
@@ -92,6 +93,9 @@ class Orchestrator:
         self._agent2_sem = asyncio.Semaphore(config.AGENT2_SEMAPHORE)
         self._websearch_sem = asyncio.Semaphore(config.WEBSEARCH_SEMAPHORE)
 
+        # Автодеплой воркеров
+        self._deployment_controller: Optional[DeploymentController] = None
+
     # ========== START ==========
 
     async def process_batch(self, listings: list[EbayListing]) -> int:
@@ -136,6 +140,10 @@ class Orchestrator:
 
             # ===== ЭТАП 2: AVITO PARSER (только для NEED_AVITO) =====
             if need_avito_groups:
+                # Деплоим воркеры только для реального AvitoParser (не mock)
+                if isinstance(self.avito_parser, AvitoParser):
+                    if not await self._ensure_workers_deployed():
+                        raise RuntimeError("Failed to deploy workers")
                 need_avito_groups = await self._stage_avito_parser(session_id, need_avito_groups)
 
             # ===== ЭТАП 3: AGENT 1 (только для NEED_AVITO) =====
@@ -152,11 +160,16 @@ class Orchestrator:
             if agent2_groups:
                 await self._stage_agent_2(session_id, agent2_groups)
 
+            # Останавливаем воркеры после завершения
+            await self._stop_workers()
+
             # Успех
             await self._exit_batch_completed(session_id)
 
         except Exception as e:
             logger.exception("batch_failed", session_id=session_id, error=str(e))
+            # Останавливаем воркеры при ошибке
+            await self._stop_workers()
             await self._exit_batch_failed(session_id)
             raise
 
@@ -557,3 +570,51 @@ class Orchestrator:
         """Делегирует в session_manager."""
         await self.session_manager.finalize_session(session_id, success=False)
         logger.error("batch_failed", session_id=session_id)
+
+    # ========== WORKER DEPLOYMENT ==========
+
+    async def _ensure_workers_deployed(self) -> bool:
+        """
+        Деплой воркеров на серверы если ещё не сделано.
+
+        Returns:
+            True если деплой успешен, False если нет
+        """
+        if self._deployment_controller is not None:
+            return True  # Уже задеплоено
+
+        logger.info("deploying_workers")
+
+        # Определяем пути относительно модуля
+        base_path = Path(__file__).parent.parent / "stages" / "avito_data_scrape"
+
+        self._deployment_controller = DeploymentController(
+            servers_yaml_path=str(base_path / "servers.yaml"),
+            env_path=str(base_path / ".env"),
+            local_container_path=str(base_path / "container"),
+            remote_path="/root/avito-scraper",
+        )
+
+        self._deployment_controller.load_config()
+        results = await self._deployment_controller.deploy()
+
+        success_count = sum(1 for r in results if r.success)
+        if success_count == 0:
+            logger.error("workers_deploy_failed", results=[r.__dict__ for r in results])
+            return False
+
+        logger.info("workers_deployed", success=success_count, total=len(results))
+        return True
+
+    async def _stop_workers(self) -> None:
+        """Остановить воркеры на серверах."""
+        if self._deployment_controller is None:
+            return
+
+        try:
+            await self._deployment_controller.stop_servers()
+            logger.info("workers_stopped")
+        except Exception as e:
+            logger.warning("workers_stop_failed", error=str(e))
+        finally:
+            self._deployment_controller = None
