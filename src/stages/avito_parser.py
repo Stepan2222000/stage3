@@ -84,7 +84,13 @@ class AvitoParser:
 
         return unique
 
-    async def parse(self, group: ArticleGroup) -> AvitoParserResult:
+    async def parse(
+        self,
+        group: ArticleGroup,
+        min_ebay_price: Optional[Decimal] = None,
+        margin_percent: Optional[float] = None,
+        margin_min: Optional[float] = None,
+    ) -> AvitoParserResult:
         """
         Парсинг Avito для группы товаров.
 
@@ -93,12 +99,18 @@ class AvitoParser:
         Алгоритм:
         1. Собрать артикулы из group.items (оба источника)
         2. Убрать дубликаты артикулов
-        3. Вызвать Controller.process_articles_with_cache(articles)
+        3. Вызвать Controller.process_articles_with_cache(articles, min_ebay_price)
         4. Объединить результаты по всем артикулам
         5. Дедупликация по avito_item_id
         6. Конвертировать цены RUB → USD
         7. Подсчитать статистику
         8. Вернуть AvitoParserResult
+
+        Args:
+            group: Группа товаров для парсинга
+            min_ebay_price: Минимальная цена eBay для pre-filtering (опционально)
+            margin_percent: Процент маржи для расчёта (из конфига)
+            margin_min: Минимальная маржа в USD (из конфига)
         """
         # 1-2. Собрать артикулы
         articles = self._collect_articles(group)
@@ -114,12 +126,15 @@ class AvitoParser:
 
         logger.info("parse_start", smart=group.smart, articles_count=len(articles))
 
-        # 3. Вызвать библиотеку
+        # 3. Вызвать библиотеку (с pre-filtering если передана min_ebay_price)
         try:
             controller = await self._get_controller()
             results = await controller.process_articles_with_cache(
                 articles=articles,
                 timeout_seconds=86400,  # 24 часа (фактически без таймаута)
+                min_ebay_price=min_ebay_price,
+                margin_percent=margin_percent,
+                margin_min=margin_min,
             )
         except Exception as e:
             logger.exception("controller_error", smart=group.smart, error=str(e))
@@ -222,11 +237,23 @@ class MockAvitoParser:
         """Установить кастомный ответ для smart article."""
         self._responses[smart] = result
 
-    async def parse(self, group: ArticleGroup) -> AvitoParserResult:
+    async def parse(
+        self,
+        group: ArticleGroup,
+        min_ebay_price: Optional[Decimal] = None,
+        margin_percent: Optional[float] = None,
+        margin_min: Optional[float] = None,
+    ) -> AvitoParserResult:
         """
         Парсинг Avito для группы (mock).
 
         @alg: avito-parser/start
+
+        Args:
+            group: Группа товаров для парсинга
+            min_ebay_price: Минимальная цена eBay для pre-filtering (игнорируется в mock)
+            margin_percent: Процент маржи (игнорируется в mock)
+            margin_min: Минимальная маржа (игнорируется в mock)
         """
         if group.smart in self._responses:
             return self._responses[group.smart]

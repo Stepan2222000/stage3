@@ -238,6 +238,9 @@ class Orchestrator:
         """
         Этап 2: Avito Parser для ВСЕХ групп параллельно.
 
+        Pre-filtering: использует минимальную цену eBay из группы для
+        фильтрации объявлений Avito ДО парсинга.
+
         После этого этапа решается: нужен Agent 1 или используем кэш.
 
         @alg: orchestrator/process-stage-avito-parser
@@ -248,7 +251,15 @@ class Orchestrator:
         newly_parsed_map: dict[str, int] = {}
 
         async def process_one(group: ArticleGroup) -> ArticleGroup:
-            result = await self.avito_parser.parse(group)
+            # Вычисляем минимальную eBay цену для pre-filtering
+            min_ebay_price = min(item.price for item in group.items)
+
+            result = await self.avito_parser.parse(
+                group,
+                min_ebay_price=min_ebay_price,
+                margin_percent=config.MARGIN_PERCENT,
+                margin_min=config.MARGIN_MIN_USD,
+            )
             newly_parsed_map[group.smart] = result.newly_parsed
             group.avito_listings = result.listings  # Сохраняем listings для Agent 1
             return group

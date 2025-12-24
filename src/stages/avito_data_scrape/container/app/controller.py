@@ -13,6 +13,7 @@ Validates: REQ-DB-001, REQ-DB-005, REQ-INF-003
 import asyncpg
 import os
 import logging
+from decimal import Decimal
 from typing import List, Optional, Dict, Any
 from pathlib import Path
 
@@ -226,6 +227,145 @@ class Controller:
         )
         return result
 
+    async def query_zamer_sys_batch_with_prices(
+        self, articles: List[str]
+    ) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Batch запрос объявлений с final_passed=true И ценами для pre-filtering.
+
+        Args:
+            articles: Список артикулов
+
+        Returns:
+            Dict[articulum] -> List[{avito_item_id, price}]
+            price может быть None если не указана
+        """
+        if not articles:
+            return {}
+
+        pool = await self._get_zamer_pool()
+
+        rows = await pool.fetch(
+            """
+            SELECT DISTINCT articulum, avito_item_id, price
+            FROM analytics_articulum_report
+            WHERE articulum = ANY($1)
+            AND final_passed = true
+            """,
+            articles,
+        )
+
+        result: Dict[str, List[Dict[str, Any]]] = {art: [] for art in articles}
+        for row in rows:
+            articulum = row["articulum"]
+            if articulum in result:
+                result[articulum].append({
+                    "avito_item_id": row["avito_item_id"],
+                    "price": row["price"],  # RUB или None
+                })
+
+        total_items = sum(len(items) for items in result.values())
+        logger.info(
+            f"Batch query with prices: {len(articles)} articles, {total_items} items"
+        )
+        return result
+
+    def _calculate_max_buy_price(
+        self,
+        avito_price_usd: Decimal,
+        margin_percent: float = 0.10,
+        margin_min: float = 20.0,
+    ) -> Decimal:
+        """
+        Расчёт максимальной цены покупки на eBay.
+
+        Формула (без delivery, т.к. веса нет в zamer_sys):
+        max_buy_price = avito_price_usd - margin
+
+        где margin = MAX(avito_price × 10%, $20)
+        """
+        margin_by_percent = avito_price_usd * Decimal(str(margin_percent))
+        margin = max(margin_by_percent, Decimal(str(margin_min)))
+        return avito_price_usd - margin
+
+    async def _filter_listings_by_price(
+        self,
+        items_with_prices: List[Dict[str, Any]],
+        min_ebay_price: Decimal,
+        articulum: str,
+        margin_percent: Optional[float] = None,
+        margin_min: Optional[float] = None,
+    ) -> tuple[List[str], int, int, int]:
+        """
+        Фильтрация объявлений по экономической выгодности.
+
+        Args:
+            items_with_prices: Список {avito_item_id, price (RUB или None)}
+            min_ebay_price: Минимальная цена eBay в USD
+            articulum: Артикул (для логирования)
+            margin_percent: Процент маржи (из конфига, по умолчанию 0.10)
+            margin_min: Минимальная маржа в USD (из конфига, по умолчанию 20.0)
+
+        Returns:
+            (passed_ids, filtered_count, null_price_count, conversion_error_count)
+            - passed_ids: avito_item_id которые прошли фильтр
+            - filtered_count: сколько отфильтровано по цене
+            - null_price_count: сколько с price=NULL (отфильтрованы)
+            - conversion_error_count: сколько ошибок конвертации валюты
+        """
+        from ....currency import get_usd_rate, rub_to_usd
+
+        # Получаем курс ОДИН РАЗ перед циклом
+        rate = await get_usd_rate()
+
+        passed_ids: List[str] = []
+        filtered_count = 0
+        null_price_count = 0
+        conversion_error_count = 0
+
+        for item in items_with_prices:
+            avito_item_id = item["avito_item_id"]
+            price_rub = item["price"]
+
+            # NULL цена — объявление не интересно, фильтруем
+            if price_rub is None:
+                null_price_count += 1
+                continue
+
+            # Конвертируем RUB → USD (синхронно, курс уже получен)
+            avito_price_usd = rub_to_usd(price_rub, rate)
+            if avito_price_usd is None or avito_price_usd <= 0:
+                passed_ids.append(avito_item_id)
+                conversion_error_count += 1
+                continue
+
+            # Рассчитываем max_buy_price (используем переданные параметры или дефолтные)
+            calc_kwargs = {}
+            if margin_percent is not None:
+                calc_kwargs["margin_percent"] = margin_percent
+            if margin_min is not None:
+                calc_kwargs["margin_min"] = margin_min
+            max_buy_price = self._calculate_max_buy_price(avito_price_usd, **calc_kwargs)
+
+            # Проверка: eBay цена <= max_buy_price?
+            if min_ebay_price <= max_buy_price:
+                passed_ids.append(avito_item_id)
+            else:
+                filtered_count += 1
+                logger.debug(
+                    f"[PRE-FILTER] {articulum}/{avito_item_id}: "
+                    f"FILTERED (ebay=${min_ebay_price} > max=${max_buy_price})"
+                )
+
+        # Итоговый лог на уровне INFO
+        logger.info(
+            f"[PRE-FILTER] {articulum}: {len(passed_ids)} passed, "
+            f"{filtered_count} filtered, {null_price_count} null, "
+            f"{conversion_error_count} conv_errors"
+        )
+
+        return passed_ids, filtered_count, null_price_count, conversion_error_count
+
     # ========================================
     # Create tasks (REQ-DB-001)
     # ========================================
@@ -402,6 +542,9 @@ class Controller:
         articles: List[str],
         timeout_seconds: int = 300,
         poll_interval: int = 5,
+        min_ebay_price: Optional[Decimal] = None,
+        margin_percent: Optional[float] = None,
+        margin_min: Optional[float] = None,
     ) -> Dict[str, ArticleResult]:
         """
         Обработка списка артикулов с кэшированием.
@@ -416,19 +559,61 @@ class Controller:
             articles: Список артикулов
             timeout_seconds: Таймаут ожидания парсинга (по умолчанию 5 минут)
             poll_interval: Интервал проверки статусов (секунды)
+            min_ebay_price: Минимальная цена eBay для pre-filtering.
+                Если указана — объявления Avito фильтруются по экономической
+                выгодности ДО парсинга. Формула: ebay_price <= avito_price - margin.
+                Если None — pre-filtering отключён (обратная совместимость).
+            margin_percent: Процент маржи для расчёта (из конфига, по умолчанию 0.10)
+            margin_min: Минимальная маржа в USD (из конфига, по умолчанию 20.0)
 
         Returns:
             Dict[articulum] → ArticleResult
+
+        Raises:
+            ValueError: Если min_ebay_price <= 0
         """
         if not articles:
             return {}
 
+        # Валидация min_ebay_price
+        if min_ebay_price is not None and min_ebay_price <= 0:
+            raise ValueError("min_ebay_price must be positive")
+
         results: Dict[str, ArticleResult] = {}
         tasks_to_parse: List[TaskData] = []
 
-        # 1. Batch запрос к zamer_sys
+        # 1. Batch запрос к zamer_sys (с pre-filtering если передана min_ebay_price)
         logger.info(f"Processing {len(articles)} articles with cache...")
-        zamer_data = await self.query_zamer_sys_batch(articles)
+
+        if min_ebay_price is not None:
+            # Pre-filtering включён — фильтруем по цене ДО парсинга
+            zamer_data_with_prices = await self.query_zamer_sys_batch_with_prices(articles)
+
+            zamer_data: Dict[str, ZamerSysItems] = {}
+            total_filtered = 0
+            total_null_prices = 0
+            total_conv_errors = 0
+
+            for articulum, items in zamer_data_with_prices.items():
+                passed_ids, filtered, null_count, conv_errors = await self._filter_listings_by_price(
+                    items_with_prices=items,
+                    min_ebay_price=min_ebay_price,
+                    articulum=articulum,
+                    margin_percent=margin_percent,
+                    margin_min=margin_min,
+                )
+                zamer_data[articulum] = ZamerSysItems(passed=passed_ids)
+                total_filtered += filtered
+                total_null_prices += null_count
+                total_conv_errors += conv_errors
+
+            logger.info(
+                f"[PRE-FILTER] Summary: {total_filtered} filtered, "
+                f"{total_null_prices} null, {total_conv_errors} conv_errors"
+            )
+        else:
+            # Pre-filtering отключён (обратная совместимость)
+            zamer_data = await self.query_zamer_sys_batch(articles)
 
         # 2. Batch запрос кэшированных листингов (1 запрос вместо N)
         cached_data = await Database.get_cached_listings_batch(articles)

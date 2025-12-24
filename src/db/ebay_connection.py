@@ -75,48 +75,89 @@ async def get_available_articles() -> list[dict]:
     """
     Получить артикулы которые есть в обеих базах (eBay + Avito).
 
+    ОПТИМИЗИРОВАНО: Использует GROUP BY вместо цикла.
+    Было: ~4000 последовательных запросов (2 на артикул × 2000 артикулов)
+    Стало: 4 запроса параллельно
+
     Returns:
         Список словарей: {article, ebay_count, avito_count}
         Отсортирован по ebay_count DESC
     """
+    import asyncio
+
     ebay_pool = await get_ebay_pool()
     avito_pool = await get_avito_pool()
 
-    # Артикулы из eBay
-    async with ebay_pool.acquire() as conn:
-        ebay_rows = await conn.fetch('''
-            SELECT DISTINCT unnest(articles) as article FROM items
-        ''')
-    ebay_articles = set(r['article'] for r in ebay_rows)
+    log.info("loading_articles_start")
 
-    # Артикулы из Avito с final_passed=true
-    async with avito_pool.acquire() as conn:
-        avito_rows = await conn.fetch('''
-            SELECT DISTINCT articulum FROM analytics_articulum_report
-            WHERE final_passed = true
-        ''')
+    # Параллельно получаем все данные за 4 запроса
+    async def get_ebay_articles():
+        """Все артикулы из eBay."""
+        async with ebay_pool.acquire() as conn:
+            return await conn.fetch('''
+                SELECT DISTINCT unnest(articles) as article FROM items
+            ''')
+
+    async def get_ebay_counts():
+        """Количество items для каждого артикула в eBay (GROUP BY)."""
+        async with ebay_pool.acquire() as conn:
+            return await conn.fetch('''
+                SELECT article, COUNT(*) as cnt
+                FROM (
+                    SELECT unnest(articles) as article FROM items
+                ) sub
+                GROUP BY article
+            ''')
+
+    async def get_avito_articles():
+        """Все артикулы из Avito."""
+        async with avito_pool.acquire() as conn:
+            return await conn.fetch('''
+                SELECT DISTINCT articulum FROM articulums
+            ''')
+
+    async def get_avito_counts():
+        """Количество listings для каждого артикула в Avito (GROUP BY)."""
+        async with avito_pool.acquire() as conn:
+            return await conn.fetch('''
+                SELECT a.articulum, COUNT(cl.id) as cnt
+                FROM articulums a
+                LEFT JOIN catalog_listings cl ON a.id = cl.articulum_id
+                GROUP BY a.articulum
+            ''')
+
+    # Запускаем все 4 запроса параллельно
+    ebay_rows, ebay_count_rows, avito_rows, avito_count_rows = await asyncio.gather(
+        get_ebay_articles(),
+        get_ebay_counts(),
+        get_avito_articles(),
+        get_avito_counts(),
+    )
+
+    log.info(
+        "db_queries_complete",
+        ebay_articles=len(ebay_rows),
+        avito_articles=len(avito_rows),
+    )
+
+    # Строим словари counts
+    ebay_counts = {r['article']: r['cnt'] for r in ebay_count_rows}
+    avito_counts = {r['articulum']: r['cnt'] for r in avito_count_rows}
+
+    # Множества артикулов
+    ebay_articles = set(r['article'] for r in ebay_rows)
     avito_articles = set(r['articulum'] for r in avito_rows)
 
     # Пересечение
     common = ebay_articles & avito_articles
 
-    # Получаем количество items для каждого артикула
+    # Формируем результат (без дополнительных запросов!)
     results = []
     for article in common:
-        async with ebay_pool.acquire() as conn:
-            ebay_count = await conn.fetchval(
-                'SELECT COUNT(*) FROM items WHERE $1 = ANY(articles)',
-                article
-            )
-        async with avito_pool.acquire() as conn:
-            avito_count = await conn.fetchval(
-                'SELECT COUNT(*) FROM analytics_articulum_report WHERE articulum = $1 AND final_passed = true',
-                article
-            )
         results.append({
             'article': article,
-            'ebay_count': ebay_count,
-            'avito_count': avito_count,
+            'ebay_count': ebay_counts.get(article, 0),
+            'avito_count': avito_counts.get(article, 0),
         })
 
     # Сортировка по количеству eBay items
