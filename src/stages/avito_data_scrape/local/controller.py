@@ -25,6 +25,15 @@ import time
 # Настройка логирования
 logger = logging.getLogger(__name__)
 
+# Размер батча для запросов к БД (hardcoded)
+DB_BATCH_SIZE = 30
+
+
+def _chunks(lst: list, size: int):
+    """Разбить список на батчи заданного размера."""
+    for i in range(0, len(lst), size):
+        yield lst[i:i + size]
+
 
 class Controller:
     """
@@ -587,7 +596,17 @@ class Controller:
 
         if min_ebay_price is not None:
             # Pre-filtering включён — фильтруем по цене ДО парсинга
-            zamer_data_with_prices = await self.query_zamer_sys_batch_with_prices(articles)
+            # Батчинг с параллельными запросами внутри батча
+            zamer_data_with_prices: Dict[str, List[Dict[str, Any]]] = {}
+            cached_data: Dict[str, List[Listing]] = {}
+
+            for batch in _chunks(articles, DB_BATCH_SIZE):
+                batch_zamer_prices, batch_cached = await asyncio.gather(
+                    self.query_zamer_sys_batch_with_prices(batch),
+                    Database.get_cached_listings_batch(batch),
+                )
+                zamer_data_with_prices.update(batch_zamer_prices)
+                cached_data.update(batch_cached)
 
             zamer_data: Dict[str, ZamerSysItems] = {}
             total_filtered = 0
@@ -613,10 +632,17 @@ class Controller:
             )
         else:
             # Pre-filtering отключён (обратная совместимость)
-            zamer_data = await self.query_zamer_sys_batch(articles)
+            # Батчинг с параллельными запросами внутри батча
+            zamer_data: Dict[str, ZamerSysItems] = {}
+            cached_data: Dict[str, List[Listing]] = {}
 
-        # 2. Batch запрос кэшированных листингов (1 запрос вместо N)
-        cached_data = await Database.get_cached_listings_batch(articles)
+            for batch in _chunks(articles, DB_BATCH_SIZE):
+                batch_zamer, batch_cached = await asyncio.gather(
+                    self.query_zamer_sys_batch(batch),
+                    Database.get_cached_listings_batch(batch),
+                )
+                zamer_data.update(batch_zamer)
+                cached_data.update(batch_cached)
 
         # 3. Для каждого артикула — сравнение с кэшем
         for articulum in articles:
