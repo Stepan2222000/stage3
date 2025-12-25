@@ -37,7 +37,7 @@ from ..stages import (
     MockAgent2,
 )
 from ..stages.results_storage import MockResultsStorage
-from ..stages.avito_data_scrape.local import DeploymentController
+from ..stages.avito_data_scrape.local import DeploymentController, Controller as AvitoController
 from .session import SessionManager
 from .ebay_input import EbayInputProcessor
 
@@ -646,6 +646,8 @@ class Orchestrator:
         """
         Деплой воркеров на серверы если ещё не сделано.
 
+        Включает загрузку прокси в БД перед деплоем.
+
         Returns:
             True если деплой успешен, False если нет
         """
@@ -656,6 +658,21 @@ class Orchestrator:
 
         # Определяем пути относительно модуля
         base_path = Path(__file__).parent.parent / "stages" / "avito_data_scrape"
+
+        # Загрузка прокси в БД (полная замена — сбрасывает зависшие прокси)
+        proxies_path = base_path / "proxies.txt"
+        if proxies_path.exists():
+            try:
+                avito_controller = AvitoController()
+                loaded_count = await avito_controller.load_proxies(str(proxies_path))
+                await avito_controller.close()
+                logger.info("proxies_loaded", count=loaded_count, path=str(proxies_path))
+            except Exception as e:
+                logger.error("proxies_load_failed", error=str(e), path=str(proxies_path))
+                return False
+        else:
+            logger.error("proxies_file_not_found", path=str(proxies_path))
+            return False
 
         self._deployment_controller = DeploymentController(
             servers_yaml_path=str(base_path / "servers.yaml"),
