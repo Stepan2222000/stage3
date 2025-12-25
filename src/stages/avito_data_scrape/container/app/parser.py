@@ -1,128 +1,38 @@
 """
-Parser - парсинг карточки товара через avito-library и сохранение в БД.
+Parser - сохранение данных карточки товара в БД.
 
-Реализует Algorithm 3 из design.md:
-- Парсинг HTML через parse_card
+Iteration 4: Миграция на новый API avito-library.
+- Парсинг теперь выполняется в avito_library.parse_card()
+- Parser только сохраняет готовые данные в БД
+
+Реализует:
 - Сохранение листинга в таблицу listings
 - Сохранение изображений с SHA256 дедупликацией
-- Частичный парсинг при ошибках скачивания изображений
+- Извлечение seller_name из seller dict
 
 Validates: REQ-PAR-002
 """
 
 import hashlib
-from dataclasses import dataclass, field
-from typing import Optional, Dict, List, Any, Tuple
+from typing import Optional, List, Any, Tuple
 
 from .database import Database
-from .models import Task, TaskStatus
+from .models import Task
 from .logging_config import get_logger
 
 logger = get_logger(__name__)
 
 
-@dataclass
-class CardData:
-    """
-    Данные карточки товара от avito-library.
-
-    Attributes:
-        title: Заголовок объявления
-        price: Цена (целое число)
-        description: Описание
-        seller_name: Имя продавца
-        seller_url: URL профиля продавца
-        characteristics: Характеристики товара (dict)
-        images: Список бинарных данных изображений
-        images_errors: Ошибки при скачивании изображений
-    """
-    title: str
-    price: int
-    description: str
-    seller_name: str
-    characteristics: Dict[str, str] = field(default_factory=dict)
-    images: List[bytes] = field(default_factory=list)
-    images_errors: List[str] = field(default_factory=list)
-    seller_url: Optional[str] = None
-
-
-# Импорт avito-library функций
-# При отсутствии библиотеки используем заглушки для тестов
-try:
-    from avito_library import parse_card as avito_parse_card
-
-    async def parse_card(html: str, fields: List[str] = None) -> CardData:
-        """Обёртка над avito-library parse_card."""
-        result = await avito_parse_card(html, fields=fields or [
-            'title', 'price', 'description', 'seller',
-            'characteristics', 'images'
-        ])
-
-        # avito-library может вернуть dict или объект
-        # Проверяем тип и конвертируем в наш CardData
-        if hasattr(result, 'title'):
-            # result - объект с атрибутами (avito-library CardData)
-            seller_info = getattr(result, 'seller', {}) or {}
-            if hasattr(seller_info, 'name'):
-                # seller - объект
-                seller_name = getattr(seller_info, 'name', '')
-                seller_url = getattr(seller_info, 'profile_url', None)
-            elif isinstance(seller_info, dict):
-                seller_name = seller_info.get('name', '')
-                seller_url = seller_info.get('profile_url')
-            else:
-                seller_name = str(seller_info) if seller_info else ''
-                seller_url = None
-
-            return CardData(
-                title=getattr(result, 'title', '') or '',
-                price=getattr(result, 'price', 0) or 0,
-                description=getattr(result, 'description', '') or '',
-                seller_name=seller_name,
-                seller_url=seller_url,
-                characteristics=getattr(result, 'characteristics', {}) or {},
-                images=getattr(result, 'images', []) or [],
-                images_errors=getattr(result, 'images_errors', []) or [],
-            )
-        else:
-            # result - dict
-            seller = result.get('seller', {}) or {}
-            return CardData(
-                title=result.get('title', ''),
-                price=result.get('price', 0),
-                description=result.get('description', ''),
-                seller_name=seller.get('name', '') if isinstance(seller, dict) else str(seller),
-                seller_url=seller.get('profile_url') if isinstance(seller, dict) else None,
-                characteristics=result.get('characteristics', {}),
-                images=result.get('images', []),
-                images_errors=result.get('images_errors', []),
-            )
-
-except ImportError:
-    import logging as std_logging
-    std_logging.warning("avito-library not installed, using stubs for testing")
-
-    async def parse_card(html: str, fields: List[str] = None) -> CardData:
-        """Заглушка для parse_card."""
-        return CardData(
-            title="Stub Title",
-            price=0,
-            description="Stub Description",
-            seller_name="Stub Seller",
-            characteristics={},
-            images=[],
-            images_errors=[],
-        )
-
-
 class Parser:
     """
-    Парсер карточек товаров.
+    Сохранение данных карточки товара в БД.
 
-    Реализует Algorithm 3 из design.md:
-    1. Парсинг HTML через avito-library
-    2. Сохранение listing в БД
-    3. Сохранение images с SHA256 дедупликацией
+    Iteration 4: Парсинг теперь в avito_library.parse_card().
+    Parser получает готовый CardData и сохраняет в БД.
+
+    Реализует:
+    1. Сохранение listing в БД (извлечение seller_name из seller dict)
+    2. Сохранение images с SHA256 дедупликацией
 
     Attributes:
         worker_id: ID воркера для логирования
@@ -139,78 +49,40 @@ class Parser:
         """
         self.worker_id = worker_id
 
-    async def parse_and_save(
+    async def save_card_data(
         self,
-        html: str,
         task: Task,
-    ) -> Optional[int]:
-        """
-        Парсинг HTML и сохранение данных в БД.
-
-        Args:
-            html: HTML страницы объявления
-            task: Текущая задача
-
-        Returns:
-            listing_id: ID созданного листинга или None при ошибке
-
-        Validates: REQ-PAR-002-1, REQ-PAR-002-2
-        """
-        listing_id, _ = await self.parse_and_save_with_errors(html, task)
-        return listing_id
-
-    async def parse_and_save_with_errors(
-        self,
-        html: str,
-        task: Task,
+        card_data: Any,
     ) -> Tuple[Optional[int], List[str]]:
         """
-        Парсинг HTML и сохранение данных в БД с возвратом ошибок.
+        Сохранение данных карточки в БД.
+
+        Iteration 4: Получает готовый CardData от parse_card из avito-library.
 
         Args:
-            html: HTML страницы объявления
             task: Текущая задача
+            card_data: CardData от avito_library.parse_card()
 
         Returns:
             Tuple[listing_id, errors]: ID листинга и список ошибок
 
-        Validates: REQ-PAR-002-5, REQ-PAR-002-6
+        Validates: REQ-PAR-002-2, REQ-PAR-002-4, REQ-PAR-002-5
         """
         errors: List[str] = []
 
-        try:
-            # Шаг 1: Парсинг через avito-library
-            logger.info(
-                "Parsing card",
+        # Добавляем ошибки скачивания изображений (если есть)
+        if card_data.images_errors:
+            errors.extend(card_data.images_errors)
+            logger.warning(
+                "Image download errors from parse_card",
                 worker_id=self.worker_id,
                 task_id=task.id,
-                avito_item_id=task.avito_item_id,
+                errors=card_data.images_errors,
+                error_count=len(card_data.images_errors),
             )
-            card_data = await parse_card(html)
-
-            # Добавляем ошибки скачивания изображений
-            if card_data.images_errors:
-                errors.extend(card_data.images_errors)
-                logger.warning(
-                    "Image download errors",
-                    worker_id=self.worker_id,
-                    task_id=task.id,
-                    errors=card_data.images_errors,
-                    error_count=len(card_data.images_errors),
-                )
-
-        except Exception as e:
-            logger.error(
-                "Parse card failed",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                error=str(e),
-                exc_info=True,
-            )
-            return None, [str(e)]
 
         try:
-            # Шаг 2: Сохранение listing
+            # Шаг 1: Сохранение listing
             listing_id = await self._save_listing(task, card_data)
             logger.info(
                 "Listing saved",
@@ -232,17 +104,26 @@ class Parser:
             return None, [str(e)]
 
         try:
-            # Шаг 3: Сохранение images
-            saved_count, skipped_count = await self._save_images(listing_id, card_data.images)
-            logger.info(
-                "Images saved",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                listing_id=listing_id,
-                saved_count=saved_count,
-                skipped_duplicates=skipped_count,
-                total_images=len(card_data.images),
-            )
+            # Шаг 2: Сохранение images
+            images = card_data.images or []
+            if images:
+                saved_count, skipped_count = await self._save_images(listing_id, images)
+                logger.info(
+                    "Images saved",
+                    worker_id=self.worker_id,
+                    task_id=task.id,
+                    listing_id=listing_id,
+                    saved_count=saved_count,
+                    skipped_duplicates=skipped_count,
+                    total_images=len(images),
+                )
+            else:
+                logger.info(
+                    "No images to save",
+                    worker_id=self.worker_id,
+                    task_id=task.id,
+                    listing_id=listing_id,
+                )
 
         except Exception as e:
             logger.error(
@@ -258,28 +139,41 @@ class Parser:
 
         return listing_id, errors
 
-    async def _save_listing(self, task: Task, card_data: CardData) -> int:
+    async def _save_listing(self, task: Task, card_data: Any) -> int:
         """
         Сохранение листинга в БД.
 
+        Iteration 4: Извлечение seller_name из seller dict.
+
         Args:
             task: Задача
-            card_data: Распарсенные данные
+            card_data: CardData от avito-library
 
         Returns:
             listing_id: ID созданного листинга
 
         Validates: REQ-PAR-002-2, REQ-PAR-002-3
         """
+        # Извлечение seller_name из seller dict
+        # avito-library возвращает seller: {"name": ..., "profile_url": ...}
+        seller_name = ""
+        if card_data.seller:
+            if isinstance(card_data.seller, dict):
+                seller_name = card_data.seller.get("name", "") or ""
+            elif hasattr(card_data.seller, 'name'):
+                seller_name = getattr(card_data.seller, 'name', '') or ""
+            else:
+                seller_name = str(card_data.seller)
+
         listing_data = {
             'task_id': task.id,
             'avito_item_id': task.avito_item_id,
             'articulum': task.articulum,
-            'title': card_data.title,
-            'price': card_data.price,
-            'description': card_data.description,
-            'seller_name': card_data.seller_name,
-            'characteristics': card_data.characteristics,  # dict → JSONB
+            'title': card_data.title or "",
+            'price': card_data.price or 0,
+            'description': card_data.description or "",
+            'seller_name': seller_name,
+            'characteristics': card_data.characteristics or {},  # dict → JSONB
         }
 
         listing_id = await Database.save_listing_with_validation(listing_data)

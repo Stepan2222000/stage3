@@ -4,9 +4,12 @@ Worker - основной цикл обработки задач.
 Реализует:
 - Захват прокси при старте
 - Создание браузера
-- Цикл: захват задачи → обработка → heartbeat
-- Интеграция с DetectorHandler и Parser (Итерация 3)
+- Цикл: захват задачи → обработка через parse_card → heartbeat
 - Graceful shutdown
+
+Iteration 4: Миграция на новый API avito-library.
+- Вся логика детекции, капчи и парсинга теперь внутри parse_card()
+- DetectorHandler удалён
 
 Validates: REQ-DB-002, REQ-PAR-001, REQ-PAR-002, REQ-PAR-003, REQ-PAR-004
 """
@@ -14,15 +17,67 @@ Validates: REQ-DB-002, REQ-PAR-001, REQ-PAR-002, REQ-PAR-003, REQ-PAR-004
 import asyncio
 import signal
 import os
-from typing import Optional
+from typing import Optional, Any
+from dataclasses import dataclass
+from enum import Enum
 
 from .database import Database
 from .models import Task, TaskStatus, Proxy
 from .browser_manager import BrowserManager
 from .heartbeat_monitor import HeartbeatUpdater
-from .detector_handler import DetectorHandler, Action, ActionType
 from .parser import Parser
 from .logging_config import get_logger
+
+# =============================================================================
+# ИМПОРТ avito-library ИЛИ ЗАГЛУШКИ ДЛЯ ТЕСТОВ
+# =============================================================================
+
+try:
+    from avito_library import parse_card, CardParseStatus
+    AVITO_LIBRARY_AVAILABLE = True
+except ImportError:
+    AVITO_LIBRARY_AVAILABLE = False
+
+    # Заглушки для тестов когда библиотека не установлена
+    class CardParseStatus(Enum):
+        """Статусы парсинга карточки (заглушка)."""
+        SUCCESS = "success"
+        CAPTCHA_FAILED = "captcha_failed"
+        PROXY_BLOCKED = "proxy_blocked"
+        NOT_FOUND = "not_found"
+        PAGE_NOT_DETECTED = "page_not_detected"
+
+    @dataclass
+    class CardData:
+        """Данные карточки (заглушка)."""
+        title: Optional[str] = None
+        price: Optional[int] = None
+        seller: Optional[dict] = None
+        description: Optional[str] = None
+        characteristics: Optional[dict] = None
+        images: Optional[list] = None
+        images_errors: Optional[list] = None
+
+    @dataclass
+    class CardParseResult:
+        """Результат парсинга (заглушка)."""
+        status: CardParseStatus
+        data: Optional[CardData] = None
+
+    async def parse_card(page: Any, response: Any, *, fields, max_captcha_attempts: int = 30, include_html: bool = False):
+        """Заглушка для parse_card."""
+        return CardParseResult(
+            status=CardParseStatus.SUCCESS,
+            data=CardData(
+                title="Stub Title",
+                price=0,
+                seller={"name": "Stub Seller", "profile_url": None},
+                description="Stub Description",
+                characteristics={},
+                images=[],
+                images_errors=[],
+            )
+        )
 
 logger = get_logger(__name__)
 
@@ -39,16 +94,17 @@ class Worker:
 
     Жизненный цикл:
     1. Инициализация (захват прокси, создание браузера)
-    2. Основной цикл (захват задач, обработка)
+    2. Основной цикл (захват задач, обработка через parse_card)
     3. Завершение (освобождение ресурсов)
+
+    Iteration 4: Вся логика детекции, капчи и парсинга теперь в avito_library.parse_card().
 
     Attributes:
         worker_id: Уникальный идентификатор воркера
         browser_manager: Менеджер браузера
         proxy: Текущий прокси
         running: Флаг работы воркера
-        detector_handler: Обработчик детекторов
-        parser: Парсер карточек
+        parser: Сохранение данных в БД
 
     Validates: REQ-DB-002, REQ-PAR-001, REQ-PAR-002, REQ-PAR-003
     """
@@ -69,8 +125,7 @@ class Worker:
         # Event для немедленного пробуждения при shutdown (вместо долгого sleep)
         self._shutdown_event = asyncio.Event()
 
-        # Итерация 3: DetectorHandler и Parser
-        self.detector_handler = DetectorHandler(worker_id)
+        # Parser для сохранения данных в БД
         self.parser = Parser(worker_id)
 
     async def run(self) -> None:
@@ -247,9 +302,10 @@ class Worker:
                     response = await page.goto(url, timeout=PAGE_TIMEOUT)
 
                     # ============================================================
-                    # ИТЕРАЦИЯ 3: ИНТЕГРАЦИЯ С DetectorHandler И Parser
+                    # ИТЕРАЦИЯ 4: ПРЯМОЙ ВЫЗОВ parse_card ИЗ avito-library
+                    # Вся логика детекции, капчи и парсинга внутри библиотеки
                     # ============================================================
-                    await self._handle_page_with_detector(task, page, response)
+                    await self._process_page(task, page, response)
 
                 finally:
                     # BUG-011 FIX: page.close() с таймаутом
@@ -282,11 +338,13 @@ class Worker:
                 await self._handle_task_error(task, str(e))
                 self._tasks_failed += 1
 
-    async def _handle_page_with_detector(self, task: Task, page, response) -> None:
+    async def _process_page(self, task: Task, page, response) -> None:
         """
-        Обработка страницы через DetectorHandler и Parser.
+        Обработка страницы через parse_card из avito-library.
 
-        Validates: REQ-PAR-001, REQ-PAR-002, Algorithm 2, Algorithm 3
+        Iteration 4: Единый вызов parse_card для детекции, капчи и парсинга.
+
+        Validates: REQ-PAR-001, REQ-PAR-002, REQ-PAR-004
 
         Args:
             task: Текущая задача
@@ -298,76 +356,56 @@ class Worker:
             await self._handle_task_error(task, "No response from page.goto()")
             return
 
-        # Вызов DetectorHandler для определения действия
-        action = await self.detector_handler.handle(
-            page, response, task, self.proxy
+        # Вызов parse_card из avito-library
+        # Функция автоматически: определяет состояние, решает капчу, парсит данные
+        result = await parse_card(
+            page,
+            response,
+            fields=['title', 'price', 'description', 'seller', 'characteristics', 'images'],
+            max_captcha_attempts=30,
         )
 
         logger.info(
-            "Detector action determined",
+            "parse_card result",
             worker_id=self.worker_id,
             task_id=task.id,
-            action=action.type.value,
-            reason=action.reason,
+            status=result.status.value,
         )
 
-        # Выполнение действия
-        await self._execute_action(action, task, page)
+        # Обработка результата по статусу
+        if result.status == CardParseStatus.SUCCESS:
+            # Карточка успешно спарсена — сохраняем данные
+            await self._save_card_data(task, result.data)
 
-    async def _execute_action(self, action: Action, task: Task, page) -> None:
-        """
-        Выполнение действия после DetectorHandler.
+        elif result.status == CardParseStatus.PROXY_BLOCKED:
+            # Прокси заблокирован (403/407)
+            await self._handle_proxy_block(task, "Proxy blocked (parse_card)")
 
-        Args:
-            action: Action от DetectorHandler
-            task: Текущая задача
-            page: Playwright Page
-
-        Validates: REQ-PAR-001, REQ-PAR-004
-        """
-        if action.type == ActionType.RETRY_WITH_NEW_PROXY:
-            # Прокси заблокирован — получить новый
-            await self._handle_proxy_block(task, action.reason)
-
-        elif action.type == ActionType.RETRY_TASK:
-            # Проблема с задачей — вернуть в очередь с увеличением attempts
-            await self._handle_task_retry(task, action.error or action.reason)
-
-        elif action.type == ActionType.MARK_REMOVED:
-            # Объявление удалено — пометить задачу как removed
+        elif result.status == CardParseStatus.NOT_FOUND:
+            # Объявление удалено или не найдено (404/410)
             await Database.update_task_status(task.id, TaskStatus.REMOVED)
             logger.info("Task marked as REMOVED", worker_id=self.worker_id, task_id=task.id)
 
-        elif action.type == ActionType.SAVE_DATA:
-            # Карточка найдена — парсинг и сохранение
-            await self._handle_save_data(task, action.html)
+        elif result.status == CardParseStatus.CAPTCHA_FAILED:
+            # Капча не решена — повторить БЕЗ увеличения attempts
+            await self._handle_captcha_failed(task)
 
-        elif action.type == ActionType.MARK_FAILED:
-            # Задача провалена — пометить как failed
-            await Database.update_task_status(
-                task.id,
-                TaskStatus.FAILED,
-                last_error=action.error,
-            )
-            logger.warning(
-                "Task marked as FAILED",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                error=action.error,
-            )
+        elif result.status == CardParseStatus.PAGE_NOT_DETECTED:
+            # Неизвестное состояние страницы — повторить С увеличением attempts
+            await self._handle_task_retry(task, "Page state not detected")
 
-    async def _handle_save_data(self, task: Task, html: str) -> None:
+    async def _save_card_data(self, task: Task, card_data) -> None:
         """
-        Парсинг и сохранение данных карточки.
+        Сохранение данных карточки в БД.
 
         Args:
             task: Задача
-            html: HTML страницы
+            card_data: CardData от parse_card
 
         Validates: REQ-PAR-002
         """
         try:
-            listing_id, errors = await self.parser.parse_and_save_with_errors(html, task)
+            listing_id, errors = await self.parser.save_card_data(task, card_data)
 
             if listing_id is not None:
                 # Успешно сохранено
@@ -394,13 +432,36 @@ class Worker:
                     listing_id=listing_id,
                 )
             else:
-                # Парсинг полностью провалился
-                error_msg = errors[0] if errors else "Unknown parsing error"
-                await self._handle_task_error(task, f"Parse failed: {error_msg}")
+                # Сохранение полностью провалилось
+                error_msg = errors[0] if errors else "Unknown save error"
+                await self._handle_task_error(task, f"Save failed: {error_msg}")
 
         except Exception as e:
-            logger.error("Task save_data error", worker_id=self.worker_id, task_id=task.id, error=str(e))
+            logger.error("Task save_card_data error", worker_id=self.worker_id, task_id=task.id, error=str(e))
             await self._handle_task_error(task, str(e))
+
+    async def _handle_captcha_failed(self, task: Task) -> None:
+        """
+        Обработка неудачного решения капчи.
+
+        Капча не решена — возвращаем задачу в очередь БЕЗ увеличения attempts.
+        Прокси НЕ блокируем (капча могла не решиться по разным причинам).
+
+        Args:
+            task: Задача
+
+        Validates: REQ-PAR-004
+        """
+        await Database.update_task_status(
+            task.id,
+            TaskStatus.PENDING,
+            last_error="Captcha not solved after 30 attempts",
+        )
+        logger.warning(
+            "Task returned to queue (captcha failed)",
+            worker_id=self.worker_id,
+            task_id=task.id,
+        )
 
     async def _handle_proxy_block(self, task: Task, reason: str) -> None:
         """
@@ -419,7 +480,9 @@ class Worker:
             reason=reason,
         )
 
-        # Прокси уже заблокирован в DetectorHandler
+        # Блокируем прокси в БД
+        await Database.block_proxy(self.proxy.id)
+
         # Задача возвращается в очередь БЕЗ увеличения attempts
         await Database.update_task_status(task.id, TaskStatus.PENDING)
 

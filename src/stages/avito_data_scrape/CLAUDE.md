@@ -181,20 +181,16 @@ avito_data_scrape/
 │   ├── app/
 │   │   ├── __init__.py           # Package exports
 │   │   ├── main.py               # WorkerPool + entrypoint
-│   │   ├── worker.py             # Worker (main loop)
+│   │   ├── worker.py             # Worker (main loop + parse_card) - Iteration 4
 │   │   ├── browser_manager.py    # BrowserManager (Playwright)
 │   │   ├── heartbeat_monitor.py  # HeartbeatMonitor + HeartbeatUpdater
-│   │   ├── detector_handler.py   # DetectorHandler (Strategy Pattern) - Iteration 3
-│   │   ├── parser.py             # Parser (parse_card + save) - Iteration 3
+│   │   ├── parser.py             # Parser (save to DB only) - Iteration 4
 │   │   └── logging_config.py     # Structured JSON logging (structlog)
 │   ├── Dockerfile
 │   ├── docker-compose.yml
 │   └── requirements.txt
 │
 └── tests/                        # pytest-bdd tests
-    ├── conftest.py
-    ├── test_detectors.py         # Detector handler tests - Iteration 3
-    ├── test_parsing.py           # Parser tests - Iteration 3
     └── features/
         ├── worker_isolation.feature
         ├── heartbeat.feature
@@ -220,25 +216,33 @@ Manages N workers as asyncio subprocesses with Xvfb isolation.
 - `HEARTBEAT_CHECK_INTERVAL=60` - check interval for stuck tasks
 
 #### Worker (`container/app/worker.py`)
-Main task processing loop with DetectorHandler and Parser integration (Iteration 3).
+Main task processing loop with parse_card integration (Iteration 4).
 
 **Lifecycle:**
 1. Initialize: acquire proxy, create browser
-2. Main loop: acquire task → process with DetectorHandler → heartbeat
+2. Main loop: acquire task → parse_card → save data → heartbeat
 3. Cleanup: release proxy, close browser
 
-**Task Processing Flow (Iteration 3):**
+**Task Processing Flow (Iteration 4):**
 ```
-page.goto(url) → DetectorHandler.handle() → Action → execute_action()
+page.goto(url) → parse_card(page, response) → CardParseResult
                       ↓
     ┌─────────────────┼─────────────────────────────────────┐
     │                 │                                     │
- RETRY_WITH_NEW_PROXY │  SAVE_DATA → Parser.parse_and_save() │
- (block proxy, retry) │  (parse HTML, save to DB)           │
-                      │                                     │
-              RETRY_TASK                           MARK_REMOVED/FAILED
-         (return to queue)                      (update task status)
+    │   SUCCESS       │  → Parser.save_card_data()           │
+    │                 │    (save to DB)                     │
+    │                 │                                     │
+    │   PROXY_BLOCKED → block proxy, get new, retry          │
+    │   NOT_FOUND     → mark task REMOVED                    │
+    │   CAPTCHA_FAILED→ return to queue (no increment)       │
+    │   PAGE_NOT_DETECTED → retry with increment             │
+    └────────────────────────────────────────────────────────┘
 ```
+
+**Key change in Iteration 4:**
+- `DetectorHandler` removed (логика внутри библиотеки)
+- Single call: `parse_card(page, response, fields, max_captcha_attempts=30)`
+- Library handles: detection, captcha solving, HTML parsing, image downloading
 
 #### BrowserManager (`container/app/browser_manager.py`)
 Playwright browser lifecycle management.
@@ -293,146 +297,123 @@ pytest tests/ -v
 
 ---
 
-## Iteration 3: Detection & Parsing (avito-library Integration)
+## Iteration 4: Migration to New avito-library API
 
 **Status: COMPLETED**
 
-Integration with avito-library for page state detection, captcha solving, and card parsing.
+Migration from manual state detection (DetectorHandler + Strategy Pattern) to unified `parse_card()` API.
 
 **Validates:** REQ-PAR-001, REQ-PAR-002, REQ-PAR-004
 
-### New Components
+### Key Changes
 
-#### DetectorHandler (`container/app/detector_handler.py`)
-Handles 9 detector states from avito-library using **Strategy Pattern**.
+**Before (Iteration 3):**
+- Manual state detection: `detect_page_state()` → 9 states
+- Manual captcha solving: `resolve_captcha_flow()`
+- Manual HTML parsing: `parse_card(html)`
+- DetectorHandler with 7 Strategy classes (~475 lines)
+- 3-4 library calls per task
 
-**Architecture:**
-```
-DetectorHandler
-    ├── DETECTOR_STRATEGIES (mapping)
-    │   ├── proxy_block_403_detector → ProxyBlockStrategy
-    │   ├── proxy_auth_407_detector  → ProxyBlockStrategy
-    │   ├── proxy_block_429_detector → CaptchaStrategy
-    │   ├── captcha_geetest_detector → CaptchaStrategy
-    │   ├── continue_button_detector → CaptchaStrategy
-    │   ├── removed_or_not_found_detector → RemovedStrategy
-    │   ├── card_found_detector      → CardFoundStrategy
-    │   └── not_detected             → NotDetectedStrategy
-    │
-    └── _unknown_strategy → UnknownStrategy (edge case)
-```
+**After (Iteration 4):**
+- Single call: `parse_card(page, response, fields, max_captcha_attempts=30)`
+- Library handles everything internally
+- DetectorHandler deleted
+- ~550 lines of code removed
 
-**Strategy Classes:**
+### New avito-library API
 
-| Strategy | Detectors | Action |
-|----------|-----------|--------|
-| `ProxyBlockStrategy` | 403, 407 | Block proxy → RETRY_WITH_NEW_PROXY |
-| `CaptchaStrategy` | captcha, 429, continue | resolve_captcha_flow() → re-detect |
-| `RemovedStrategy` | removed_or_not_found | MARK_REMOVED |
-| `CardFoundStrategy` | card_found | Get HTML → SAVE_DATA |
-| `NotDetectedStrategy` | not_detected | RETRY_TASK or MARK_FAILED (max 5 attempts) |
-| `UnknownStrategy` | unknown | MARK_FAILED |
-
-**ActionType Enum:**
 ```python
-class ActionType(str, Enum):
-    RETRY_WITH_NEW_PROXY = "RETRY_WITH_NEW_PROXY"  # Proxy blocked
-    RETRY_TASK = "RETRY_TASK"                       # Task issue, return to queue
-    MARK_REMOVED = "MARK_REMOVED"                   # Listing removed (404/410)
-    SAVE_DATA = "SAVE_DATA"                         # Card found, parse & save
-    MARK_FAILED = "MARK_FAILED"                     # Max attempts reached
+from avito_library import parse_card, CardParseStatus
+
+result = await parse_card(
+    page,
+    response,
+    fields=['title', 'price', 'description', 'seller', 'characteristics', 'images'],
+    max_captcha_attempts=30,
+)
+
+# CardParseStatus enum:
+# - SUCCESS: card parsed, data in result.data
+# - PROXY_BLOCKED: 403/407, need new proxy
+# - NOT_FOUND: 404/410, listing removed
+# - CAPTCHA_FAILED: captcha not solved after max_attempts
+# - PAGE_NOT_DETECTED: unknown page state
 ```
 
-**Key methods:**
-- `handle(page, response, task, proxy)` → Action
-- `_handle_state(page, task, proxy, state)` → Action (via strategy)
+### CardData from Library
 
-#### Parser (`container/app/parser.py`)
-Parses card data via avito-library and saves to DB.
-
-**Algorithm 3 (from design.md):**
-1. `parse_card(html)` → CardData (title, price, description, seller, characteristics, images)
-2. Save listing to `image_scraper.listings` table
-3. Save images with SHA256 deduplication to `image_scraper.images` table
-
-**CardData dataclass:**
 ```python
+# result.data contains:
 @dataclass
 class CardData:
-    title: str
-    price: int
-    description: str
-    seller_name: str
-    characteristics: Dict[str, str]  # → JSONB
-    images: List[bytes]              # Binary image data
-    images_errors: List[str]         # Download errors (partial parsing)
-    seller_url: Optional[str]
+    title: Optional[str]
+    price: Optional[int]
+    seller: Optional[dict]  # {"name": ..., "profile_url": ...}
+    description: Optional[str]
+    characteristics: Optional[dict]
+    images: Optional[list[bytes]]
+    images_errors: Optional[list[str]]
 ```
 
-**Key methods:**
-- `parse_and_save(html, task)` → listing_id or None
-- `parse_and_save_with_errors(html, task)` → (listing_id, errors)
-- `_save_listing(task, card_data)` → listing_id
-- `_save_images(listing_id, images)` → (saved_count, skipped_duplicates)
+**Note:** `seller` is now a dict, not a string. Parser extracts `seller_name` from `seller.get("name", "")`.
 
-**SHA256 Deduplication:**
+### Updated Components
+
+#### Worker (`container/app/worker.py`)
+
+**New method `_process_page()`:**
 ```python
-image_hash = hashlib.sha256(image_bytes).hexdigest()
-exists = await Database.image_exists_by_hash(image_hash)
-if not exists:
-    await Database.save_image(listing_id, order, image_bytes, image_hash, file_size)
+async def _process_page(self, task, page, response):
+    result = await parse_card(
+        page, response,
+        fields=['title', 'price', 'description', 'seller', 'characteristics', 'images'],
+        max_captcha_attempts=30,
+    )
+
+    if result.status == CardParseStatus.SUCCESS:
+        await self._save_card_data(task, result.data)
+    elif result.status == CardParseStatus.PROXY_BLOCKED:
+        await self._handle_proxy_block(task, "Proxy blocked")
+    elif result.status == CardParseStatus.NOT_FOUND:
+        await Database.update_task_status(task.id, TaskStatus.REMOVED)
+    elif result.status == CardParseStatus.CAPTCHA_FAILED:
+        await self._handle_captcha_failed(task)
+    elif result.status == CardParseStatus.PAGE_NOT_DETECTED:
+        await self._handle_task_retry(task, "Page state not detected")
 ```
 
-### avito-library Integration
+**Stubs for testing:** When avito-library not installed, worker uses stub classes.
 
-**Functions used:**
-```python
-from avito_library import detect_page_state, resolve_captcha_flow, parse_card
+#### Parser (`container/app/parser.py`)
 
-# Detection
-state = await detect_page_state(page, last_response=response)
-# Returns: "proxy_block_403_detector", "card_found_detector", etc.
+**Simplified to save only:**
+- Removed: `CardData` class (uses library's)
+- Removed: `parse_card` wrapper
+- New method: `save_card_data(task, card_data)` → (listing_id, errors)
+- Updated: `_save_listing()` extracts `seller_name` from `seller` dict
 
-# Captcha solving
-html, success = await resolve_captcha_flow(page, max_attempts=3)
+### Retry Logic (unchanged)
 
-# Card parsing
-card_data = await parse_card(html, fields=['title', 'price', 'description',
-                                            'seller', 'characteristics', 'images'])
-```
-
-**Stub mode:** When avito-library is not installed, stubs are used for testing.
-
-### Retry Logic (REQ-PAR-004)
-
-**Proxy problems (attempts NOT increased):**
-- `proxy_block_403_detector` → block proxy, get new proxy, retry
-- `proxy_auth_407_detector` → block proxy, get new proxy, retry
-- Captcha not solved → release proxy (NOT block!), return task to queue
-
-**Task problems (attempts += 1):**
-- `not_detected` → increment attempts, retry until MAX_TASK_ATTEMPTS (5)
-- After 5 attempts with not_detected → MARK_FAILED
+| Status | Attempts | Proxy | Action |
+|--------|----------|-------|--------|
+| `PROXY_BLOCKED` | NO increment | Block | New proxy, retry |
+| `CAPTCHA_FAILED` | NO increment | Keep | Return to queue |
+| `PAGE_NOT_DETECTED` | Increment | Keep | Retry (max 5) |
+| `NOT_FOUND` | — | — | Mark REMOVED |
+| `SUCCESS` | — | — | Save data |
 
 ### Constants
 
 | Constant | Value | Description |
 |----------|-------|-------------|
 | MAX_TASK_ATTEMPTS | 5 | Max retry attempts for task issues |
-| MAX_CAPTCHA_ATTEMPTS | 3 | Max captcha solving attempts |
-| PAGE_TIMEOUT | 30000ms | Playwright page.goto timeout |
+| max_captcha_attempts | 30 | Passed to parse_card (library default) |
+| PAGE_TIMEOUT | 60000ms | Playwright page.goto timeout |
 
-### Testing
+### Deleted Files
 
-**Test files:**
-- `tests/test_detectors.py` - DetectorHandler unit tests
-- `tests/test_parsing.py` - Parser unit tests
-
-**Run tests:**
-```bash
-cd avito_data_scrape
-pytest tests/test_detectors.py tests/test_parsing.py -v
-```
+- `container/app/detector_handler.py` (~475 lines)
+- Removed exports from `__init__.py`: DetectorHandler, Action, ActionType, CardData
 
 ### Structured Logging
 
@@ -442,45 +423,5 @@ All components use `structlog` for JSON-formatted logs:
 from .logging_config import get_logger
 logger = get_logger(__name__)
 
-logger.info("Card found", worker_id=self.worker_id, task_id=task.id,
-            avito_item_id=task.avito_item_id, action="SAVE_DATA")
+logger.info("parse_card result", worker_id=self.worker_id, task_id=task.id, status=result.status.value)
 ```
-
-**Log fields:**
-- `timestamp` - ISO format
-- `level` - INFO, WARNING, ERROR
-- `worker_id` - Worker identifier
-- `task_id` - Task ID
-- `message` - Log message
-- Context-specific fields (proxy_id, detector, action, etc.)
-
-### Design Notes (Implementation vs design.md)
-
-**NotDetectedStrategy refinement:**
-
-Design.md Algorithm 2 step 5 shows simplified flow:
-```
-5. ELIF state == "not_detected":
-   RETURN Action(type="MARK_FAILED", ...)
-```
-
-Implementation (NotDetectedStrategy) adds **retry logic** per REQ-PAR-004:
-```python
-if new_attempts >= MAX_TASK_ATTEMPTS:
-    return Action(type=ActionType.MARK_FAILED, ...)
-else:
-    return Action(type=ActionType.RETRY_TASK, ...)  # Retry with incremented attempts
-```
-
-**CaptchaStrategy proxy handling:**
-
-When captcha is NOT solved, implementation **releases** proxy (NOT blocks):
-```python
-# Капча не решена — освобождаем прокси (НЕ блокируем!)
-await Database.release_proxy(proxy.id)
-return Action(type=ActionType.RETRY_TASK, ...)
-```
-
-This follows REQ-PAR-004-1: "При проблеме с прокси (403/407): прокси блокируется, задача возвращается в очередь **без** увеличения attempts."
-
-Captcha failure ≠ proxy block, so proxy is released for reuse.

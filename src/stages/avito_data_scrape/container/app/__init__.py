@@ -14,10 +14,9 @@ This package contains all components for scraping Avito listings:
 - HeartbeatMonitor: Stuck task recovery
 - HeartbeatUpdater: Background heartbeat updates during task processing
 
-**Detection & Parsing (Iteration 3):**
-- DetectorHandler: Handles 9 detectors from avito-library
-- Parser: Parses card data and saves to DB with SHA256 image deduplication
-- Action, ActionType: Worker actions after detection
+**Parsing (Iteration 4 - avito-library new API):**
+- Parser: Saves card data to DB with SHA256 image deduplication
+- Detection, captcha solving, and parsing now handled by avito_library.parse_card()
 
 Validates: REQ-DB-001, REQ-DB-002, REQ-DB-003, REQ-DB-004, REQ-DB-005,
            REQ-PAR-001, REQ-PAR-002, REQ-PAR-003, REQ-PAR-004,
@@ -69,22 +68,10 @@ def __getattr__(name: str):
         from .heartbeat_monitor import HeartbeatUpdater
         return HeartbeatUpdater
 
-    # Detection & Parsing (требует Playwright)
-    if name == "DetectorHandler":
-        from .detector_handler import DetectorHandler
-        return DetectorHandler
-    if name == "Action":
-        from .detector_handler import Action
-        return Action
-    if name == "ActionType":
-        from .detector_handler import ActionType
-        return ActionType
+    # Parsing (требует Playwright)
     if name == "Parser":
         from .parser import Parser
         return Parser
-    if name == "CardData":
-        from .parser import CardData
-        return CardData
 
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
@@ -108,12 +95,8 @@ __all__ = [
     "BrowserManager",
     "HeartbeatMonitor",
     "HeartbeatUpdater",
-    # Detection & Parsing (Iteration 3)
-    "DetectorHandler",
-    "Action",
-    "ActionType",
+    # Parsing
     "Parser",
-    "CardData",
     # Logging
     "configure_logging",
     "get_logger",
