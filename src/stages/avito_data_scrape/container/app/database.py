@@ -10,6 +10,7 @@ Database Module для Avito Image Scraper.
 Validates: REQ-DB-002, REQ-DB-003, REQ-DB-004, REQ-DB-005
 """
 
+import asyncio
 import asyncpg
 import os
 import json
@@ -32,6 +33,7 @@ class Database:
     """
 
     _pool: Optional[asyncpg.Pool] = None
+    _pool_lock: Optional[asyncio.Lock] = None
 
     # Конфигурация по умолчанию (может быть переопределена через ENV)
     # ВАЖНО: Каждый воркер (subprocess) имеет СВОЙ пул соединений!
@@ -55,6 +57,7 @@ class Database:
         Получение singleton connection pool.
 
         Создаёт pool при первом вызове, возвращает существующий при последующих.
+        Защита от race condition через asyncio.Lock.
 
         Returns:
             asyncpg.Pool: Connection pool для PostgreSQL
@@ -62,26 +65,36 @@ class Database:
         Raises:
             ConnectionError: Если не удалось подключиться к БД
         """
-        if cls._pool is None:
-            config = cls._get_config()
-            try:
-                cls._pool = await asyncpg.create_pool(
-                    host=config["host"],
-                    port=config["port"],
-                    database=config["database"],
-                    user=config["user"],
-                    password=config["password"],
-                    min_size=config["min_size"],
-                    max_size=config["max_size"],
-                    command_timeout=config["command_timeout"],
-                )
-                logger.info(
-                    f"Connection pool created: {config['host']}:{config['port']}/{config['database']}"
-                )
-            except Exception as e:
-                logger.error(f"Failed to create connection pool: {e}")
-                raise ConnectionError(f"Cannot connect to database: {e}")
-        return cls._pool
+        # Ленивая инициализация Lock (безопасно в single-threaded asyncio)
+        if cls._pool_lock is None:
+            cls._pool_lock = asyncio.Lock()
+
+        # Double-checked locking: быстрый путь без Lock если пул уже создан
+        if cls._pool is not None:
+            return cls._pool
+
+        async with cls._pool_lock:
+            # Повторная проверка под Lock
+            if cls._pool is None:
+                config = cls._get_config()
+                try:
+                    cls._pool = await asyncpg.create_pool(
+                        host=config["host"],
+                        port=config["port"],
+                        database=config["database"],
+                        user=config["user"],
+                        password=config["password"],
+                        min_size=config["min_size"],
+                        max_size=config["max_size"],
+                        command_timeout=config["command_timeout"],
+                    )
+                    logger.info(
+                        f"Connection pool created: {config['host']}:{config['port']}/{config['database']}"
+                    )
+                except Exception as e:
+                    logger.error(f"Failed to create connection pool: {e}")
+                    raise ConnectionError(f"Cannot connect to database: {e}")
+            return cls._pool
 
     @classmethod
     def _get_config(cls) -> Dict[str, Any]:
@@ -106,13 +119,13 @@ class Database:
             timeout: Максимальное время ожидания в секундах
         """
         if cls._pool is not None:
-            import asyncio
             try:
                 await asyncio.wait_for(cls._pool.close(), timeout=timeout)
             except asyncio.TimeoutError:
                 logger.warning(f"Pool close timed out after {timeout}s, terminating")
                 cls._pool.terminate()
             cls._pool = None
+            cls._pool_lock = None  # Сброс Lock для возможности пересоздания пула
             logger.info("Connection pool closed")
 
     # ========================================

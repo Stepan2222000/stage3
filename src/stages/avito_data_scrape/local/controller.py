@@ -19,21 +19,12 @@ from pathlib import Path
 
 from ..container.app.models import TaskData, ZamerSysItems, ArticleResult, Listing
 from ..container.app.database import Database
+from src.db.queries import PASSED_LISTINGS_CTE
 import asyncio
 import time
 
 # Настройка логирования
 logger = logging.getLogger(__name__)
-
-# Размер батча для запросов к БД (hardcoded)
-DB_BATCH_SIZE = 30
-
-
-def _chunks(lst: list, size: int):
-    """Разбить список на батчи заданного размера."""
-    for i in range(0, len(lst), size):
-        yield lst[i:i + size]
-
 
 class Controller:
     """
@@ -59,27 +50,38 @@ class Controller:
     def __init__(self):
         """Инициализация контроллера."""
         self._zamer_pool: Optional[asyncpg.Pool] = None
+        self._zamer_pool_lock: Optional[asyncio.Lock] = None
 
     async def _get_zamer_pool(self) -> asyncpg.Pool:
         """
         Получение connection pool для zamer_sys.
+        Защита от race condition через asyncio.Lock.
 
         Returns:
             asyncpg.Pool для zamer_sys
         """
-        if self._zamer_pool is None:
-            config = self.ZAMER_SYS_CONFIG
-            self._zamer_pool = await asyncpg.create_pool(
-                host=os.getenv("ZAMER_HOST", str(config["host"])),
-                port=int(os.getenv("ZAMER_PORT", str(config["port"]))),
-                database=os.getenv("ZAMER_DB", str(config["database"])),
-                user=os.getenv("ZAMER_USER", str(config["user"])),
-                password=os.getenv("ZAMER_PASSWORD", str(config["password"])),
-                min_size=1,
-                max_size=5,
-            )
-            logger.info("Connected to zamer_sys")
-        return self._zamer_pool
+        # Ленивая инициализация Lock
+        if self._zamer_pool_lock is None:
+            self._zamer_pool_lock = asyncio.Lock()
+
+        # Double-checked locking
+        if self._zamer_pool is not None:
+            return self._zamer_pool
+
+        async with self._zamer_pool_lock:
+            if self._zamer_pool is None:
+                config = self.ZAMER_SYS_CONFIG
+                self._zamer_pool = await asyncpg.create_pool(
+                    host=os.getenv("ZAMER_HOST", str(config["host"])),
+                    port=int(os.getenv("ZAMER_PORT", str(config["port"]))),
+                    database=os.getenv("ZAMER_DB", str(config["database"])),
+                    user=os.getenv("ZAMER_USER", str(config["user"])),
+                    password=os.getenv("ZAMER_PASSWORD", str(config["password"])),
+                    min_size=1,
+                    max_size=5,
+                )
+                logger.info("Connected to zamer_sys")
+            return self._zamer_pool
 
     async def close(self) -> None:
         """Закрытие всех соединений."""
@@ -95,7 +97,10 @@ class Controller:
 
     async def query_zamer_sys(self, articles: List[str]) -> List[TaskData]:
         """
-        Запрос к zamer_sys для получения объявлений с final_passed=true.
+        Запрос к zamer_sys для получения прошедших валидацию объявлений.
+
+        Бизнес-логика: AI приоритет над mechanical.
+        Источник: validation_results + catalog_listings + articulums
 
         Args:
             articles: Список артикулов для поиска
@@ -111,96 +116,25 @@ class Controller:
         pool = await self._get_zamer_pool()
 
         rows = await pool.fetch(
-            """
-            SELECT DISTINCT avito_item_id, articulum
-            FROM analytics_articulum_report
+            PASSED_LISTINGS_CTE + """
+            SELECT avito_item_id, articulum
+            FROM all_passed
             WHERE articulum = ANY($1)
-            AND final_passed = true
             """,
             articles,
         )
 
         tasks = [TaskData(articulum=row["articulum"], avito_item_id=row["avito_item_id"]) for row in rows]
 
-        logger.info(f"Found {len(tasks)} tasks for {len(articles)} articles (final_passed=true)")
+        logger.info(f"Found {len(tasks)} tasks for {len(articles)} articles (validation_results)")
         return tasks
-
-    async def query_zamer_sys_all_passed(self, limit: Optional[int] = None) -> List[TaskData]:
-        """
-        Запрос всех объявлений с final_passed=true.
-
-        Args:
-            limit: Максимальное количество записей (опционально)
-
-        Returns:
-            Список TaskData
-        """
-        pool = await self._get_zamer_pool()
-
-        if limit:
-            rows = await pool.fetch(
-                """
-                SELECT DISTINCT avito_item_id, articulum
-                FROM analytics_articulum_report
-                WHERE final_passed = true
-                LIMIT $1
-                """,
-                limit,
-            )
-        else:
-            rows = await pool.fetch(
-                """
-                SELECT DISTINCT avito_item_id, articulum
-                FROM analytics_articulum_report
-                WHERE final_passed = true
-                """
-            )
-
-        tasks = [TaskData(articulum=row["articulum"], avito_item_id=row["avito_item_id"]) for row in rows]
-
-        logger.info(f"Found {len(tasks)} tasks with final_passed=true")
-        return tasks
-
-    async def query_zamer_sys_all(self, articulum: str) -> ZamerSysItems:
-        """
-        DEPRECATED: Запрос ВСЕХ объявлений для артикула (passed + rejected).
-
-        ВНИМАНИЕ: Этот метод возвращает ОБА типа объявлений.
-        Для основного flow используйте query_zamer_sys_batch() — только passed.
-
-        Args:
-            articulum: Артикул товара
-
-        Returns:
-            ZamerSysItems с passed и rejected списками
-        """
-        pool = await self._get_zamer_pool()
-
-        rows = await pool.fetch(
-            """
-            SELECT DISTINCT avito_item_id, final_passed
-            FROM analytics_articulum_report
-            WHERE articulum = $1
-            """,
-            articulum,
-        )
-
-        result = ZamerSysItems()
-        for row in rows:
-            if row["final_passed"]:
-                result.passed.append(row["avito_item_id"])
-            else:
-                result.rejected.append(row["avito_item_id"])
-
-        logger.info(
-            f"Found {len(result.passed)} passed + {len(result.rejected)} rejected "
-            f"for articulum {articulum}"
-        )
-        return result
 
     async def query_zamer_sys_batch(self, articles: List[str]) -> Dict[str, ZamerSysItems]:
         """
-        Batch запрос объявлений с final_passed=true для списка артикулов.
+        Batch запрос прошедших валидацию объявлений для списка артикулов.
+
+        Бизнес-логика: AI приоритет над mechanical.
+        Источник: validation_results + catalog_listings + articulums
 
         Args:
             articles: Список артикулов
@@ -214,11 +148,10 @@ class Controller:
         pool = await self._get_zamer_pool()
 
         rows = await pool.fetch(
-            """
-            SELECT DISTINCT articulum, avito_item_id
-            FROM analytics_articulum_report
+            PASSED_LISTINGS_CTE + """
+            SELECT articulum, avito_item_id
+            FROM all_passed
             WHERE articulum = ANY($1)
-            AND final_passed = true
             """,
             articles,
         )
@@ -232,7 +165,7 @@ class Controller:
 
         total_passed = sum(len(z.passed) for z in result.values())
         logger.info(
-            f"Batch query: {len(articles)} articles, {total_passed} passed (final_passed=true)"
+            f"Batch query: {len(articles)} articles, {total_passed} passed (validation_results)"
         )
         return result
 
@@ -240,7 +173,11 @@ class Controller:
         self, articles: List[str]
     ) -> Dict[str, List[Dict[str, Any]]]:
         """
-        Batch запрос объявлений с final_passed=true И ценами для pre-filtering.
+        Batch запрос прошедших валидацию объявлений с ценами для pre-filtering.
+
+        Бизнес-логика: AI приоритет над mechanical.
+        Источник: validation_results + catalog_listings + articulums
+        Цена из catalog_listings.price (RUB).
 
         Args:
             articles: Список артикулов
@@ -255,11 +192,10 @@ class Controller:
         pool = await self._get_zamer_pool()
 
         rows = await pool.fetch(
-            """
-            SELECT DISTINCT articulum, avito_item_id, price
-            FROM analytics_articulum_report
+            PASSED_LISTINGS_CTE + """
+            SELECT articulum, avito_item_id, price
+            FROM all_passed
             WHERE articulum = ANY($1)
-            AND final_passed = true
             """,
             articles,
         )
@@ -270,12 +206,12 @@ class Controller:
             if articulum in result:
                 result[articulum].append({
                     "avito_item_id": row["avito_item_id"],
-                    "price": row["price"],  # RUB или None
+                    "price": row["price"],  # RUB или None (из catalog_listings)
                 })
 
         total_items = sum(len(items) for items in result.values())
         logger.info(
-            f"Batch query with prices: {len(articles)} articles, {total_items} items"
+            f"Batch query with prices: {len(articles)} articles, {total_items} items (validation_results)"
         )
         return result
 
@@ -500,49 +436,6 @@ class Controller:
         return articles
 
     # ========================================
-    # Monitoring (REQ-INF-003)
-    # ========================================
-
-    async def get_progress(self) -> dict:
-        """
-        Получение текущего прогресса обработки.
-
-        Returns:
-            Dict с ключами: pending, processing, completed, failed, removed, total
-        """
-        return await Database.get_task_stats()
-
-    async def get_proxy_status(self) -> dict:
-        """
-        Получение статуса прокси пула.
-
-        Returns:
-            Dict с ключами: total, available, blocked, in_use
-        """
-        return await Database.get_proxy_stats()
-
-    def print_progress(self, stats: dict) -> None:
-        """
-        Вывод прогресса в консоль.
-
-        Args:
-            stats: Статистика задач
-        """
-        total = stats.get("total", 0)
-        completed = stats.get("completed", 0)
-        failed = stats.get("failed", 0)
-        removed = stats.get("removed", 0)
-        pending = stats.get("pending", 0)
-        processing = stats.get("processing", 0)
-
-        done = completed + failed + removed
-        percent = (done / total * 100) if total > 0 else 0
-
-        print(f"\rProgress: [{done}/{total}] {percent:.1f}% | "
-              f"pending={pending} processing={processing} "
-              f"completed={completed} failed={failed} removed={removed}", end="")
-
-    # ========================================
     # Caching Operations (REQ-CACHE)
     # ========================================
 
@@ -559,7 +452,8 @@ class Controller:
         Обработка списка артикулов с кэшированием.
 
         Алгоритм:
-        1. Для каждого артикула получить passed avito_item_id из zamer_sys (final_passed=true)
+        1. Для каждого артикула получить прошедшие валидацию avito_item_id
+           (логика: AI приоритет над mechanical)
         2. Сравнить с кэшем (listings)
         3. Если новых нет — вернуть из кэша
         4. Если есть новые — создать задачи, дождаться парсинга, вернуть всё
@@ -596,17 +490,11 @@ class Controller:
 
         if min_ebay_price is not None:
             # Pre-filtering включён — фильтруем по цене ДО парсинга
-            # Батчинг с параллельными запросами внутри батча
-            zamer_data_with_prices: Dict[str, List[Dict[str, Any]]] = {}
-            cached_data: Dict[str, List[Listing]] = {}
-
-            for batch in _chunks(articles, DB_BATCH_SIZE):
-                batch_zamer_prices, batch_cached = await asyncio.gather(
-                    self.query_zamer_sys_batch_with_prices(batch),
-                    Database.get_cached_listings_batch(batch),
-                )
-                zamer_data_with_prices.update(batch_zamer_prices)
-                cached_data.update(batch_cached)
+            # Один запрос на все артикулы (CTE выполняется 1 раз)
+            zamer_data_with_prices, cached_data = await asyncio.gather(
+                self.query_zamer_sys_batch_with_prices(articles),
+                Database.get_cached_listings_batch(articles),
+            )
 
             zamer_data: Dict[str, ZamerSysItems] = {}
             total_filtered = 0
@@ -632,22 +520,16 @@ class Controller:
             )
         else:
             # Pre-filtering отключён (обратная совместимость)
-            # Батчинг с параллельными запросами внутри батча
-            zamer_data: Dict[str, ZamerSysItems] = {}
-            cached_data: Dict[str, List[Listing]] = {}
-
-            for batch in _chunks(articles, DB_BATCH_SIZE):
-                batch_zamer, batch_cached = await asyncio.gather(
-                    self.query_zamer_sys_batch(batch),
-                    Database.get_cached_listings_batch(batch),
-                )
-                zamer_data.update(batch_zamer)
-                cached_data.update(batch_cached)
+            # Один запрос на все артикулы (CTE выполняется 1 раз)
+            zamer_data, cached_data = await asyncio.gather(
+                self.query_zamer_sys_batch(articles),
+                Database.get_cached_listings_batch(articles),
+            )
 
         # 3. Для каждого артикула — сравнение с кэшем
         for articulum in articles:
             zamer_items = zamer_data.get(articulum, ZamerSysItems())
-            all_avito_ids = set(zamer_items.passed)  # только passed (final_passed=true)
+            all_avito_ids = set(zamer_items.passed)  # прошедшие валидацию (AI приоритет)
 
             # Получить кэшированные из batch результата
             cached_listings = cached_data.get(articulum, [])
@@ -666,7 +548,7 @@ class Controller:
                 )
                 logger.info(f"Articulum {articulum}: {len(cached_listings)} from cache (no new)")
             else:
-                # Нужно парсить новые (все с final_passed=true)
+                # Нужно парсить новые (прошедшие валидацию)
                 for avito_id in new_avito_ids:
                     tasks_to_parse.append(TaskData(
                         articulum=articulum,
@@ -744,7 +626,7 @@ class Controller:
         pending_ids = set(avito_ids)
         final_statuses: Dict[str, str] = {}
 
-        logger.info(f"🚀 Waiting for {len(avito_ids)} tasks (timeout={timeout_seconds}s)...")
+        logger.info(f"Waiting for {len(avito_ids)} tasks (timeout={timeout_seconds}s)...")
 
         while pending_ids:
             # Проверить статусы
@@ -773,7 +655,7 @@ class Controller:
             # Вывести прогресс
             done = len(avito_ids) - len(pending_ids)
             elapsed = time.time() - start_time
-            logger.info(f"⏳ Parsing progress: {done}/{len(avito_ids)} done ({len(pending_ids)} pending) [{elapsed:.0f}s]")
+            logger.info(f"Parsing progress: {done}/{len(avito_ids)} done ({len(pending_ids)} pending) [{elapsed:.0f}s]")
 
             await asyncio.sleep(poll_interval)
 
@@ -783,26 +665,6 @@ class Controller:
         elapsed = time.time() - start_time
 
         logger.info(
-            f"✅ Parsing done: {completed} success, {failed} failed, {removed} removed [{elapsed:.0f}s]"
+            f"Parsing done: {completed} success, {failed} failed, {removed} removed [{elapsed:.0f}s]"
         )
         return final_statuses
-
-    async def get_article_results(self, articulum: str) -> ArticleResult:
-        """
-        Получить результаты для одного артикула (только кэш, без парсинга).
-
-        Args:
-            articulum: Артикул товара
-
-        Returns:
-            ArticleResult с данными из кэша
-        """
-        cached_listings = await Database.get_cached_listings(articulum)
-        return ArticleResult(
-            articulum=articulum,
-            listings=cached_listings,
-            from_cache=len(cached_listings),
-            newly_parsed=0,
-        )
-
-

@@ -3,12 +3,15 @@
 
 База: ebay_the_newestt на 81.30.105.134:6432
 """
+import asyncio
 import os
 from decimal import Decimal
 from typing import Optional
 
 import asyncpg
 import structlog
+
+from .queries import PASSED_ARTICULS_CTE, PASSED_LISTINGS_COUNT_CTE
 
 log = structlog.get_logger(__name__)
 
@@ -32,43 +35,73 @@ AVITO_DB_CONFIG = {
 
 _ebay_pool: Optional[asyncpg.Pool] = None
 _avito_pool: Optional[asyncpg.Pool] = None
+_ebay_pool_lock: Optional[asyncio.Lock] = None
+_avito_pool_lock: Optional[asyncio.Lock] = None
 
 
 async def get_ebay_pool() -> asyncpg.Pool:
-    """Получить пул соединений к eBay БД."""
-    global _ebay_pool
-    if _ebay_pool is None:
-        _ebay_pool = await asyncpg.create_pool(
-            **EBAY_DB_CONFIG,
-            min_size=1,
-            max_size=5,
-        )
-        log.info("ebay_pool_created", database=EBAY_DB_CONFIG['database'])
-    return _ebay_pool
+    """
+    Получить пул соединений к eBay БД.
+    Защита от race condition через asyncio.Lock.
+    """
+    global _ebay_pool, _ebay_pool_lock
+
+    # Ленивая инициализация Lock
+    if _ebay_pool_lock is None:
+        _ebay_pool_lock = asyncio.Lock()
+
+    # Double-checked locking
+    if _ebay_pool is not None:
+        return _ebay_pool
+
+    async with _ebay_pool_lock:
+        if _ebay_pool is None:
+            _ebay_pool = await asyncpg.create_pool(
+                **EBAY_DB_CONFIG,
+                min_size=1,
+                max_size=5,
+            )
+            log.info("ebay_pool_created", database=EBAY_DB_CONFIG['database'])
+        return _ebay_pool
 
 
 async def get_avito_pool() -> asyncpg.Pool:
-    """Получить пул соединений к Avito БД (zamer_sys)."""
-    global _avito_pool
-    if _avito_pool is None:
-        _avito_pool = await asyncpg.create_pool(
-            **AVITO_DB_CONFIG,
-            min_size=1,
-            max_size=5,
-        )
-        log.info("avito_pool_created", database=AVITO_DB_CONFIG['database'])
-    return _avito_pool
+    """
+    Получить пул соединений к Avito БД (zamer_sys).
+    Защита от race condition через asyncio.Lock.
+    """
+    global _avito_pool, _avito_pool_lock
+
+    # Ленивая инициализация Lock
+    if _avito_pool_lock is None:
+        _avito_pool_lock = asyncio.Lock()
+
+    # Double-checked locking
+    if _avito_pool is not None:
+        return _avito_pool
+
+    async with _avito_pool_lock:
+        if _avito_pool is None:
+            _avito_pool = await asyncpg.create_pool(
+                **AVITO_DB_CONFIG,
+                min_size=1,
+                max_size=5,
+            )
+            log.info("avito_pool_created", database=AVITO_DB_CONFIG['database'])
+        return _avito_pool
 
 
 async def close_pools():
     """Закрыть все пулы соединений."""
-    global _ebay_pool, _avito_pool
+    global _ebay_pool, _avito_pool, _ebay_pool_lock, _avito_pool_lock
     if _ebay_pool:
         await _ebay_pool.close()
         _ebay_pool = None
+        _ebay_pool_lock = None
     if _avito_pool:
         await _avito_pool.close()
         _avito_pool = None
+        _avito_pool_lock = None
 
 
 async def get_available_articles() -> list[dict]:
@@ -110,21 +143,26 @@ async def get_available_articles() -> list[dict]:
             ''')
 
     async def get_avito_articles():
-        """Все артикулы из Avito."""
+        """Артикулы с прошедшими валидацию объявлениями (AI приоритет над mechanical)."""
         async with avito_pool.acquire() as conn:
-            return await conn.fetch('''
-                SELECT DISTINCT articulum FROM articulums
-            ''')
+            return await conn.fetch(
+                PASSED_ARTICULS_CTE + """
+                SELECT articulum FROM ai_passed
+                UNION
+                SELECT articulum FROM mech_only
+                """
+            )
 
     async def get_avito_counts():
-        """Количество listings для каждого артикула в Avito (GROUP BY)."""
+        """Количество ПРОШЕДШИХ валидацию listings для каждого артикула (AI приоритет над mechanical)."""
         async with avito_pool.acquire() as conn:
-            return await conn.fetch('''
-                SELECT a.articulum, COUNT(cl.id) as cnt
-                FROM articulums a
-                LEFT JOIN catalog_listings cl ON a.id = cl.articulum_id
-                GROUP BY a.articulum
-            ''')
+            return await conn.fetch(
+                PASSED_LISTINGS_COUNT_CTE + """
+                SELECT articulum, COUNT(*) as cnt
+                FROM all_passed
+                GROUP BY articulum
+                """
+            )
 
     # Запускаем все 4 запроса параллельно
     ebay_rows, ebay_count_rows, avito_rows, avito_count_rows = await asyncio.gather(
@@ -246,3 +284,90 @@ async def load_ebay_items(articles: list[str], limit: int = None) -> list[dict]:
     )
 
     return items
+
+
+async def load_ebay_items_per_article(
+    articles: list[str],
+    items_per_article: int = 20,
+    batch_size: int = 50,  # unused, kept for compatibility
+) -> list[dict]:
+    """
+    Загрузить eBay items с лимитом на КАЖДЫЙ артикул.
+
+    ОПТИМИЗИРОВАНО: Один запрос с LATERAL JOIN вместо N запросов.
+    Было: 300 артикулов = 300 запросов (таймаут соединения)
+    Стало: 300 артикулов = 1 запрос
+
+    Args:
+        articles: Список артикулов для загрузки
+        items_per_article: Максимум items на каждый артикул
+        batch_size: Не используется (для обратной совместимости)
+
+    Returns:
+        Список словарей с данными eBay items
+    """
+    if not articles:
+        return []
+
+    ebay_pool = await get_ebay_pool()
+
+    log.debug(
+        "loading_ebay_items_lateral",
+        articles_count=len(articles),
+        items_per_article=items_per_article,
+    )
+
+    # Один запрос с LATERAL JOIN: top N items для каждого артикула
+    async with ebay_pool.acquire() as conn:
+        rows = await conn.fetch('''
+            SELECT sub.*
+            FROM unnest($1::varchar[]) AS art(article)
+            CROSS JOIN LATERAL (
+                SELECT
+                    i.id,
+                    i.ebay_item_id,
+                    i.title,
+                    i.description,
+                    i.price,
+                    i.shipping_price,
+                    i.total_price,
+                    i.condition,
+                    i.location,
+                    i.articles,
+                    s.seller_name,
+                    art.article as matched_article
+                FROM items i
+                LEFT JOIN sellers s ON i.seller_id = s.id
+                WHERE art.article = ANY(i.articles)
+                ORDER BY i.id DESC
+                LIMIT $2
+            ) sub
+        ''', articles, items_per_article)
+
+    all_items = []
+    for r in rows:
+        item = {
+            'id': r['id'],
+            'number': r['ebay_item_id'],
+            'title': r['title'],
+            'description': r['description'] or '',
+            'price': float(r['total_price'] or r['price'] or 0),
+            'price_without_delivery': float(r['price'] or 0),
+            'delivery_price': float(r['shipping_price'] or 0),
+            'condition': r['condition'] or 'New',
+            'location': r['location'] or '',
+            'seller': r['seller_name'] or '',
+            'articles': r['articles'] or [],
+            'matched_articles_from_db': [r['matched_article']],
+            'smart': r['matched_article'],
+        }
+        all_items.append(item)
+
+    log.info(
+        "ebay_items_loaded_per_article",
+        articles_count=len(articles),
+        items_per_article=items_per_article,
+        total_items=len(all_items),
+    )
+
+    return all_items
