@@ -187,6 +187,9 @@ class Parser:
         """
         Сохранение изображений с SHA256 дедупликацией.
 
+        Использует INSERT ON CONFLICT DO NOTHING — один запрос на изображение.
+        Дубликаты определяются по результату save_image (None = дубликат).
+
         Args:
             listing_id: ID листинга
             images: Список бинарных данных изображений
@@ -203,9 +206,18 @@ class Parser:
             # Вычисление SHA256 хеша
             image_hash = hashlib.sha256(image_bytes).hexdigest()
 
-            # Проверка дубликата
-            exists = await Database.image_exists_by_hash(image_hash)
-            if exists:
+            # Один запрос: INSERT ON CONFLICT DO NOTHING
+            # save_image возвращает image_id или None (дубликат)
+            image_id = await Database.save_image(
+                listing_id,
+                order,
+                image_bytes,
+                image_hash,
+            )
+
+            if image_id is not None:
+                saved_count += 1
+            else:
                 logger.debug(
                     "Image skipped (duplicate)",
                     worker_id=self.worker_id,
@@ -213,16 +225,6 @@ class Parser:
                     image_hash=image_hash[:16],
                 )
                 skipped_count += 1
-                continue
-
-            # Сохранение нового изображения
-            await Database.save_image(
-                listing_id,
-                order,
-                image_bytes,
-                image_hash,
-            )
-            saved_count += 1
 
         return saved_count, skipped_count
 
