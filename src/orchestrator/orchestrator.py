@@ -18,7 +18,7 @@ from datetime import datetime
 
 from collections import defaultdict
 
-from ..config import config
+from ..config import config, Config
 from ..models import (
     EbayListing,
     ArticleGroup,
@@ -60,7 +60,11 @@ class Orchestrator:
         use_real_avito_parser: bool = False,
         use_real_agent1: bool = False,
         db_pool=None,
+        custom_config: Optional[Config] = None,
     ):
+        # Используем переданный config или глобальный
+        self._config = custom_config or config
+
         self.session_manager = session_manager or SessionManager()
         self.input_processor = EbayInputProcessor()
         self.db_pool = db_pool
@@ -80,7 +84,7 @@ class Orchestrator:
         if agent_1 is not None:
             self.agent_1 = agent_1
         elif use_real_agent1 and db_pool is not None:
-            self.agent_1 = Agent1(config, db_pool)
+            self.agent_1 = Agent1(self._config, db_pool)
         else:
             self.agent_1 = MockAgent1()
 
@@ -89,9 +93,9 @@ class Orchestrator:
         self.results_storage = MockResultsStorage(self.session_manager)
 
         # Семафоры для ограничения параллелизма
-        self._agent1_sem = asyncio.Semaphore(config.AGENT1_SEMAPHORE)
-        self._agent2_sem = asyncio.Semaphore(config.AGENT2_SEMAPHORE)
-        self._websearch_sem = asyncio.Semaphore(config.WEBSEARCH_SEMAPHORE)
+        self._agent1_sem = asyncio.Semaphore(self._config.AGENT1_SEMAPHORE)
+        self._agent2_sem = asyncio.Semaphore(self._config.AGENT2_SEMAPHORE)
+        self._websearch_sem = asyncio.Semaphore(self._config.WEBSEARCH_SEMAPHORE)
 
         # Автодеплой воркеров
         self._deployment_controller: Optional[DeploymentController] = None
@@ -249,7 +253,10 @@ class Orchestrator:
         self, session_id: int, groups: list[ArticleGroup]
     ) -> list[ArticleGroup]:
         """
-        Этап 2: Avito Parser для ВСЕХ групп параллельно.
+        Этап 2: Avito Parser для ВСЕХ групп ПОСЛЕДОВАТЕЛЬНО.
+
+        ВАЖНО: Группы обрабатываются последовательно (не параллельно),
+        чтобы избежать конфликта нескольких progress bar на одной позиции.
 
         Pre-filtering: использует минимальную цену eBay из группы для
         фильтрации объявлений Avito ДО парсинга.
@@ -258,40 +265,56 @@ class Orchestrator:
 
         @alg: orchestrator/process-stage-avito-parser
         """
+        from tqdm import tqdm
+
         logger.info("stage_avito_parser_start", groups=len(groups))
 
-        # Храним newly_parsed для каждой группы
-        newly_parsed_map: dict[str, int] = {}
-
-        async def process_one(group: ArticleGroup) -> ArticleGroup:
-            # Вычисляем минимальную eBay цену для pre-filtering
-            min_ebay_price = min(item.price for item in group.items)
-
-            result = await self.avito_parser.parse(
-                group,
-                min_ebay_price=min_ebay_price,
-                margin_percent=config.MARGIN_PERCENT,
-                margin_min=config.MARGIN_MIN_USD,
-            )
-            newly_parsed_map[group.smart] = result.newly_parsed
-            group.avito_listings = result.listings  # Сохраняем listings для Agent 1
-            return group
-
-        results = await asyncio.gather(
-            *[process_one(g) for g in groups],
-            return_exceptions=True,
-        )
+        # Progress bar включаем только для реального AvitoParser
+        use_progress = isinstance(self.avito_parser, AvitoParser)
 
         kept = []
-        for r in results:
-            if isinstance(r, Exception):
-                logger.exception("avito_parser_failed", error=str(r))
-            else:
-                group = r
-                # Decision: check-need-agent1
-                newly_parsed = newly_parsed_map.get(group.smart, 0)
-                group._newly_parsed = newly_parsed  # временно храним
+
+        # ОДИН progress bar для всех групп (последовательная обработка)
+        pbar = None
+        if use_progress and len(groups) > 1:
+            pbar = tqdm(
+                total=len(groups),
+                desc="Avito Parser",
+                unit="groups",
+                position=0,
+                leave=True,
+            )
+
+        for group in groups:
+            try:
+                # Вычисляем минимальную eBay цену для pre-filtering
+                min_ebay_price = min(item.price for item in group.items)
+
+                result = await self.avito_parser.parse(
+                    group,
+                    min_ebay_price=min_ebay_price,
+                    margin_percent=config.MARGIN_PERCENT,
+                    margin_min=config.MARGIN_MIN_USD,
+                    enable_progress_bar=False,  # НЕ создаём вложенные pbar
+                    log_callback=tqdm.write if pbar else None,
+                )
+
+                group.avito_listings = result.listings
+                group._newly_parsed = result.newly_parsed
                 kept.append(group)
+
+                if pbar:
+                    pbar.update(1)
+                    pbar.set_postfix(
+                        newly=result.newly_parsed,
+                        cache=result.from_cache,
+                    )
+
+            except Exception as e:
+                logger.exception("avito_parser_failed", smart=group.smart, error=str(e))
+
+        if pbar:
+            pbar.close()
 
         logger.info("stage_avito_parser_complete", kept=len(kept))
         return kept
@@ -308,22 +331,55 @@ class Orchestrator:
 
         @alg: orchestrator/process-stage-agent-1
         """
+        from tqdm import tqdm
+        from datetime import datetime
+
         logger.info("stage_agent_1_start", groups=len(groups))
+
+        # Разделитель этапов
+        print("─" * 60)
+
+        # Progress bar для групп (только если > 1)
+        pbar = None
+        if len(groups) > 1:
+            pbar = tqdm(
+                total=len(groups),
+                desc="Agent1",
+                unit="groups",
+                position=0,
+                leave=True,
+            )
 
         kept = []
 
         async def process_one(group: ArticleGroup) -> tuple[ArticleGroup, bool, str]:
-            """Возвращает (group, keep, reason)."""
+            """Возвращает (group, keep, reason). БЕЗ обновления progress bar!"""
             newly_parsed = getattr(group, "_newly_parsed", 0)
 
             # Decision: check-need-agent1
             if newly_parsed > 0:
+                # Лог: API запрос
+                timestamp = datetime.now().strftime("%H:%M:%S")
+                photos_count = len(getattr(group, 'avito_listings', []))
+                if pbar:
+                    tqdm.write(f"[{timestamp}] [AGENT1] {group.smart}: API request ({photos_count} photos)...")
+                else:
+                    logger.info(f"agent1_api_request", smart_article=group.smart, photos=photos_count)
+
                 # Нужен Agent 1
                 async with self._agent1_sem:
                     result = await self.agent_1.filter_originals(group)
                     group.original_count = result.original_count
                     group.reference_photos = result.reference_photos
                     group.min_price_avito_rub = result.min_price_avito_rub
+
+                    # Лог: результат
+                    timestamp = datetime.now().strftime("%H:%M:%S")
+                    min_price = result.min_price_avito_rub or 0
+                    if pbar:
+                        tqdm.write(f"[{timestamp}] [AGENT1] {group.smart}: {result.original_count} originals, min={min_price} RUB")
+                    else:
+                        logger.info(f"agent1_result", smart_article=group.smart, originals=result.original_count)
 
                     # === ВРЕМЕННО: сохранение результатов Agent 1 в JSON ===
                     self._save_agent1_results(group, result)
@@ -344,17 +400,30 @@ class Orchestrator:
             return_exceptions=True,
         )
 
+        # Обновление progress bar ПОСЛЕ gather (атомарно, без race condition)
         for r in results:
             if isinstance(r, Exception):
                 logger.exception("agent_1_failed", error=str(r))
+                if pbar:
+                    pbar.update(1)  # Считаем даже ошибки
                 continue
 
             group, keep, reason = r
+            if pbar:
+                pbar.update(1)  # Обновляем ЗДЕСЬ, не в корутине
             if keep:
                 kept.append(group)
             else:
                 # REJECT всей группы
                 await self._reject_group(session_id, group, reason)
+
+        # Закрытие progress bar и финальный отчёт
+        if pbar:
+            pbar.close()
+            timestamp = datetime.now().strftime("%H:%M:%S")
+            tqdm.write(f"[{timestamp}] [AGENT1] Complete: {len(groups)} groups")
+            tqdm.write(f"  Kept: {len(kept)}")
+            tqdm.write(f"  Rejected: {len(groups) - len(kept)}")
 
         logger.info("stage_agent_1_complete", kept=len(kept))
         return kept

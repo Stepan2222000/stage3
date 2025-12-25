@@ -4,7 +4,7 @@ Avito Parser — адаптер для библиотеки avito_data_scrape.
 Преобразует вызовы от Orchestrator в вызовы библиотеки парсинга.
 """
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Callable, Any
 
 import structlog
 
@@ -90,6 +90,8 @@ class AvitoParser:
         min_ebay_price: Optional[Decimal] = None,
         margin_percent: Optional[float] = None,
         margin_min: Optional[float] = None,
+        enable_progress_bar: bool = False,
+        log_callback: Optional[Callable[[str], Any]] = None,
     ) -> AvitoParserResult:
         """
         Парсинг Avito для группы товаров.
@@ -111,6 +113,8 @@ class AvitoParser:
             min_ebay_price: Минимальная цена eBay для pre-filtering (опционально)
             margin_percent: Процент маржи для расчёта (из конфига)
             margin_min: Минимальная маржа в USD (из конфига)
+            enable_progress_bar: Включить tqdm progress bar для ожидания задач
+            log_callback: Функция для вывода логов над progress bar
         """
         # 1-2. Собрать артикулы
         articles = self._collect_articles(group)
@@ -135,6 +139,8 @@ class AvitoParser:
                 min_ebay_price=min_ebay_price,
                 margin_percent=margin_percent,
                 margin_min=margin_min,
+                enable_progress_bar=enable_progress_bar,
+                log_callback=log_callback,
             )
         except Exception as e:
             logger.exception("controller_error", smart=group.smart, error=str(e))
@@ -243,6 +249,8 @@ class MockAvitoParser:
         min_ebay_price: Optional[Decimal] = None,
         margin_percent: Optional[float] = None,
         margin_min: Optional[float] = None,
+        enable_progress_bar: bool = False,
+        log_callback: Optional[Callable[[str], Any]] = None,
     ) -> AvitoParserResult:
         """
         Парсинг Avito для группы (mock).
@@ -254,6 +262,8 @@ class MockAvitoParser:
             min_ebay_price: Минимальная цена eBay для pre-filtering (игнорируется в mock)
             margin_percent: Процент маржи (игнорируется в mock)
             margin_min: Минимальная маржа (игнорируется в mock)
+            enable_progress_bar: Игнорируется в mock
+            log_callback: Игнорируется в mock
         """
         if group.smart in self._responses:
             return self._responses[group.smart]

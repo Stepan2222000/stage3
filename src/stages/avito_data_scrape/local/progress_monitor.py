@@ -138,6 +138,34 @@ class ProgressMonitor:
         """Форматирование описания для tqdm."""
         return f"pending={stats.pending} processing={stats.processing} failed={stats.failed}"
 
+    def log(self, message: str, source: str = "AVITO"):
+        """
+        Вывод лога над progress bar.
+
+        Использует tqdm.write() чтобы логи появлялись над progress bar,
+        а сам progress bar оставался закреплённым внизу терминала.
+        """
+        from datetime import datetime
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        formatted = f"[{timestamp}] [{source}] {message}"
+
+        if self._pbar:
+            tqdm.write(formatted)
+        else:
+            print(formatted)
+
+    def log_summary(self, completed: int, failed: int, total: int, source: str = "AVITO"):
+        """
+        Вывод финальной статистики парсинга.
+        """
+        self.log(f"Parsing complete: {total} tasks", source)
+        if self._pbar:
+            tqdm.write(f"  Completed: {completed}")
+            tqdm.write(f"  Failed: {failed}")
+        else:
+            print(f"  Completed: {completed}")
+            print(f"  Failed: {failed}")
+
     async def start_monitoring(self) -> TaskStats:
         """
         Запуск мониторинга с поллингом.
@@ -173,12 +201,23 @@ class ProgressMonitor:
         Вывод финального отчёта.
 
         REQ-INF-003-3: Финальный отчёт.
+        Использует tqdm.write() для корректного отображения над progress bar.
         """
-        print("\n" + "=" * 50)
-        print("Scraping completed!")
-        print(f"Total: {stats.total}, Completed: {stats.completed}, "
-              f"Failed: {stats.failed}, Removed: {stats.removed}")
-        print("=" * 50)
+        lines = [
+            "",
+            "=" * 50,
+            "Scraping completed!",
+            f"Total: {stats.total}, Completed: {stats.completed}, "
+            f"Failed: {stats.failed}, Removed: {stats.removed}",
+            "=" * 50,
+        ]
+
+        if self._pbar:
+            for line in lines:
+                tqdm.write(line)
+        else:
+            for line in lines:
+                print(line)
 
         logger.info(
             "Scraping completed",

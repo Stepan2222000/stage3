@@ -11,6 +11,7 @@ REQ-INF-001: SSH deploy с логином/паролем, rsync, docker-compose.
 import asyncio
 import subprocess
 from dataclasses import dataclass, field
+from datetime import datetime
 from functools import wraps
 from typing import Optional, Callable, TypeVar, Any
 import structlog
@@ -98,12 +99,22 @@ class Deployer:
         servers: list[ServerConfig],
         db_config: DatabaseConfig = None,
         local_container_path: str = "container/",
-        remote_path: str = "/root/avito-scraper"
+        remote_path: str = "/root/avito-scraper",
+        log_callback: Optional[Callable[[str], None]] = None,
     ):
         self.servers = servers
         self.db_config = db_config or DatabaseConfig()
         self.local_container_path = local_container_path
         self.remote_path = remote_path
+        self.log_callback = log_callback
+
+    def _log(self, message: str, source: str = "AVITO"):
+        """Вывод лога через callback или structlog."""
+        if self.log_callback:
+            timestamp = datetime.now().strftime("%H:%M:%S")
+            self.log_callback(f"[{timestamp}] [{source}] {message}")
+        else:
+            logger.info(message)
 
     async def deploy_to_servers(self) -> list[DeployResult]:
         """
@@ -137,6 +148,7 @@ class Deployer:
 
         try:
             # 1. Копирование файлов через rsync
+            self._log(f"Deploy → {server.host}: rsync...")
             await self._copy_container(server)
             log.info("Files copied via rsync")
 
@@ -145,11 +157,13 @@ class Deployer:
             log.info("Environment file generated")
 
             # 3. Сборка Docker образа
+            self._log(f"Deploy → {server.host}: docker build...")
             await self._docker_compose_build(server)
             log.info("Docker image built")
 
             # 4. Запуск контейнера
             await self._docker_compose_up(server)
+            self._log(f"Deploy → {server.host}: started ({server.workers_count} workers)")
             log.info("Container started")
 
             log.info("Deploy successful")
@@ -160,6 +174,7 @@ class Deployer:
             )
 
         except Exception as e:
+            self._log(f"Deploy → {server.host}: FAILED - {e}", "ERROR")
             log.error("Deploy failed", error=str(e))
             return DeployResult(
                 server=server.host,
@@ -214,22 +229,22 @@ class Deployer:
         """
         Сборка Docker образа с зависимостями.
 
-        REQ-INF-001-3: docker-compose build --no-cache.
+        REQ-INF-001-3: docker compose build (с кэшем для ускорения).
         """
         await self._ssh_exec(
             server,
-            f"cd {self.remote_path} && docker-compose build --no-cache"
+            f"cd {self.remote_path} && docker compose build"
         )
 
     async def _docker_compose_up(self, server: ServerConfig):
         """
         Запуск контейнера.
 
-        REQ-INF-001-3: docker-compose up -d.
+        REQ-INF-001-3: docker compose up -d.
         """
         await self._ssh_exec(
             server,
-            f"cd {self.remote_path} && docker-compose up -d"
+            f"cd {self.remote_path} && docker compose up -d"
         )
 
     async def stop_all_servers(self):
@@ -250,7 +265,7 @@ class Deployer:
         try:
             await self._ssh_exec(
                 server,
-                f"cd {self.remote_path} && docker-compose down"
+                f"cd {self.remote_path} && docker compose down"
             )
             logger.info("Server stopped", host=server.host)
         except Exception as e:

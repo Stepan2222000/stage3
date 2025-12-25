@@ -447,6 +447,8 @@ class Controller:
         min_ebay_price: Optional[Decimal] = None,
         margin_percent: Optional[float] = None,
         margin_min: Optional[float] = None,
+        enable_progress_bar: bool = False,
+        log_callback: Optional[Any] = None,
     ) -> Dict[str, ArticleResult]:
         """
         Обработка списка артикулов с кэшированием.
@@ -579,6 +581,8 @@ class Controller:
                 pending_ids,
                 timeout_seconds=timeout_seconds,
                 poll_interval=poll_interval,
+                enable_progress_bar=enable_progress_bar,
+                log_callback=log_callback,
             )
 
             # 6. Получить новые спарсенные данные
@@ -607,6 +611,8 @@ class Controller:
         avito_ids: List[str],
         timeout_seconds: int = 300,
         poll_interval: int = 5,
+        enable_progress_bar: bool = False,
+        log_callback: Optional[Any] = None,
     ) -> Dict[str, str]:
         """
         Ожидание завершения парсинга задач.
@@ -615,6 +621,8 @@ class Controller:
             avito_ids: Список avito_item_id для отслеживания
             timeout_seconds: Максимальное время ожидания
             poll_interval: Интервал проверки статусов
+            enable_progress_bar: Включить tqdm progress bar
+            log_callback: Функция для вывода логов (обычно tqdm.write)
 
         Returns:
             Dict[avito_item_id] → final_status (completed, failed, removed, timeout)
@@ -628,43 +636,78 @@ class Controller:
 
         logger.info(f"Waiting for {len(avito_ids)} tasks (timeout={timeout_seconds}s)...")
 
-        while pending_ids:
-            # Проверить статусы
-            statuses = await Database.get_task_statuses_by_avito_ids(list(pending_ids))
+        # Инициализация tqdm если включён progress bar
+        pbar = None
+        if enable_progress_bar:
+            from tqdm import tqdm
+            pbar = tqdm(
+                total=len(avito_ids),
+                desc="Avito Parsing",
+                unit="tasks",
+                position=0,
+                leave=True,
+            )
 
-            # Обработать завершённые
-            for avito_id in list(pending_ids):
-                status = statuses.get(avito_id, "unknown")
-                if status in ("completed", "failed", "removed"):
-                    final_statuses[avito_id] = status
-                    pending_ids.discard(avito_id)
+        try:
+            while pending_ids:
+                # Проверить статусы
+                statuses = await Database.get_task_statuses_by_avito_ids(list(pending_ids))
 
-            if not pending_ids:
-                break
+                # Обработать завершённые
+                for avito_id in list(pending_ids):
+                    status = statuses.get(avito_id, "unknown")
+                    if status in ("completed", "failed", "removed"):
+                        final_statuses[avito_id] = status
+                        pending_ids.discard(avito_id)
 
-            # Проверить таймаут
-            elapsed = time.time() - start_time
-            if elapsed > timeout_seconds:
-                logger.warning(
-                    f"Timeout after {elapsed:.1f}s, {len(pending_ids)} tasks still pending"
-                )
-                for avito_id in pending_ids:
-                    final_statuses[avito_id] = "timeout"
-                break
+                if not pending_ids:
+                    break
 
-            # Вывести прогресс
-            done = len(avito_ids) - len(pending_ids)
-            elapsed = time.time() - start_time
-            logger.info(f"Parsing progress: {done}/{len(avito_ids)} done ({len(pending_ids)} pending) [{elapsed:.0f}s]")
+                # Проверить таймаут
+                elapsed = time.time() - start_time
+                if elapsed > timeout_seconds:
+                    msg = f"Timeout after {elapsed:.1f}s, {len(pending_ids)} tasks still pending"
+                    logger.warning(msg)
+                    if pbar and log_callback:
+                        log_callback(msg)
+                    for avito_id in pending_ids:
+                        final_statuses[avito_id] = "timeout"
+                    break
 
-            await asyncio.sleep(poll_interval)
+                # Обновление progress bar
+                done = len(avito_ids) - len(pending_ids)
+                completed_count = sum(1 for s in final_statuses.values() if s == "completed")
+                failed_count = sum(1 for s in final_statuses.values() if s in ("failed", "removed", "timeout"))
+
+                if pbar:
+                    pbar.n = done
+                    pbar.set_postfix(completed=completed_count, failed=failed_count)
+                    pbar.refresh()
+                else:
+                    elapsed = time.time() - start_time
+                    logger.info(f"Parsing progress: {done}/{len(avito_ids)} done ({len(pending_ids)} pending) [{elapsed:.0f}s]")
+
+                await asyncio.sleep(poll_interval)
+
+        finally:
+            if pbar:
+                pbar.close()
 
         completed = sum(1 for s in final_statuses.values() if s == "completed")
         failed = sum(1 for s in final_statuses.values() if s in ("failed", "timeout"))
         removed = sum(1 for s in final_statuses.values() if s == "removed")
         elapsed = time.time() - start_time
 
-        logger.info(
-            f"Parsing done: {completed} success, {failed} failed, {removed} removed [{elapsed:.0f}s]"
-        )
+        # Финальный отчёт
+        if log_callback:
+            from datetime import datetime
+            timestamp = datetime.now().strftime("%H:%M:%S")
+            log_callback(f"[{timestamp}] [AVITO] Parsing complete: {len(avito_ids)} tasks")
+            log_callback(f"  Completed: {completed}")
+            log_callback(f"  Failed: {failed} (removed: {removed})")
+        else:
+            logger.info(
+                f"Parsing done: {completed} success, {failed} failed, {removed} removed [{elapsed:.0f}s]"
+            )
+
         return final_statuses

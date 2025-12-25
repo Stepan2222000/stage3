@@ -12,6 +12,7 @@ from .deployer import Deployer, DeployResult
 from .deployment_controller import DeploymentController
 from .progress_monitor import ProgressMonitor, TaskStats
 from .controller import Controller
+from .log_streamer import LogStreamer, MultiServerLogStreamer
 
 __all__ = [
     # Конфигурация
@@ -29,4 +30,7 @@ __all__ = [
     # Мониторинг
     "ProgressMonitor",
     "TaskStats",
+    # SSH streaming логов
+    "LogStreamer",
+    "MultiServerLogStreamer",
 ]
