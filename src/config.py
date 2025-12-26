@@ -3,6 +3,7 @@
 """
 import os
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,10 @@ class Config:
 
     # Логирование
     AGENT1_SAVE_RAW_RESPONSE: bool = True
+
+    # Фильтрация самых дешёвых объявлений для расчёта min_price
+    # None = все объявления, N = оставить только N самых дешёвых
+    AGENT1_TOP_CHEAPEST: Optional[int] = None
 
     # Database (ebay_validation_info — общая БД с avito_data_scrape)
     DB_HOST: str = os.getenv("DB_HOST", "81.30.105.134")

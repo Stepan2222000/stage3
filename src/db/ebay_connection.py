@@ -60,6 +60,8 @@ async def get_ebay_pool() -> asyncpg.Pool:
                 **EBAY_DB_CONFIG,
                 min_size=1,
                 max_size=5,
+                command_timeout=60,  # таймаут на SQL запросы
+                max_inactive_connection_lifetime=60.0,  # автоудаление неактивных соединений
             )
             log.info("ebay_pool_created", database=EBAY_DB_CONFIG['database'])
         return _ebay_pool

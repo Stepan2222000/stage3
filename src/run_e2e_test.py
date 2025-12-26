@@ -25,6 +25,7 @@ import asyncio
 import json
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 from decimal import Decimal
 from datetime import datetime
@@ -37,11 +38,12 @@ sys.path.insert(0, str(project_root))
 
 from src.models import EbayListing
 from src.orchestrator.orchestrator import Orchestrator
-from src.config import config
-from src.db.connection import get_pool
+from src.config import config, Config
+from src.db.connection import get_pool, load_min_prices_from_cache
 from src.db.ebay_connection import (
     get_available_articles,
     load_ebay_items,
+    load_ebay_items_per_article,
     close_pools as close_ebay_pools,
 )
 
@@ -169,6 +171,80 @@ def convert_db_items_to_listings(db_items: list[dict]) -> list[EbayListing]:
     return listings
 
 
+async def pre_filter_listings(
+    listings: list[EbayListing],
+    pool,
+    margin_percent: float = 0.40,
+    delivery_usd: float = 18.0,
+) -> tuple[list[EbayListing], dict]:
+    """
+    Предварительная фильтрация eBay объявлений по экономической формуле.
+
+    Формула: ebay_price <= min_price_avito × (1 - margin) - delivery
+
+    Args:
+        listings: список eBay объявлений
+        pool: asyncpg connection pool
+        margin_percent: маржа (0.40 = 40%)
+        delivery_usd: стоимость доставки в USD
+
+    Returns:
+        (filtered_listings, stats)
+    """
+    # 1. Собираем уникальные smart_article
+    smart_articles = list({l.smart for l in listings if l.smart})
+
+    # 2. Загружаем min_price_avito из кэша
+    min_prices = await load_min_prices_from_cache(pool, smart_articles)
+
+    # 3. Фильтруем объявления
+    filtered = []
+    stats = {
+        "total": len(listings),
+        "no_smart": 0,
+        "no_cache": 0,
+        "price_too_high": 0,
+        "passed": 0,
+        "by_article": {},  # статистика по артикулам
+    }
+
+    for listing in listings:
+        # Нет smart_article — пропускаем
+        if not listing.smart:
+            stats["no_smart"] += 1
+            continue
+
+        # Инициализируем статистику артикула
+        if listing.smart not in stats["by_article"]:
+            stats["by_article"][listing.smart] = {
+                "total": 0, "passed": 0, "rejected": 0, "no_cache": 0
+            }
+        stats["by_article"][listing.smart]["total"] += 1
+
+        # Нет в кэше — пропускаем
+        min_price = min_prices.get(listing.smart)
+        if min_price is None:
+            stats["no_cache"] += 1
+            stats["by_article"][listing.smart]["no_cache"] += 1
+            continue
+
+        # Расчёт max_buy_price = min_price × 0.60 - $18
+        multiplier = Decimal(str(1 - margin_percent))
+        delivery = Decimal(str(delivery_usd))
+        max_buy = min_price * multiplier - delivery
+
+        # Проверка
+        if listing.price <= max_buy:
+            filtered.append(listing)
+            stats["passed"] += 1
+            stats["by_article"][listing.smart]["passed"] += 1
+        else:
+            stats["price_too_high"] += 1
+            stats["by_article"][listing.smart]["rejected"] += 1
+
+    return filtered, stats
+
+
 async def interactive_mode() -> dict:
     """
     Интерактивный режим выбора параметров теста.
@@ -212,9 +288,9 @@ async def interactive_mode() -> dict:
 
     print(f"\nВыбрано артикулов: {len(selected_articles)}")
 
-    # Лимит items
-    default_limit = 20
-    limit_input = input(f"Лимит items [{default_limit}]: ").strip()
+    # Лимит артикулов
+    default_limit = 10
+    limit_input = input(f"Лимит артикулов [{default_limit}]: ").strip()
     limit = int(limit_input) if limit_input else default_limit
 
     # Режим работы
@@ -237,6 +313,7 @@ async def run_e2e_test(
     use_real_avito: bool = True,
     use_real_agent1: bool = True,
     source: str = "db",
+    top_cheapest: int = None,
 ) -> dict:
     """
     Запуск E2E теста.
@@ -246,6 +323,7 @@ async def run_e2e_test(
         use_real_avito: Использовать реальный Avito Parser
         use_real_agent1: Использовать реальный Agent 1
         source: Источник данных ("db" или путь к файлу)
+        top_cheapest: Оставить только N самых дешёвых объявлений (None = все)
 
     Returns:
         Результаты теста
@@ -288,10 +366,18 @@ async def run_e2e_test(
 
     # Создание Orchestrator
     print("\n[2/4] Создание Orchestrator...")
+
+    # Кастомный config если задан top_cheapest
+    custom_config = None
+    if top_cheapest is not None:
+        custom_config = replace(config, AGENT1_TOP_CHEAPEST=top_cheapest)
+        print(f"      Top cheapest: {top_cheapest} объявлений")
+
     orchestrator = Orchestrator(
         use_real_avito_parser=use_real_avito,
         use_real_agent1=use_real_agent1,
         db_pool=db_pool,
+        custom_config=custom_config,
     )
 
     # Запуск пайплайна
@@ -388,8 +474,14 @@ async def main():
     parser.add_argument(
         '--limit',
         type=int,
+        default=10,
+        help='Ограничить количество артикулов (по умолчанию: 10)'
+    )
+    parser.add_argument(
+        '--items-per-article',
+        type=int,
         default=20,
-        help='Ограничить количество items (по умолчанию: 20)'
+        help='Максимум eBay items на каждый артикул (по умолчанию: 20)'
     )
     parser.add_argument(
         '--mock-avito',
@@ -400,6 +492,17 @@ async def main():
         '--mock-agent1',
         action='store_true',
         help='Использовать mock вместо реального Agent 1'
+    )
+    parser.add_argument(
+        '--top-cheapest',
+        type=int,
+        default=None,
+        help='Оставить только N самых дешёвых объявлений для расчёта min_price (по умолчанию: все)'
+    )
+    parser.add_argument(
+        '--pre-filter',
+        action='store_true',
+        help='Предварительная фильтрация: оставить только объявления, которые могут пройти валидацию по цене (маржа 40%%, доставка $18)'
     )
 
     args = parser.parse_args()
@@ -424,25 +527,42 @@ async def main():
             if args.all_articles:
                 print("Загрузка всех артикулов из пересечения...")
                 available = await get_available_articles()
-                selected_articles = [a['article'] for a in available]
+                # --limit ограничивает количество АРТИКУЛОВ
+                if args.limit and args.limit < len(available):
+                    selected_articles = [a['article'] for a in available[:args.limit]]
+                else:
+                    selected_articles = [a['article'] for a in available]
             else:
                 selected_articles = [a.strip() for a in args.articles.split(',')]
 
-            print(f"Артикулы: {selected_articles}")
-            print(f"Лимит: {args.limit}")
+            print(f"Артикулов: {len(selected_articles)}")
+            print(f"Items на артикул: {args.items_per_article}")
+            if len(selected_articles) <= 10:
+                print(f"Артикулы: {selected_articles}")
 
             print("\nЗагрузка eBay items из БД...")
-            db_items = await load_ebay_items(selected_articles, args.limit)
+            # Загружаем items с лимитом на каждый артикул
+            db_items = await load_ebay_items_per_article(
+                selected_articles,
+                items_per_article=args.items_per_article
+            )
             listings = convert_db_items_to_listings(db_items)
-            source = f"db:{','.join(selected_articles)}"
+            print(f"Загружено items: {len(listings)}")
+            source = f"db:{len(selected_articles)}_articles"
 
         else:
             # Интерактивный режим
             params = await interactive_mode()
+            # limit в интерактивном режиме = количество артикулов
+            selected_articles = params['articles'][:params['limit']] if params['limit'] else params['articles']
             print(f"\nЗагрузка eBay items из БД...")
-            db_items = await load_ebay_items(params['articles'], params['limit'])
+            db_items = await load_ebay_items_per_article(
+                selected_articles,
+                items_per_article=20  # default для интерактивного режима
+            )
             listings = convert_db_items_to_listings(db_items)
-            source = f"db:{','.join(params['articles'])}"
+            print(f"Загружено items: {len(listings)}")
+            source = f"db:{len(selected_articles)}_articles"
             args.mock_avito = not params['use_real_avito']
             args.mock_agent1 = not params['use_real_agent1']
 
@@ -450,12 +570,55 @@ async def main():
             print("❌ Нет данных для тестирования!")
             sys.exit(1)
 
+        # Предварительная фильтрация (если включена)
+        if args.pre_filter:
+            print("\n" + "=" * 60)
+            print("ПРЕДВАРИТЕЛЬНАЯ ФИЛЬТРАЦИЯ")
+            print("=" * 60)
+            print("Формула: ebay_price <= min_price_avito × 0.60 - $18")
+            print("  (маржа 40%, доставка $18)")
+
+            # Подключаемся к БД для получения min_price из кэша
+            try:
+                db_pool = await get_pool()
+            except Exception as e:
+                print(f"\n❌ Ошибка подключения к БД: {e}")
+                sys.exit(1)
+
+            original_count = len(listings)
+            listings, stats = await pre_filter_listings(listings, db_pool)
+
+            print(f"\n--- Результаты ---")
+            print(f"  Всего объявлений:      {stats['total']}")
+            print(f"  Без smart_article:     {stats['no_smart']}")
+            print(f"  Нет в кэше:            {stats['no_cache']}")
+            print(f"  Цена слишком высокая:  {stats['price_too_high']}")
+            print(f"  ✅ Прошли фильтр:      {stats['passed']}")
+
+            if stats["by_article"]:
+                print(f"\n--- По артикулам ---")
+                for article, data in stats["by_article"].items():
+                    if data["no_cache"] > 0:
+                        print(f"  {article}: нет в кэше ({data['no_cache']})")
+                    else:
+                        print(f"  {article}: {data['passed']}/{data['total']} прошли")
+
+            if not listings:
+                print("\n❌ Ни одно объявление не прошло предфильтрацию!")
+                print("   Возможные причины:")
+                print("   - min_price_avito не заполнен в кэше")
+                print("   - eBay цены выше расчётного max_buy_price")
+                sys.exit(1)
+
+            print(f"\n✅ После фильтрации: {len(listings)} из {original_count}")
+
         # Запуск теста
         results = await run_e2e_test(
             listings=listings,
             use_real_avito=not args.mock_avito,
             use_real_agent1=not args.mock_agent1,
             source=source,
+            top_cheapest=args.top_cheapest,
         )
 
         # Сохранение результатов

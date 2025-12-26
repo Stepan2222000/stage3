@@ -300,6 +300,9 @@ class Agent1:
         чтобы min_price соответствовала тем же объявлениям,
         что учитываются в original_count.
 
+        Если config.AGENT1_TOP_CHEAPEST задан — берёт только N самых
+        дешёвых объявлений для расчёта min_price.
+
         @alg: agent-1/calc-min-price
         """
         prices = []
@@ -314,6 +317,19 @@ class Agent1:
 
         if not prices:
             return None
+
+        # Фильтрация топ N самых дешёвых (если задано)
+        top_n = self.config.AGENT1_TOP_CHEAPEST
+        if top_n is not None and len(prices) > top_n:
+            original_count = len(prices)
+            # Сортируем по возрастанию и берём N самых дешёвых
+            prices = sorted(prices)[:top_n]
+            log.info(
+                "top_cheapest_filter_applied",
+                top_n=top_n,
+                original_count=original_count,
+                filtered_count=len(prices),
+            )
 
         return Decimal(str(min(prices)))
 
