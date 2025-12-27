@@ -5,13 +5,20 @@ Tasks волны W1:
 - 1.1 orchestrator/start — точка входа
 - 1.2 orchestrator/init-session — инициализация сессии
 - 1.3 orchestrator/group-by-smart-article — группировка по smart_article
+
+Task волны W2:
+- 2.1 orchestrator/process-stage-kb-check — этап KB Check
 """
+import asyncio
 import logging
 from collections import defaultdict
 from datetime import datetime
 from typing import Optional
 
 from src.db.connection import find_smart_by_article, close_smart_db_pool
+from src.kb_check.checker import KBChecker
+from src.kb_check.loader import KBDataLoader
+from src.kb_check.models import KBCheckResult, NextStage
 from src.models import (
     EbayListing,
     Session,
@@ -230,6 +237,78 @@ async def group_by_smart_article(
     )
 
     return groups, skipped
+
+
+# =============================================================================
+# Волна W2: KB Check
+# =============================================================================
+
+
+async def process_stage_kb_check(
+    batch_result: BatchResult,
+) -> dict[NextStage, list[KBCheckResult]]:
+    """@alg: orchestrator/process-stage-kb-check
+
+    Этап KB Check: пакетная загрузка + параллельная обработка.
+
+    Режим: БЕЗ СЕМАФОРА (быстрые операции с БД).
+
+    Шаги:
+    1. Пакетная загрузка данных из БД (один запрос)
+    2. Параллельная проверка всех групп
+    3. Группировка результатов по next_stage
+
+    Returns:
+        Словарь: NextStage -> список KBCheckResult
+    """
+    groups = batch_result.groups
+
+    if not groups:
+        logger.info("KB Check: нет групп для проверки")
+        return {stage: [] for stage in NextStage}
+
+    logger.info(f"KB Check: обработка {len(groups)} групп...")
+
+    # Шаг 1: Пакетная загрузка данных
+    smart_articles = [g.smart_article for g in groups]
+    loader = KBDataLoader()
+    kb_data_map = await loader.load_batch(smart_articles)
+
+    # Шаг 2: Параллельная проверка групп
+    checker = KBChecker()
+
+    async def safe_check(group: SmartArticleGroup) -> KBCheckResult:
+        """Обёртка для безопасного вызова checker.check()."""
+        kb_data = kb_data_map.get(group.smart_article)
+        try:
+            return await checker.check(group, kb_data)
+        except Exception as e:
+            logger.error(f"Ошибка проверки группы {group.smart_article}: {e}")
+            # При ошибке — отправляем на Avito Parser для повторной обработки
+            return KBCheckResult(
+                smart_article=group.smart_article,
+                next_stage=NextStage.AVITO_PARSER,
+                kb_data=kb_data,
+            )
+
+    # Параллельный запуск всех проверок
+    results = await asyncio.gather(*[safe_check(group) for group in groups])
+
+    # Шаг 3: Группировка по next_stage
+    grouped: dict[NextStage, list[KBCheckResult]] = {stage: [] for stage in NextStage}
+    for result in results:
+        grouped[result.next_stage].append(result)
+
+    # Логирование результатов
+    logger.info(
+        f"KB Check завершён: "
+        f"REJECT={len(grouped[NextStage.REJECT])}, "
+        f"AVITO={len(grouped[NextStage.AVITO_PARSER])}, "
+        f"WEB_SEARCH={len(grouped[NextStage.WEB_SEARCH])}, "
+        f"AGENT2={len(grouped[NextStage.AGENT2])}"
+    )
+
+    return grouped
 
 
 def _get_first_article(item: EbayListing) -> Optional[str]:

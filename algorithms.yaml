@@ -101,7 +101,8 @@ algorithms:
           Сессия = один запуск программы = один пакет
         type: start
         file: src/orchestrator/orchestrator.py
-        impl_status: partial
+        impl_status: full
+        verified: true
         docs: ebay-listing-structure
         flow:
           - init-session
@@ -133,7 +134,8 @@ algorithms:
           - Все товары уже обработаны → сессия завершается сразу
         type: process
         file: src/orchestrator/orchestrator.py
-        impl_status: partial
+        impl_status: full
+        verified: true
         flow:
           - group-by-smart-article
 
@@ -169,7 +171,8 @@ algorithms:
           - Один smart_article для всех товаров → одна группа
         type: process
         file: src/orchestrator/orchestrator.py
-        impl_status: partial
+        impl_status: full
+        verified: true
         flow:
           - process-stage-kb-check
 
@@ -179,6 +182,9 @@ algorithms:
       process-stage-kb-check:
         task: "2.1"
         title: "Этап 1: KB CHECK"
+        file: src/orchestrator/orchestrator.py
+        impl_status: full
+        verified: true
         description: |
           Запуск этапа Проверки в базе знаний для всех групп.
 
@@ -656,6 +662,9 @@ algorithms:
       start:
         task: "2.2"
         title: "Точка входа KB Check"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Проверка артикула в Knowledge Base.
 
@@ -674,7 +683,6 @@ algorithms:
             - Есть ли данные Web Search
 
           TTL для данных:
-          - min_price_avito: настраивается (MIN_PRICE_TTL_DAYS), если устарело — запустить Agent 1
           - Лимит Agent 2: настраивается (AGENT2_LIMIT_TTL_DAYS, по умолчанию 60)
 
           ВАЖНО: KB Check НЕ делает запросов к БД!
@@ -696,6 +704,9 @@ algorithms:
       validate-input-data:
         task: "2.3"
         title: "Валидация входных данных"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Проверка наличия обязательных данных для расчётов.
 
@@ -715,6 +726,9 @@ algorithms:
       check-price-limits:
         task: "2.4"
         title: "Проверка 1: Ценовые лимиты"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Первая проверка Fast Reject: экономический потолок и лимит пользователя.
 
@@ -752,6 +766,9 @@ algorithms:
       check-agent-max:
         task: "2.5"
         title: "Проверка 2: Лимит Agent 2"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Вторая проверка Fast Reject: история Agent 2.
 
@@ -779,6 +796,9 @@ algorithms:
       check-usa-early:
         task: "2.6"
         title: "Проверка 3: Цена США (ранняя)"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Четвёртая проверка Fast Reject: цена в США.
 
@@ -803,6 +823,9 @@ algorithms:
       exit-reject-no-price:
         task: "2.7"
         title: "EXIT: Reject — цена eBay не указана"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Отклонение: цена eBay отсутствует.
 
@@ -818,6 +841,9 @@ algorithms:
       exit-reject-formula:
         task: "2.8"
         title: "EXIT: Reject по формуле"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Отклонение: цена выше математического потолка.
 
@@ -838,6 +864,9 @@ algorithms:
       exit-reject-user:
         task: "2.9"
         title: "EXIT: Reject по лимиту пользователя"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Отклонение: цена выше лимита пользователя.
 
@@ -857,6 +886,9 @@ algorithms:
       exit-reject-agent:
         task: "2.10"
         title: "EXIT: Fast Reject по лимиту Agent 2"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Отклонение на основе истории Agent 2.
 
@@ -877,6 +909,9 @@ algorithms:
       exit-reject-usa:
         task: "2.11"
         title: "EXIT: Reject по цене США"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Отклонение: в США дешевле или так же.
 
@@ -896,6 +931,9 @@ algorithms:
       check-all-data-in-kb:
         task: "2.12"
         title: "Проверка: все данные в KB?"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Проверка возможности early exit и маршрутизация.
 
@@ -930,6 +968,9 @@ algorithms:
       calc-point-1-early-exit:
         task: "2.13"
         title: "Точка 1: Полный расчёт для early exit"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Полный экономический расчёт когда ВСЕ данные есть в KB.
 
@@ -956,6 +997,9 @@ algorithms:
       exit-early-to-agent2:
         task: "2.14"
         title: "EXIT: Early exit к Agent 2"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Переход к Agent 2 через early exit.
 
@@ -978,6 +1022,9 @@ algorithms:
       exit-early-reject:
         task: "2.15"
         title: "EXIT: Невыгодно по данным из KB"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Отклонение на основе данных из KB (early exit).
 
@@ -994,6 +1041,9 @@ algorithms:
       exit-need-web-search:
         task: "2.16"
         title: "EXIT: Нужен Web Search (напрямую)"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Эталонные фото есть, но нет данных Web Search.
 
@@ -1016,6 +1066,9 @@ algorithms:
       exit-need-avito:
         task: "2.17"
         title: "EXIT: Нужен Avito Parser"
+        file: src/kb_check/checker.py
+        impl_status: full
+        verified: true
         description: |
           Нужен Avito Parser для получения/обновления данных.
 

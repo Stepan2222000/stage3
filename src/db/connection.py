@@ -6,12 +6,15 @@ from typing import Optional
 
 import asyncpg
 
-from src.config import SMART_DB_DSN
+from src.config import SMART_DB_DSN, VALIDATION_DB_DSN, VALIDATION_DB_SCHEMA
 
 logger = logging.getLogger(__name__)
 
 # Глобальный пул подключений к БД parts_info (таблица smart)
 _smart_pool: Optional[asyncpg.Pool] = None
+
+# Глобальный пул подключений к БД ebay_validation_info (схема kb)
+_validation_pool: Optional[asyncpg.Pool] = None
 
 
 async def get_smart_db_pool() -> asyncpg.Pool:
@@ -70,3 +73,43 @@ async def find_smart_by_article(article: str) -> Optional[str]:
         return row["smart"]
 
     return None
+
+
+# =============================================================================
+# БД ebay_validation_info (основная рабочая БД, схема kb)
+# =============================================================================
+
+
+async def get_validation_db_pool() -> asyncpg.Pool:
+    """
+    Получить пул подключений к БД ebay_validation_info.
+    Устанавливает search_path на схему kb.
+    """
+    global _validation_pool
+
+    if _validation_pool is None:
+        logger.info("Создание пула подключений к ebay_validation_info...")
+
+        async def init_connection(conn: asyncpg.Connection) -> None:
+            await conn.execute(f"SET search_path TO {VALIDATION_DB_SCHEMA}, public")
+
+        _validation_pool = await asyncpg.create_pool(
+            dsn=VALIDATION_DB_DSN,
+            min_size=1,
+            max_size=10,
+            command_timeout=30,
+            init=init_connection,
+        )
+        logger.info(f"Пул подключений создан (схема: {VALIDATION_DB_SCHEMA})")
+
+    return _validation_pool
+
+
+async def close_validation_db_pool() -> None:
+    """Закрыть пул подключений к ebay_validation_info."""
+    global _validation_pool
+
+    if _validation_pool is not None:
+        _validation_pool.terminate()
+        _validation_pool = None
+        logger.info("Пул подключений к ebay_validation_info закрыт")

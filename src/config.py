@@ -2,6 +2,7 @@
 Конфигурация системы валидации.
 """
 import os
+from decimal import Decimal
 
 # =============================================================================
 # БД parts_info (таблица smart для поиска smart_article)
@@ -16,13 +17,46 @@ SMART_DB_NAME = os.getenv("SMART_DB_NAME", "parts_info")
 SMART_DB_DSN = f"postgresql://{SMART_DB_USER}:{SMART_DB_PASSWORD}@{SMART_DB_HOST}:{SMART_DB_PORT}/{SMART_DB_NAME}"
 
 # =============================================================================
-# БД для сессий и истории обработки (placeholder — данные позже)
+# БД ebay_validation_info (основная рабочая БД)
 # =============================================================================
-# SESSION_DB_HOST = os.getenv("SESSION_DB_HOST", "")
-# SESSION_DB_PORT = int(os.getenv("SESSION_DB_PORT", "5432"))
-# SESSION_DB_USER = os.getenv("SESSION_DB_USER", "")
-# SESSION_DB_PASSWORD = os.getenv("SESSION_DB_PASSWORD", "")
-# SESSION_DB_NAME = os.getenv("SESSION_DB_NAME", "")
+VALIDATION_DB_HOST = os.getenv("VALIDATION_DB_HOST", "81.30.105.134")
+VALIDATION_DB_PORT = int(os.getenv("VALIDATION_DB_PORT", "5401"))
+VALIDATION_DB_USER = os.getenv("VALIDATION_DB_USER", "admin")
+VALIDATION_DB_PASSWORD = os.getenv("VALIDATION_DB_PASSWORD", "Password123")
+VALIDATION_DB_NAME = os.getenv("VALIDATION_DB_NAME", "ebay_validation_info")
+VALIDATION_DB_SCHEMA = os.getenv("VALIDATION_DB_SCHEMA", "kb")
+
+# DSN для asyncpg
+VALIDATION_DB_DSN = f"postgresql://{VALIDATION_DB_USER}:{VALIDATION_DB_PASSWORD}@{VALIDATION_DB_HOST}:{VALIDATION_DB_PORT}/{VALIDATION_DB_NAME}"
+
+# =============================================================================
+# KB Check: Формула маржи
+# =============================================================================
+# max_buy_price = min_price_avito - delivery - margin
+# delivery = weight_kg × $18
+# margin = MAX(min_price_avito × 10%, $20)
+
+DELIVERY_RATE_USD_PER_KG = Decimal(os.getenv("DELIVERY_RATE", "18"))
+MARGIN_PERCENT = Decimal(os.getenv("MARGIN_PERCENT", "0.10"))
+MARGIN_MIN_USD = Decimal(os.getenv("MARGIN_MIN", "20"))
+
+# =============================================================================
+# KB Check: TTL (Time To Live) для данных
+# =============================================================================
+MIN_PRICE_TTL_DAYS = int(os.getenv("MIN_PRICE_TTL_DAYS", "30"))
+AGENT2_LIMIT_TTL_DAYS = int(os.getenv("AGENT2_LIMIT_TTL_DAYS", "60"))
+
+# =============================================================================
+# KB Check: Пороги
+# =============================================================================
+MIN_ORIGINAL_COUNT = int(os.getenv("MIN_ORIGINAL_COUNT", "5"))
+
+# =============================================================================
+# Exchange API: Курс валют
+# =============================================================================
+EXCHANGE_CACHE_TTL_SECONDS = int(os.getenv("EXCHANGE_CACHE_TTL", "3600"))
+EXCHANGE_PRIMARY_URL = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"
+EXCHANGE_FALLBACK_URL = "https://latest.currency-api.pages.dev/v1/currencies/usd.json"
 
 # =============================================================================
 # Логирование
