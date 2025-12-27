@@ -13,6 +13,7 @@ import asyncio
 import logging
 from collections import defaultdict
 from datetime import datetime
+from decimal import Decimal
 from typing import Optional
 
 from src.db.connection import find_smart_by_article, close_smart_db_pool
@@ -25,6 +26,14 @@ from src.models import (
     SessionStatus,
     SmartArticleGroup,
     BatchResult,
+)
+from src.avito.local.models import GroupedAvitoResult
+from src.orchestrator.stages.avito_parser import (
+    expand_smart_articles,
+    build_article_mapping,
+    collect_articles_with_prices,
+    call_avito_module,
+    group_results_back,
 )
 
 logger = logging.getLogger(__name__)
@@ -306,6 +315,70 @@ async def process_stage_kb_check(
         f"AVITO={len(grouped[NextStage.AVITO_PARSER])}, "
         f"WEB_SEARCH={len(grouped[NextStage.WEB_SEARCH])}, "
         f"AGENT2={len(grouped[NextStage.AGENT2])}"
+    )
+
+    return grouped
+
+
+# =============================================================================
+# Волна W3: Avito Parser
+# =============================================================================
+
+
+async def process_stage_avito_parser(
+    kb_results: list[KBCheckResult],
+    groups: list[SmartArticleGroup],
+) -> dict[str, GroupedAvitoResult]:
+    """
+    Этап Avito Parser: подготовка + вызов модуля + группировка.
+
+    Tasks: 3.1-3.5
+
+    Args:
+        kb_results: Результаты KB Check с next_stage=AVITO_PARSER
+        groups: Группы SmartArticleGroup для получения min_ebay_price
+
+    Returns:
+        Dict[smart_article] → GroupedAvitoResult
+    """
+    if not kb_results:
+        logger.info("Avito Parser: нет групп для обработки")
+        return {}
+
+    logger.info(f"Avito Parser: обработка {len(kb_results)} групп...")
+
+    # 3.1 Развернуть smart_article в артикулы
+    expanded = await expand_smart_articles(kb_results)
+
+    if not expanded:
+        logger.warning("Avito Parser: нет артикулов после развёртывания")
+        return {}
+
+    # 3.2 Построить обратный маппинг
+    mapping = build_article_mapping(expanded)
+
+    # Вычислить min_ebay_price для каждой группы
+    min_prices: dict[str, Decimal] = {}
+    for group in groups:
+        if group.items:
+            min_prices[group.smart_article] = min(item.price for item in group.items)
+
+    # 3.3 Собрать данные для модуля
+    articles = collect_articles_with_prices(kb_results, expanded, min_prices)
+
+    if not articles:
+        logger.warning("Avito Parser: нет артикулов после сбора")
+        return {}
+
+    # 3.4 Вызвать модуль Avito
+    results = await call_avito_module(articles)
+
+    # 3.5 Сгруппировать результаты обратно
+    grouped = group_results_back(results, mapping)
+
+    logger.info(
+        f"Avito Parser завершён: {len(grouped)} групп, "
+        f"{sum(g.total for g in grouped.values())} объявлений"
     )
 
     return grouped

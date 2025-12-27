@@ -59,6 +59,30 @@ EXCHANGE_PRIMARY_URL = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@l
 EXCHANGE_FALLBACK_URL = "https://latest.currency-api.pages.dev/v1/currencies/usd.json"
 
 # =============================================================================
+# БД zamer_sys (внешняя БД с объявлениями Avito, ТОЛЬКО ЧТЕНИЕ)
+# =============================================================================
+ZAMER_DB_HOST = os.getenv("ZAMER_DB_HOST", "81.30.105.134")
+ZAMER_DB_PORT = int(os.getenv("ZAMER_DB_PORT", "5419"))
+ZAMER_DB_USER = os.getenv("ZAMER_DB_USER", "admin")
+ZAMER_DB_PASSWORD = os.getenv("ZAMER_DB_PASSWORD", "Password123")
+ZAMER_DB_NAME = os.getenv("ZAMER_DB_NAME", "zamer_sys")
+
+# DSN для asyncpg
+ZAMER_DB_DSN = f"postgresql://{ZAMER_DB_USER}:{ZAMER_DB_PASSWORD}@{ZAMER_DB_HOST}:{ZAMER_DB_PORT}/{ZAMER_DB_NAME}"
+
+# =============================================================================
+# БД eBay (объявления eBay, ebay_the_newestt)
+# =============================================================================
+EBAY_DB_HOST = os.getenv("EBAY_DB_HOST", "81.30.105.134")
+EBAY_DB_PORT = int(os.getenv("EBAY_DB_PORT", "5431"))
+EBAY_DB_USER = os.getenv("EBAY_DB_USER", "admin")
+EBAY_DB_PASSWORD = os.getenv("EBAY_DB_PASSWORD", "Password123")
+EBAY_DB_NAME = os.getenv("EBAY_DB_NAME", "ebay_the_newestt")
+
+# DSN для asyncpg
+EBAY_DB_DSN = f"postgresql://{EBAY_DB_USER}:{EBAY_DB_PASSWORD}@{EBAY_DB_HOST}:{EBAY_DB_PORT}/{EBAY_DB_NAME}"
+
+# =============================================================================
 # Логирование
 # =============================================================================
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")

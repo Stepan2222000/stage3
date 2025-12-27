@@ -53,50 +53,79 @@ max_buy_price = min_price_avito - delivery - margin
 
 ```
 stage3/
-├── src/                          # Исходный код системы валидации
+├── src/                              # Исходный код системы валидации
 │   ├── __init__.py
-│   ├── config.py                 # Конфигурация и константы
-│   ├── models.py                 # Базовые модели данных (Pydantic)
+│   ├── config.py                     # Конфигурация и константы
+│   ├── models.py                     # Базовые модели данных (Pydantic)
 │   │
-│   ├── orchestrator/             # W1: Управление batch-обработкой
+│   ├── orchestrator/                 # W1: Управление batch-обработкой
 │   │   ├── __init__.py
-│   │   └── orchestrator.py       # run_validation_batch(), process_stage_*
+│   │   ├── orchestrator.py           # run_validation_batch(), process_stage_*
+│   │   └── stages/                   # Обработчики отдельных этапов
+│   │       └── avito_parser.py       # W3: Этап парсинга Avito
 │   │
-│   ├── kb_check/                 # W2: Fast Reject — быстрые проверки
+│   ├── kb_check/                     # W2: Fast Reject — быстрые проверки
 │   │   ├── __init__.py
-│   │   ├── models.py             # KBData, KBCheckResult, RejectReason
-│   │   ├── calculations.py       # Формула маржи
-│   │   ├── loader.py             # Пакетная загрузка из БД
-│   │   └── checker.py            # 5 проверок Fast Reject
+│   │   ├── models.py                 # KBData, KBCheckResult, RejectReason
+│   │   ├── calculations.py           # Формула маржи
+│   │   ├── loader.py                 # Пакетная загрузка из БД
+│   │   └── checker.py                # 5 проверок Fast Reject
 │   │
-│   ├── db/                       # Работа с базами данных
+│   ├── avito/                        # W3: Интеграция с Avito
 │   │   ├── __init__.py
-│   │   ├── connection.py         # Пулы подключений (parts_info, validation)
-│   │   └── migrations/           # SQL миграции
-│   │       └── 001_kb_schema.sql # Схема kb для Knowledge Base
+│   │   ├── servers.yaml              # Конфигурация серверов парсинга
+│   │   ├── container/                # Docker-контейнер парсера
+│   │   │   └── app/
+│   │   │       ├── main.py           # Точка входа контейнера
+│   │   │       ├── parser.py         # Логика парсинга страниц
+│   │   │       ├── worker.py         # Worker для обработки задач
+│   │   │       ├── database.py       # Работа с БД из контейнера
+│   │   │       ├── models.py         # Модели данных парсера
+│   │   │       ├── browser_manager.py# Управление браузером
+│   │   │       ├── heartbeat_monitor.py # Мониторинг состояния
+│   │   │       └── logging_config.py # Настройка логирования
+│   │   └── local/                    # Локальное управление парсерами
+│   │       ├── __init__.py
+│   │       ├── controller.py         # Контроллер парсинга
+│   │       ├── models.py             # Модели локального управления
+│   │       └── ssh_deployer.py       # Деплой через SSH
 │   │
-│   └── currency/                 # Курсы валют
+│   ├── db/                           # Работа с базами данных
+│   │   ├── __init__.py
+│   │   ├── connection.py             # Пулы подключений (parts_info, validation)
+│   │   ├── queries.py                # SQL-запросы
+│   │   └── migrations/               # SQL миграции
+│   │       ├── 001_kb_schema.sql     # Схема kb для Knowledge Base
+│   │       └── 003_pre_filter_results.sql # Результаты pre-filter
+│   │
+│   └── currency/                     # Курсы валют
 │       ├── __init__.py
-│       └── exchange.py           # ExchangeRateClient (USD/RUB)
+│       └── exchange.py               # ExchangeRateClient (USD/RUB)
 │
-├── avito_data_scrape/            # Парсер Avito (отдельный модуль)
-│   ├── container/                # Docker-версия
-│   ├── local/                    # Локальная версия
-│   ├── migrations/               # Миграции парсера
-│   ├── proxies.txt               # Список прокси
-│   └── servers.yaml              # Конфигурация серверов
+├── docs/                             # Документация
+│   ├── wave-3-specification.md       # Спецификация Волны 3
+│   └── detail-wave-3.md              # Детали реализации W3
 │
-├── docs/                         # Документация
-│   ├── SYSTEM_SPECIFICATION.md   # Полная спецификация системы
-│   ├── detail-wave-2.md          # Детали Волны 2
-│   └── implementation-context-w2.md # Контекст реализации W2
+├── .claude/                          # Конфигурация Claude Code
+│   ├── agents/                       # Субагенты
+│   │   ├── task-context.md           # Сбор контекста задачи
+│   │   ├── code-validator.md         # Валидация код↔YAML
+│   │   └── memory-validator.md       # Валидация памяти
+│   ├── skills/                       # Скиллы (команды /)
+│   │   ├── implement/                # /implement — реализация задач
+│   │   ├── validate/                 # /validate — проверка кода
+│   │   ├── detail/                   # /detail — детализация волн
+│   │   ├── apply-detail/             # /apply-detail — применение детализации
+│   │   └── task-context/             # /task-context — контекст задачи
+│   └── context/                      # Контекстные файлы
 │
-├── algorithms.yaml               # Спецификация алгоритмов (YAML)
-├── FLOWCHART.md                  # Сгенерированная Mermaid-диаграмма
-├── TASK_INDEX.md                 # Индекс задач по волнам
-├── generate_flowchart.py         # Генератор диаграммы из YAML
-├── generate_task_index.py        # Генератор индекса задач
-└── CLAUDE.md                     # Этот файл (инструкции для AI)
+├── algorithms.yaml                   # Спецификация алгоритмов (YAML)
+├── FLOWCHART.md                      # Сгенерированная Mermaid-диаграмма
+├── TASK_INDEX.md                     # Индекс задач по волнам
+├── AGENTS.md                         # Документация по агентам
+├── generate_flowchart.py             # Генератор диаграммы из YAML
+├── generate_task_index.py            # Генератор индекса задач
+└── CLAUDE.md                         # Этот файл (инструкции для AI)
 ```
 
 ## Модули и их назначение
@@ -108,6 +137,12 @@ stage3/
 | `init_session()` | 1.2 | Создание сессии, дедупликация |
 | `group_by_smart_article()` | 1.3 | Группировка по smart_article |
 | `process_stage_kb_check()` | 2.1 | Запуск этапа KB Check |
+| `process_stage_avito_parser()` | 3.1 | Запуск этапа Avito Parser |
+
+**stages/** — отдельные обработчики этапов:
+| Файл | Назначение |
+|------|------------|
+| `avito_parser.py` | W3: Логика этапа парсинга Avito (группировка, запросы, сохранение) |
 
 ### kb_check/ (W2) — Fast Reject
 | Файл | Назначение |
@@ -119,8 +154,28 @@ stage3/
 
 Результаты: `REJECT` (невыгоден) / `AVITO_PARSER` (нужны данные) / `WEB_SEARCH` (нужна цена США) / `AGENT2` (early exit)
 
+### avito/ (W3) — Интеграция с Avito
+
+**container/app/** — Docker-контейнер парсера (работает на удалённых серверах):
+| Файл | Назначение |
+|------|------------|
+| `main.py` | Точка входа, FastAPI-сервер |
+| `parser.py` | Парсинг страниц Avito (playwright) |
+| `worker.py` | Worker для обработки задач из очереди |
+| `database.py` | Работа с PostgreSQL |
+| `models.py` | Pydantic-модели парсера |
+| `browser_manager.py` | Управление экземплярами браузера |
+| `heartbeat_monitor.py` | Мониторинг состояния воркеров |
+
+**local/** — локальное управление парсерами:
+| Файл | Назначение |
+|------|------------|
+| `controller.py` | Контроллер: создание задач, опрос результатов |
+| `models.py` | Модели: `ParseTask`, `ParseResult`, `ServerConfig` |
+| `ssh_deployer.py` | Деплой контейнеров через SSH |
+
 ### db/ — Базы данных
-`connection.py` — пулы asyncpg, `migrations/` — SQL миграции
+`connection.py` — пулы asyncpg, `queries.py` — SQL-запросы, `migrations/` — SQL миграции
 
 | БД | Хост | Схема | Данные |
 |----|------|-------|--------|
@@ -142,11 +197,12 @@ stage3/
 |-------|--------|--------|-------|
 | W1 | orchestrator | ✅ verified | 1.1-1.3 |
 | W2 | kb_check | ✅ verified | 2.1-2.17 |
-| W3 | avito_parser | 🔜 planned | 3.1-3.7 |
+| W3 | avito (parser) | 🔄 in progress | 3.1-3.7 |
 | W4 | agent_1 | 🔜 planned | 4.1-4.19 |
 | W5 | web_search | 🔜 planned | 5.1-5.13 |
 | W6 | agent_2 | 🔜 planned | 6.1-6.15 |
 | W7 | results_storage | 🔜 planned | 7.1-7.8 |
+
 
 ---
 
@@ -176,7 +232,7 @@ exit-need-avito:      exit-need-avito:
 **Правило 4:** Структура: `ORCHESTRATOR → [KB-CHECK/AVITO-PARSER/AGENT-1/WEB-SEARCH/AGENT-2] → exit → ORCHESTRATOR → RESULTS-STORAGE → finalize → [ФИНАЛЬНЫЙ EXIT]`
 
 ## Перед изменением YAML
-1. Прочитать ВЕСЬ файл (не части!)
+1. Прочитать файл 
 2. Понять полную картину связей
 3. Найти все затронутые места
 4. Проверить на противоречия
@@ -335,25 +391,6 @@ description: |
 
 ---
 
-# Работа с algorithms.yaml (ручное редактирование)
-
-**Для реализации кода — `/implement`.** Этот раздел про ручное редактирование YAML.
-
-**Шаги:**
-1. **Обсуждение** — вопросы: где? какое поведение? новый шаг или изменение?
-2. **Анализ** — прочитать ВЕСЬ файл, понять картину, найти все упоминания, проверить нет ли похожего
-3. **Проверка** — нет дублирования? flow-ссылки существуют?
-4. **Изменение** — план → Edit tool (не переписывать файл!) → удалять старое
-5. **Генерация** — `python generate_flowchart.py`, проверить FLOWCHART.md
-6. **Синхронизация** — добавить `@alg:` в код (опционально)
-
-**Сценарии:**
-- **Добавление:** читаю YAML → проверяю похожее → создаю algorithm+steps → связываю flow → перегенерирую → @alg:
-- **Изменение:** читаю → нахожу → проверяю противоречия → изменяю → перегенерирую
-- **Рефакторинг:** ищу дубли → создаю shared step → заменяю ссылками → перегенерирую
-
----
-
 # Скиллы и субагенты
 
 ## Скиллы (вызываются пользователем)
@@ -377,8 +414,5 @@ description: |
 
 `/implement 3.2` → task-context (контекст) → вопросы? → код + @alg: → /validate (авто) → 2-4 code-validator → отчёт → подтверждение → исправления
 
-**Принципы:** Claude Code — координатор, субагенты — исполнители (параллельно), пользователь — арбитр.
+**Принципы:** Claude Code — координатор, субагенты — ресерчеры (параллельно), пользователь — арбитр.
 
-**Полный цикл:** `/spec-to-yaml` → (impl опц.) → `/implement` → подтверждение → `python generate_flowchart.py`
-
-**Документация:** `docs/implement_validate_workflow.md`

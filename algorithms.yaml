@@ -237,6 +237,10 @@ algorithms:
           Пример: smart_article "SPARK-001" разворачивается в:
           ["90919-01253", "9091901253", "DENSO-K20PR", "NGK-BKR6E"]
         type: process
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-28
         flow:
           - build-article-mapping
 
@@ -255,6 +259,10 @@ algorithms:
           - "DENSO-K20PR" → "SPARK-001"
           - "OIL-FILTER-123" → "FILTER-002"
         type: process
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-28
         flow:
           - collect-articles-with-prices
 
@@ -275,6 +283,10 @@ algorithms:
           Важно: ОДИН вызов модуля на ВСЕ артикулы,
           а не по одному вызову на группу.
         type: process
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-28
         flow:
           - call-avito-module
 
@@ -299,6 +311,10 @@ algorithms:
           Обработка ошибок:
           - Ошибка модуля → критическая ошибка batch
         type: process
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-28
         docs: avito-parser-api
         flow:
           - avito-parser/start
@@ -321,6 +337,10 @@ algorithms:
           - Всего объявлений
           - Из кэша / новых / ошибок
         type: process
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
+        verified_date: 2025-12-28
         flow:
           - check-need-agent1
 
@@ -338,6 +358,9 @@ algorithms:
           - Переход к проверке валидности кэша
           - Проверяется статус Авито и количество оригиналов из KB
         type: decision
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
         flow:
           - process-stage-agent-1: "есть новые объявления"
           - check-cache-valid: "всё из кэша"
@@ -367,6 +390,9 @@ algorithms:
 
           Критично: При отсутствии новых объявлений ситуация не изменится!
         type: decision
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
         flow:
           - check-web-search-data: "кэш валиден"
           - reject-no-avito-data: "нет данных Авито"
@@ -388,6 +414,9 @@ algorithms:
           - Создать запись отклонения
           - Обоснование: "На Авито нет объявлений по этому артикулу"
         type: error
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
         flow:
           - results-storage/start
 
@@ -404,6 +433,9 @@ algorithms:
           Причина отклонения: недостаточно оригиналов в кэше
           Обоснование: "Ранее недостаточно оригиналов, новых объявлений нет"
         type: error
+        file: src/orchestrator/stages/avito_parser.py
+        impl_status: full
+        verified: true
         flow:
           - results-storage/start
 
@@ -1194,6 +1226,9 @@ algorithms:
           - parts_info (порт 5404) — справочник, ТОЛЬКО ЧТЕНИЕ
           - validation_info (порт 5401) — наша база, ЧТЕНИЕ/ЗАПИСЬ
         type: start
+        file: src/avito/local/controller.py
+        impl_status: full
+        verified: true
         docs: avito-parser-api
         flow:
           - fetch-from-zamer
@@ -1222,6 +1257,9 @@ algorithms:
           - zamer_sys недоступен → retry 3 раза с exponential backoff
           - После 3 попыток → критическая ошибка
         type: process
+        file: src/avito/local/controller.py
+        impl_status: full
+        verified: true
         flow:
           - pre-filter
 
@@ -1256,6 +1294,9 @@ algorithms:
           Граничные случаи:
           - Все объявления отфильтрованы → пустой результат → REJECT
         type: process
+        file: src/avito/local/controller.py
+        impl_status: full
+        verified: true
         flow:
           - prepare-tasks
 
@@ -1282,6 +1323,9 @@ algorithms:
           Граничные случаи:
           - Все объявления в кэше → парсинг не нужен, деплой пропускаем
         type: process
+        file: src/avito/local/controller.py
+        impl_status: full
+        verified: true
         flow:
           - run-parsing
 
@@ -1339,6 +1383,9 @@ algorithms:
           - ВСЕ серверы упали → критическая ошибка batch
           - Объявление без фото → COMPLETED + warning в last_error
         type: process
+        file: src/avito/local/ssh_deployer.py
+        impl_status: full
+        verified: true
         flow:
           - collect-results
 
@@ -1364,6 +1411,9 @@ algorithms:
           - Часть FAILED → работаем с тем что есть
           - Пустой результат → Orchestrator обработает как REJECT
         type: process
+        file: src/avito/local/controller.py
+        impl_status: full
+        verified: true
         flow:
           - exit-results
 
@@ -1388,6 +1438,9 @@ algorithms:
 
           Важно: цена в РУБЛЯХ (конвертация в USD — задача Orchestrator)
         type: exit
+        file: src/avito/local/controller.py
+        impl_status: full
+        verified: true
         flow:
           - orchestrator/group-results-back
 
