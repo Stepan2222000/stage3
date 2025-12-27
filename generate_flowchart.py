@@ -31,6 +31,8 @@ def parse_args():
                         help='Имя проекта (avito, ...)')
     parser.add_argument('--all', '-a', action='store_true',
                         help='Показать все алгоритмы включая infrastructure (hidden: true)')
+    parser.add_argument('--wave', '-w', type=int, default=None,
+                        help='Фильтр по волне: показать только шаги с task="N.*"')
     parser.add_argument('--validate', '-v', action='store_true',
                         help='Только проверка связности (без генерации)')
     parser.add_argument('--force', '-f', action='store_true',
@@ -73,7 +75,24 @@ DEFAULT_STYLES = {
     "error": "fill:#4a2020,color:#feb2b2,stroke:#e07020,stroke-width:2px,text-align:left",
     "exit": "fill:#1a202c,color:#a0aec0,stroke:#e07020,stroke-width:1px,text-align:left",
     "warning": "fill:#3d3d20,color:#ecc94b,stroke:#e07020,stroke-width:2px,text-align:left",
+    "boundary": "fill:#1a365d,color:#90cdf4,stroke:#4299e1,stroke-width:2px,stroke-dasharray:5 5",
 }
+
+# Маппинг номеров волн на эмодзи
+# Эмодзи декоративные — просто визуально различают волны в диаграмме
+# Каждый проект определяет свои волны по контрольным точкам
+WAVE_EMOJIS = {
+    1: "🔵",
+    2: "🟢",
+    3: "🟠",
+    4: "🟡",
+    5: "🔴",
+    6: "🟣",
+    7: "⚪",
+    8: "🟤",
+    9: "⚫",
+}
+WAVE_EMOJI_FALLBACK = "🔘"  # Для волн > 9
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -136,6 +155,50 @@ def escape_mermaid_text(text: str) -> str:
     text = text.replace("%%BR%%", "<br>")
 
     return text
+
+
+def parse_task(task: str) -> Tuple[Optional[int], Optional[int]]:
+    """Парсинг поля task: "X.Y" → (wave_num, task_num).
+
+    Args:
+        task: Строка вида "2.3", "10.15", etc.
+
+    Returns:
+        (wave_num, task_num) или (None, None) если формат неверный
+    """
+    if not task or not isinstance(task, str):
+        return None, None
+
+    parts = task.split(".")
+    if len(parts) != 2:
+        return None, None
+
+    try:
+        wave_num = int(parts[0])
+        task_num = int(parts[1])
+        return wave_num, task_num
+    except ValueError:
+        return None, None
+
+
+def get_wave_marker(task: str) -> str:
+    """Получить маркер волны из поля task.
+
+    Формат: "🟢 2.3 |" для task="2.3"
+
+    Args:
+        task: Значение поля task (например "2.3")
+
+    Returns:
+        Маркер вида "🟢 2.3 |" или "" если task отсутствует/некорректен
+    """
+    wave_num, task_num = parse_task(task)
+
+    if wave_num is None:
+        return ""
+
+    emoji = WAVE_EMOJIS.get(wave_num, WAVE_EMOJI_FALLBACK)
+    return f"{emoji} {task} |"
 
 
 def smart_wrap(text: str, max_width: int = 60, min_tail: int = 20) -> str:
@@ -310,24 +373,38 @@ def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", m
     - Сохраняет структуру при рендеринге
     - Защита от коротких "хвостов" (1-2 слова на строке)
 
-    Title выделяется жирным на отдельной строке.
-    Если есть docs — добавляется индикатор 📚.
-    Если есть file — добавляется маркер @alg для поиска в коде.
-    Если есть impl_status — добавляется иконка статуса реализации.
+    Формат заголовка: 🟢 2.1 | [ГОТОВО] 📚 **title**
+    - Маркер волны (если есть task)
+    - Статус реализации (если есть file + impl_status)
+    - Индикатор документации (если есть docs)
+    - Заголовок жирным
     """
     parts = []
 
     # Заголовок (всегда на отдельной строке)
     title = step_data.get("title", "")
     if title:
-        # Иконка статуса реализации (в начале)
+        header_parts = []
+
+        # 1. Маркер волны (если есть task)
+        task = step_data.get("task", "")
+        wave_marker = get_wave_marker(task)
+        if wave_marker:
+            header_parts.append(wave_marker)
+
+        # 2. Статус реализации (если есть file)
         impl_icon = get_impl_status_icon(step_data)
         if impl_icon:
-            title = f"{impl_icon} {title}"
-        # Иконка документации
+            header_parts.append(impl_icon)
+
+        # 3. Иконка документации
         if step_data.get("docs"):
-            title = f"📚 {title}"
-        parts.append(f"**{title}**")
+            header_parts.append("📚")
+
+        # 4. Заголовок жирным
+        header_parts.append(f"**{title}**")
+
+        parts.append(" ".join(header_parts))
 
     # Маркер для поиска в коде (показываем @alg: вместо имени файла)
     if "file" in step_data and alg_name and step_name:
@@ -367,6 +444,16 @@ def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", m
         if desc_parts:
             parts.append("<br>".join(desc_parts))
 
+    # Impl (техническая реализация) — отделяем линией
+    if "impl" in step_data:
+        impl = step_data["impl"].strip()
+        # Показываем ВСЕ строки impl
+        impl_lines = impl.split("\n")
+        impl_text = "<br>".join(line.strip() for line in impl_lines if line.strip())
+        if impl_text:
+            parts.append("─────────────────────")  # Разделитель
+            parts.append(f"**impl:**<br>{impl_text}")
+
     # Title и description разделяем <br>
     return "<br>".join(parts)
 
@@ -394,12 +481,13 @@ def resolve_step_reference(ref: str, current_algorithm: str, all_algorithms: dic
     return None
 
 
-def generate_mermaid(data: dict, show_all: bool = False) -> str:
+def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[int] = None) -> str:
     """Генерировать Mermaid код - ОДИН БЛОК со всеми алгоритмами
 
     Args:
         data: Данные из algorithms.yaml
         show_all: Если True, показывать все алгоритмы включая hidden: true
+        wave_filter: Если указано, показывать только шаги с task="N.*"
 
     По умолчанию алгоритмы с hidden: true (обычно infrastructure) скрываются.
     Используй --all для показа всех.
@@ -407,7 +495,15 @@ def generate_mermaid(data: dict, show_all: bool = False) -> str:
     # wrappingWidth: ширина текста до переноса (default 200)
     # padding: внутренний отступ узла (default 15)
     init_config = "%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25}} }%%"
-    lines = ["# FLOWCHART", "", "```mermaid", init_config, "flowchart TD"]
+
+    # Заголовок зависит от фильтра
+    if wave_filter is not None:
+        emoji = WAVE_EMOJIS.get(wave_filter, WAVE_EMOJI_FALLBACK)
+        header = f"# FLOWCHART — Волна {wave_filter} {emoji}"
+    else:
+        header = "# FLOWCHART"
+
+    lines = [header, "", "```mermaid", init_config, "flowchart TD"]
 
     all_algorithms = data.get("algorithms", {})
 
@@ -428,18 +524,117 @@ def generate_mermaid(data: dict, show_all: bool = False) -> str:
     edges: list[tuple[str, str, str]] = []
     node_types: dict[str, list[str]] = {t: [] for t in NODE_SHAPES}
 
+    # Для фильтрации по волне: собираем ID шагов этой волны
+    wave_step_ids: Set[str] = set()
+
+    # Для граничных связей при фильтрации по волне
+    boundary_entries: Set[str] = set()  # Узлы волны с входящими из других волн
+    boundary_exits: Set[str] = set()    # Узлы волны с исходящими в другие волны
+    boundary_entry_sources: Dict[str, Set[str]] = defaultdict(set)  # target -> set of source waves
+    boundary_exit_targets: Dict[str, Set[str]] = defaultdict(set)   # source -> set of target waves
+
+    # Первый проход: собираем все ID шагов текущей волны
+    if wave_filter is not None:
+        for alg_name, alg_data in algorithms.items():
+            if "steps" not in alg_data:
+                continue
+            for step_name, step_data in alg_data["steps"].items():
+                task = step_data.get("task", "")
+                wave_num, _ = parse_task(task)
+                if wave_num == wave_filter:
+                    node_id = make_node_id(alg_name, step_name)
+                    wave_step_ids.add(node_id)
+
+    # Второй проход: собираем ВСЕ связи и определяем граничные
+    all_edges_for_boundary: list[tuple[str, str, str, Optional[int], Optional[int]]] = []
+    for alg_name, alg_data in algorithms.items():
+        if "steps" not in alg_data:
+            continue
+        for step_name, step_data in alg_data["steps"].items():
+            node_id = make_node_id(alg_name, step_name)
+            source_task = step_data.get("task", "")
+            source_wave, _ = parse_task(source_task)
+
+            if "flow" in step_data:
+                for flow_item in step_data["flow"]:
+                    if isinstance(flow_item, str):
+                        target_ref = flow_item
+                        label = ""
+                    elif isinstance(flow_item, dict):
+                        target_ref = list(flow_item.keys())[0]
+                        condition_data = flow_item[target_ref]
+                        if isinstance(condition_data, dict):
+                            label = condition_data.get("label", "")
+                        elif isinstance(condition_data, str):
+                            label = condition_data
+                        else:
+                            label = ""
+                    else:
+                        continue
+
+                    target_id = resolve_step_reference(target_ref, alg_name, algorithms)
+                    if not target_id:
+                        continue
+
+                    # Определяем волну цели
+                    target_wave = None
+                    for t_alg_name, t_alg_data in algorithms.items():
+                        if "steps" not in t_alg_data:
+                            continue
+                        for t_step_name, t_step_data in t_alg_data["steps"].items():
+                            if make_node_id(t_alg_name, t_step_name) == target_id:
+                                t_task = t_step_data.get("task", "")
+                                target_wave, _ = parse_task(t_task)
+                                break
+
+                    all_edges_for_boundary.append((node_id, target_id, label, source_wave, target_wave))
+
+    # Определяем граничные связи
+    if wave_filter is not None:
+        for from_id, to_id, label, source_wave, target_wave in all_edges_for_boundary:
+            from_in_wave = from_id in wave_step_ids
+            to_in_wave = to_id in wave_step_ids
+
+            # Входящая в волну извне
+            if not from_in_wave and to_in_wave:
+                boundary_entries.add(to_id)
+                if source_wave is not None:
+                    boundary_entry_sources[to_id].add(f"W{source_wave}")
+
+            # Исходящая из волны наружу
+            if from_in_wave and not to_in_wave:
+                boundary_exits.add(from_id)
+                if target_wave is not None:
+                    boundary_exit_targets[from_id].add(f"W{target_wave}")
+
     # Проходим по ВСЕМ алгоритмам в ОДНОМ блоке
     for alg_name, alg_data in algorithms.items():
         if "steps" not in alg_data:
             continue
+
+        # Фильтруем шаги по волне (если указан фильтр)
+        steps_to_render = []
+        for step_name, step_data in alg_data["steps"].items():
+            if wave_filter is not None:
+                task = step_data.get("task", "")
+                wave_num, _ = parse_task(task)
+                if wave_num != wave_filter:
+                    continue  # Пропускаем шаги не из этой волны
+            steps_to_render.append((step_name, step_data))
+
+        if not steps_to_render:
+            continue  # Нет шагов этой волны в алгоритме
 
         # Комментарий-разделитель для алгоритма
         lines.append(f"")
         lines.append(f"    %% === {alg_data.get('title', alg_name).upper()} ===")
         lines.append(f"")
 
-        for step_name, step_data in alg_data["steps"].items():
+        for step_name, step_data in steps_to_render:
             node_id = make_node_id(alg_name, step_name)
+            if wave_filter is None:
+                wave_step_ids.add(node_id)
+
             node_type = step_data.get("type", "process")
             node_text = format_node_text(step_data, alg_name, step_name)
             node_text = escape_mermaid_text(node_text)
@@ -474,12 +669,51 @@ def generate_mermaid(data: dict, show_all: bool = False) -> str:
                                 if edge not in edges:
                                     edges.append(edge)
 
-    # Добавляем ВСЕ связи
+    # Добавляем граничные узлы при фильтрации по волне
+    if wave_filter is not None and (boundary_entries or boundary_exits):
+        lines.append(f"")
+        lines.append(f"    %% === ГРАНИЧНЫЕ ТОЧКИ (связи с другими волнами) ===")
+        lines.append(f"")
+
+        # Входные точки
+        for entry_node in sorted(boundary_entries):
+            sources = boundary_entry_sources.get(entry_node, set())
+            sources_str = ", ".join(sorted(sources)) if sources else "другие волны"
+            stub_id = f"ENTRY_{entry_node}"
+            lines.append(f'    {stub_id}(["⬅️ из {sources_str}"])')
+            if "boundary" not in node_types:
+                node_types["boundary"] = []
+            node_types["boundary"].append(stub_id)
+            edges.append((stub_id, entry_node, ""))
+
+        # Выходные точки
+        for exit_node in sorted(boundary_exits):
+            targets = boundary_exit_targets.get(exit_node, set())
+            targets_str = ", ".join(sorted(targets)) if targets else "другие волны"
+            stub_id = f"EXIT_{exit_node}"
+            lines.append(f'    {stub_id}(["➡️ в {targets_str}"])')
+            if "boundary" not in node_types:
+                node_types["boundary"] = []
+            node_types["boundary"].append(stub_id)
+            edges.append((exit_node, stub_id, ""))
+
+        # Добавляем stub IDs в wave_step_ids чтобы связи отобразились
+        for entry_node in boundary_entries:
+            wave_step_ids.add(f"ENTRY_{entry_node}")
+        for exit_node in boundary_exits:
+            wave_step_ids.add(f"EXIT_{exit_node}")
+
+    # Добавляем связи
     lines.append(f"")
     lines.append(f"    %% === СВЯЗИ ===")
     lines.append(f"")
 
     for from_id, to_id, label in edges:
+        # При фильтрации по волне показываем только связи внутри волны
+        if wave_filter is not None:
+            if from_id not in wave_step_ids or to_id not in wave_step_ids:
+                continue
+
         if label:
             label = escape_mermaid_text(label)
             lines.append(f'    {from_id} -->|"{label}"| {to_id}')
@@ -714,6 +948,369 @@ def analyze_connectivity(data: dict, include_hidden: bool = False) -> dict:
     }
 
 
+def filter_algorithms(data: dict, include_hidden: bool = False) -> dict:
+    """
+    Фильтрация алгоритмов по hidden флагу.
+
+    Args:
+        data: Данные из algorithms.yaml
+        include_hidden: Если True, включать алгоритмы с hidden: true
+
+    Returns:
+        Отфильтрованный dict алгоритмов
+    """
+    all_algorithms = data.get('algorithms', {})
+
+    if include_hidden:
+        return all_algorithms
+
+    return {
+        name: alg for name, alg in all_algorithms.items()
+        if not alg.get('hidden', False)
+    }
+
+
+def collect_step_info(algorithms: dict) -> Dict[str, dict]:
+    """
+    Собрать информацию о всех шагах для валидации.
+
+    Returns:
+        Dict[node_id] → {wave, task_num, task, type, title}
+    """
+    step_info: Dict[str, dict] = {}
+
+    for alg_name, alg_data in algorithms.items():
+        if "steps" not in alg_data:
+            continue
+        for step_name, step_data in alg_data["steps"].items():
+            node_id = f"{alg_name}/{step_name}"
+            task = step_data.get("task", "")
+            wave_num, task_num = parse_task(task)
+            step_info[node_id] = {
+                "wave": wave_num,
+                "task_num": task_num,
+                "task": task,
+                "type": step_data.get("type", "process"),
+                "title": step_data.get("title", step_name)
+            }
+
+    return step_info
+
+
+def resolve_target_id(target_ref: str, current_algorithm: str, step_info: dict) -> Optional[str]:
+    """
+    Резолвинг ссылки на шаг с учётом существования в step_info.
+
+    Args:
+        target_ref: Ссылка ("step" или "algorithm/step")
+        current_algorithm: Текущий алгоритм для локальных ссылок
+        step_info: Словарь с информацией о шагах
+
+    Returns:
+        node_id если найден, иначе None
+    """
+    if "/" in target_ref:
+        # Полная ссылка: algorithm/step
+        target_id = target_ref
+    else:
+        # Локальная ссылка: сначала в текущем алгоритме
+        target_id = f"{current_algorithm}/{target_ref}"
+
+        # Если не найден — ищем в других алгоритмах
+        if target_id not in step_info:
+            for node_id in step_info.keys():
+                if node_id.endswith(f"/{target_ref}"):
+                    target_id = node_id
+                    break
+
+    # Проверяем существование
+    if target_id in step_info:
+        return target_id
+
+    return None  # Не найден (битая ссылка или hidden)
+
+
+def validate_wave_closure(data: dict, include_hidden: bool = False) -> dict:
+    """
+    Валидация закрытости волн.
+
+    Правило: Exit-узел должен быть в той же волне, где логика, которая к нему приводит.
+
+    Returns:
+        {
+            "violations": List[dict],  # [{source, target, source_wave, target_wave}]
+            "is_valid": bool
+        }
+    """
+    algorithms = filter_algorithms(data, include_hidden)
+    step_info = collect_step_info(algorithms)
+
+    violations = []
+
+    # Проверяем каждый flow
+    for alg_name, alg_data in algorithms.items():
+        if "steps" not in alg_data:
+            continue
+        for step_name, step_data in alg_data["steps"].items():
+            source_id = f"{alg_name}/{step_name}"
+            source_info = step_info.get(source_id, {})
+            source_wave = source_info.get("wave")
+
+            if source_wave is None:
+                continue  # Шаг без волны — пропускаем
+
+            flow = step_data.get("flow", [])
+            targets = extract_flow_targets(flow)
+
+            for target_ref in targets:
+                # Резолвим ссылку (с проверкой существования)
+                target_id = resolve_target_id(target_ref, alg_name, step_info)
+                if target_id is None:
+                    continue  # Битая ссылка или hidden — проверяется в connectivity
+
+                target_info = step_info[target_id]
+                target_type = target_info.get("type")
+                target_wave = target_info.get("wave")
+
+                # Проверяем только переходы К exit-узлам
+                if target_type != "exit":
+                    continue
+
+                if target_wave is None:
+                    continue  # Exit без волны — пропускаем
+
+                # НАРУШЕНИЕ: exit в другой волне!
+                if source_wave != target_wave:
+                    violations.append({
+                        "source": source_id,
+                        "source_task": source_info.get("task"),
+                        "source_title": source_info.get("title"),
+                        "target": target_id,
+                        "target_task": target_info.get("task"),
+                        "target_title": target_info.get("title"),
+                        "source_wave": source_wave,
+                        "target_wave": target_wave,
+                    })
+
+    return {
+        "violations": violations,
+        "is_valid": len(violations) == 0
+    }
+
+
+def validate_task_order(data: dict, include_hidden: bool = False) -> dict:
+    """
+    Валидация порядка task в flow.
+
+    Правило: Если B зависит от A (flow A → B), то task A должен быть ≤ task B.
+    Обратные переходы (к меньшему task) — warning.
+
+    Returns:
+        {
+            "backward_flows": List[dict],  # Внутриволновые обратные переходы
+            "cross_wave_backward": List[dict],  # Межволновые возвраты
+            "is_valid": bool
+        }
+    """
+    algorithms = filter_algorithms(data, include_hidden)
+    step_info = collect_step_info(algorithms)
+
+    backward_flows = []
+    cross_wave_backward = []
+
+    for alg_name, alg_data in algorithms.items():
+        if "steps" not in alg_data:
+            continue
+        for step_name, step_data in alg_data["steps"].items():
+            source_id = f"{alg_name}/{step_name}"
+            source_info = step_info.get(source_id, {})
+            source_wave = source_info.get("wave")
+            source_task_num = source_info.get("task_num")
+
+            if source_wave is None:
+                continue
+
+            flow = step_data.get("flow", [])
+            targets = extract_flow_targets(flow)
+
+            for target_ref in targets:
+                target_id = resolve_target_id(target_ref, alg_name, step_info)
+                if target_id is None:
+                    continue
+
+                target_info = step_info[target_id]
+                target_wave = target_info.get("wave")
+                target_task_num = target_info.get("task_num")
+
+                if target_wave is None:
+                    continue
+
+                # Межволновой возврат (W3 → W1)
+                if target_wave < source_wave:
+                    cross_wave_backward.append({
+                        "source": source_id,
+                        "source_task": source_info.get("task"),
+                        "target": target_id,
+                        "target_task": target_info.get("task"),
+                    })
+
+                # Внутриволновой обратный переход (2.5 → 2.1)
+                elif target_wave == source_wave and target_task_num is not None and source_task_num is not None:
+                    if target_task_num < source_task_num:
+                        backward_flows.append({
+                            "source": source_id,
+                            "source_task": source_info.get("task"),
+                            "target": target_id,
+                            "target_task": target_info.get("task"),
+                        })
+
+    return {
+        "backward_flows": backward_flows,
+        "cross_wave_backward": cross_wave_backward,
+        "is_valid": len(backward_flows) == 0 and len(cross_wave_backward) == 0
+    }
+
+
+def validate_task_gaps(data: dict, include_hidden: bool = False) -> dict:
+    """
+    Проверка пропусков в нумерации task внутри волн.
+
+    Правило: Номера внутри волны должны идти последовательно (1, 2, 3, ...).
+
+    Returns:
+        {
+            "gaps": Dict[int, List[int]],  # {wave_num: [missing_task_nums]}
+            "steps_without_task": List[str],  # Шаги без поля task
+            "is_valid": bool
+        }
+    """
+    algorithms = filter_algorithms(data, include_hidden)
+    step_info = collect_step_info(algorithms)
+
+    # Собираем task по волнам
+    wave_tasks: Dict[int, Set[int]] = defaultdict(set)
+    steps_without_task = []
+
+    for node_id, info in step_info.items():
+        wave_num = info.get("wave")
+        task_num = info.get("task_num")
+
+        if wave_num is None:
+            steps_without_task.append(node_id)
+        else:
+            wave_tasks[wave_num].add(task_num)
+
+    # Проверяем пропуски в каждой волне
+    gaps: Dict[int, List[int]] = {}
+
+    for wave_num, task_nums in wave_tasks.items():
+        if not task_nums:
+            continue
+
+        max_task = max(task_nums)
+        expected = set(range(1, max_task + 1))
+        missing = sorted(expected - task_nums)
+
+        if missing:
+            gaps[wave_num] = missing
+
+    return {
+        "gaps": gaps,
+        "steps_without_task": steps_without_task,
+        "is_valid": len(gaps) == 0
+    }
+
+
+def print_wave_validation_report(closure_result: dict, order_result: dict, gaps_result: dict):
+    """Вывести отчёт о валидации волн."""
+    print()
+    print(colored("═" * 60, Colors.CYAN))
+    print(colored("  ВАЛИДАЦИЯ ВОЛН И ЗАДАЧ", Colors.BOLD))
+    print(colored("═" * 60, Colors.CYAN))
+    print()
+
+    has_issues = False
+
+    # 1. Закрытость волн
+    violations = closure_result.get("violations", [])
+    if violations:
+        has_issues = True
+        print(colored("  ⚠ НАРУШЕНИЕ ЗАКРЫТОСТИ ВОЛН:", Colors.YELLOW))
+        print(colored("    Exit должен быть в той же волне, где проверка", Colors.YELLOW))
+        print()
+        for v in violations[:5]:
+            src = f"{v['source_task']} ({v['source'].split('/')[-1]})"
+            tgt = f"{v['target_task']} ({v['target'].split('/')[-1]})"
+            print(f"    • W{v['source_wave']} → W{v['target_wave']}: {src} → {tgt}")
+        if len(violations) > 5:
+            print(f"    ... и ещё {len(violations) - 5}")
+        print()
+    else:
+        print(colored("  ✓ Закрытость волн: OK", Colors.GREEN))
+
+    # 2. Порядок task
+    backward = order_result.get("backward_flows", [])
+    cross_wave = order_result.get("cross_wave_backward", [])
+
+    if backward:
+        has_issues = True
+        print(colored("  ⚠ ОБРАТНЫЕ ПЕРЕХОДЫ (внутри волны):", Colors.YELLOW))
+        print(colored("    Flow от большего task к меньшему", Colors.YELLOW))
+        print()
+        for b in backward[:5]:
+            print(f"    • {b['source_task']} → {b['target_task']}")
+        if len(backward) > 5:
+            print(f"    ... и ещё {len(backward) - 5}")
+        print()
+
+    if cross_wave:
+        has_issues = True
+        print(colored("  ⚠ МЕЖВОЛНОВЫЕ ВОЗВРАТЫ:", Colors.YELLOW))
+        print(colored("    Flow к предыдущей волне (может быть намеренно)", Colors.YELLOW))
+        print()
+        for c in cross_wave[:5]:
+            print(f"    • {c['source_task']} → {c['target_task']}")
+        if len(cross_wave) > 5:
+            print(f"    ... и ещё {len(cross_wave) - 5}")
+        print()
+
+    if not backward and not cross_wave:
+        print(colored("  ✓ Порядок task: OK", Colors.GREEN))
+
+    # 3. Пропуски в нумерации
+    gaps = gaps_result.get("gaps", {})
+    steps_without = gaps_result.get("steps_without_task", [])
+
+    if gaps:
+        has_issues = True
+        print(colored("  ⚠ ПРОПУСКИ В НУМЕРАЦИИ:", Colors.YELLOW))
+        for wave_num, missing in sorted(gaps.items()):
+            missing_str = ", ".join(f"{wave_num}.{t}" for t in missing)
+            print(f"    • Волна {wave_num}: пропущены {missing_str}")
+        print()
+    else:
+        print(colored("  ✓ Нумерация: без пропусков", Colors.GREEN))
+
+    if steps_without:
+        print(colored(f"  ⚠ ШАГИ БЕЗ TASK: {len(steps_without)}", Colors.YELLOW))
+        for s in steps_without[:5]:
+            print(f"    • {s}")
+        if len(steps_without) > 5:
+            print(f"    ... и ещё {len(steps_without) - 5}")
+        print()
+
+    print()
+    print(colored("═" * 60, Colors.CYAN))
+
+    if not has_issues:
+        print(colored("  ✓ ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ!", Colors.GREEN))
+    else:
+        print(colored("  ⚠ Есть предупреждения (см. выше)", Colors.YELLOW))
+
+    print(colored("═" * 60, Colors.CYAN))
+    print()
+
+
 def print_connectivity_report(result: dict):
     """Вывести отчёт о связности в терминал."""
     print()
@@ -808,60 +1405,104 @@ def main():
     # РЕЖИМ: ТОЛЬКО ВАЛИДАЦИЯ
     # ═══════════════════════════════════════════════════════════════
     if args.validate:
+        # Валидация связности
         result = analyze_connectivity(data, include_hidden=include_hidden)
+
+        # Валидация волн
+        closure_result = validate_wave_closure(data, include_hidden=include_hidden)
+        order_result = validate_task_order(data, include_hidden=include_hidden)
+        gaps_result = validate_task_gaps(data, include_hidden=include_hidden)
 
         if args.json:
             import json
-            print(json.dumps(result, indent=2, ensure_ascii=False))
+            combined_result = {
+                "connectivity": result,
+                "wave_closure": closure_result,
+                "task_order": order_result,
+                "task_gaps": gaps_result,
+                "is_valid": (
+                    result["is_valid"] and
+                    closure_result["is_valid"]
+                    # order и gaps — только warnings, не блокируют
+                )
+            }
+            print(json.dumps(combined_result, indent=2, ensure_ascii=False))
         else:
             print_connectivity_report(result)
+            print_wave_validation_report(closure_result, order_result, gaps_result)
 
-        # Exit code
-        if result["is_valid"]:
+        # Exit code: блокируем только при изоляции или нарушении закрытости
+        all_valid = result["is_valid"] and closure_result["is_valid"]
+        if all_valid:
             if not args.json:
-                print(colored("EXIT 0: Все узлы связаны", Colors.GREEN))
+                print(colored("EXIT 0: Все проверки пройдены", Colors.GREEN))
             sys.exit(0)
         else:
             if not args.json:
-                print(colored(f"EXIT 1: {len(result['isolated_nodes'])} изолированных узлов", Colors.RED))
+                errors = []
+                if not result["is_valid"]:
+                    errors.append(f"{len(result['isolated_nodes'])} изолированных узлов")
+                if not closure_result["is_valid"]:
+                    errors.append(f"{len(closure_result['violations'])} нарушений закрытости")
+                print(colored(f"EXIT 1: {', '.join(errors)}", Colors.RED))
             sys.exit(1)
 
     # ═══════════════════════════════════════════════════════════════
     # РЕЖИМ: ГЕНЕРАЦИЯ (с проверкой связности)
     # ═══════════════════════════════════════════════════════════════
 
-    # Сначала валидация (только видимые алгоритмы!)
+    # Сначала валидация связности (только видимые алгоритмы!)
     result = analyze_connectivity(data, include_hidden=include_hidden)
     print_connectivity_report(result)
 
-    # ПО УМОЛЧАНИЮ БЛОКИРУЕМ при изоляции!
+    # Валидация волн
+    closure_result = validate_wave_closure(data, include_hidden=include_hidden)
+    order_result = validate_task_order(data, include_hidden=include_hidden)
+    gaps_result = validate_task_gaps(data, include_hidden=include_hidden)
+    print_wave_validation_report(closure_result, order_result, gaps_result)
+
+    # Проверяем блокирующие ошибки
+    has_blocking_errors = not result["is_valid"] or not closure_result["is_valid"]
+
+    # ПО УМОЛЧАНИЮ БЛОКИРУЕМ при изоляции или нарушении закрытости!
     # --force разрешает игнорировать
-    if not result["is_valid"]:
+    if has_blocking_errors:
         if args.force:
             print(colored("⚠ ПРИНУДИТЕЛЬНАЯ ГЕНЕРАЦИЯ (--force)", Colors.YELLOW))
-            print(colored("  Диаграмма будет содержать изолированные блоки!", Colors.YELLOW))
+            if not result["is_valid"]:
+                print(colored("  Диаграмма будет содержать изолированные блоки!", Colors.YELLOW))
+            if not closure_result["is_valid"]:
+                print(colored("  Волны нарушают принцип закрытости!", Colors.YELLOW))
             print()
         else:
             print()
             print(colored("╔════════════════════════════════════════════════════════════╗", Colors.RED))
-            print(colored("║  БЛОКИРОВКА: Есть изолированные алгоритмы!                 ║", Colors.RED))
+            print(colored("║  БЛОКИРОВКА: Критические ошибки!                           ║", Colors.RED))
             print(colored("║                                                            ║", Colors.RED))
-            print(colored("║  Добавь flow к изолированным алгоритмам.                   ║", Colors.RED))
-            print(colored("║  Или используй --force для принудительной генерации.       ║", Colors.RED))
+            if not result["is_valid"]:
+                print(colored("║  • Есть изолированные алгоритмы                            ║", Colors.RED))
+            if not closure_result["is_valid"]:
+                print(colored("║  • Нарушена закрытость волн (exit в другой волне)          ║", Colors.RED))
+            print(colored("║                                                            ║", Colors.RED))
+            print(colored("║  Исправь ошибки или используй --force                       ║", Colors.RED))
             print(colored("╚════════════════════════════════════════════════════════════╝", Colors.RED))
             print()
             sys.exit(1)
 
     # Определяем режим отображения
     show_all = args.all
+    wave_filter = args.wave
 
     print("Генерация Mermaid...")
-    if show_all:
+    if wave_filter is not None:
+        emoji = WAVE_EMOJIS.get(wave_filter, WAVE_EMOJI_FALLBACK)
+        print(f"  Режим: --wave {wave_filter} {emoji} (только шаги волны {wave_filter})")
+    elif show_all:
         print("  Режим: --all (показываем все включая infrastructure)")
     else:
         print("  Режим: только logic (скрываем hidden: true)")
 
-    mermaid_code = generate_mermaid(data, show_all=show_all)
+    mermaid_code = generate_mermaid(data, show_all=show_all, wave_filter=wave_filter)
 
     # Создаём директорию если нужно
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -904,6 +1545,18 @@ def main():
         for alg in visible_algorithms.values()
     )
 
+    # Подсчёт шагов по волнам
+    wave_stats: Dict[int, int] = defaultdict(int)
+    no_wave_count = 0
+    for alg in visible_algorithms.values():
+        for step_data in alg.get("steps", {}).values():
+            task = step_data.get("task", "")
+            wave_num, _ = parse_task(task)
+            if wave_num is not None:
+                wave_stats[wave_num] += 1
+            else:
+                no_wave_count += 1
+
     print(f"")
     print(f"Готово!")
     print(f"")
@@ -914,10 +1567,24 @@ def main():
         print(f"    - скрыто (hidden): {hidden_count}")
     print(f"")
     print(f"  В диаграмме: {len(visible_algorithms)} алгоритмов, {total_steps} шагов")
+
+    # Статистика по волнам
+    if wave_stats:
+        print(f"")
+        print(f"  Шаги по волнам:")
+        for wave_num in sorted(wave_stats.keys()):
+            emoji = WAVE_EMOJIS.get(wave_num, WAVE_EMOJI_FALLBACK)
+            count = wave_stats[wave_num]
+            print(f"    {emoji} W{wave_num}: {count} шагов")
+        if no_wave_count > 0:
+            print(f"    ⚠️  Без волны: {no_wave_count} шагов")
+
     print(f"")
     if not show_all and hidden_count > 0:
         print(f"  Для показа всех: python {Path(__file__).name} --all")
-        print(f"")
+    if wave_stats:
+        print(f"  Для фильтра по волне: python {Path(__file__).name} --wave N")
+    print(f"")
     print(f"Проверь результат: {OUTPUT_PATH}")
 
 

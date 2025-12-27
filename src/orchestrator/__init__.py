@@ -1,6 +1,14 @@
-"""Orchestrator module."""
-from .orchestrator import Orchestrator
-from .session import SessionManager
-from .ebay_input import EbayInputProcessor
+"""
+Orchestrator — управление потоком batch-обработки.
+"""
+from src.orchestrator.orchestrator import (
+    run_validation_batch,
+    init_session,
+    group_by_smart_article,
+)
 
-__all__ = ["Orchestrator", "SessionManager", "EbayInputProcessor"]
+__all__ = [
+    "run_validation_batch",
+    "init_session",
+    "group_by_smart_article",
+]

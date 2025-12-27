@@ -1,217 +1,101 @@
 """
-Dataclass-модели для системы валидации.
+Модели данных системы валидации.
 """
-from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 from enum import Enum
-from typing import TYPE_CHECKING, Literal, Optional, List
-from datetime import datetime
+from typing import Optional
 
-if TYPE_CHECKING:
-    from .stages.avito_data_scrape.container.app.models import Listing as AvitoListing
+from pydantic import BaseModel, Field
 
 
-# =============================================================================
-# KB Check: Маршрутизация
-# =============================================================================
+class SessionStatus(str, Enum):
+    """Статус сессии обработки."""
+    RUNNING = "running"
+    COMPLETED = "completed"
+    ERROR = "error"
 
 
-class RoutingDecision(Enum):
-    """Решение о маршрутизации группы после KB Check."""
-    REJECT = "reject"                    # Fast reject → Results Storage
-    EARLY_EXIT_AGENT2 = "early_exit"     # Все данные есть → Agent 2
-    NEED_WEB_SEARCH = "need_web_search"  # Фото есть, Web Search нет
-    NEED_AVITO = "need_avito"            # Нет фото или мало оригиналов
+class ItemStatus(str, Enum):
+    """Статус товара в обработке."""
+    PENDING = "pending"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    SKIPPED = "skipped"
+    ERROR = "error"
 
 
-@dataclass
-class RejectResult:
-    """Результат fast reject."""
-    type: str  # 'price', 'user_limit', 'agent_limit', 'usa_cheaper', 'error'
-    reason: str
-
-
-@dataclass
-class SmartArticleData:
-    """Данные по smart_article из таблицы smart_article_status."""
-    smart_article: str
-    min_price_avito_usd: Optional[Decimal] = None
-    original_count: int = 0
-    avito_status: Optional[str] = None  # 'ok', 'insufficient_originals'
-    reference_photos_exist: bool = False
-    web_search_data_exist: bool = False
-    min_price_usa: Optional[Decimal] = None
-    weight: Optional[float] = None
-    volume: Optional[float] = None
-    user_max_price: Optional[Decimal] = None
-    agent_max_price: Optional[Decimal] = None
-    agent_max_price_date: Optional[datetime] = None
-
-
-@dataclass
-class ReferencePhoto:
+class EbayListing(BaseModel):
     """
-    Эталонное фото для Agent 2.
+    Объявление eBay — входные данные для валидации.
 
-    Хранится в reference_photos_data как BYTEA.
-    Поля source_url и content_type убраны — не нужны.
-    """
-    photo_index: int
-    photo_data: bytes
-
-
-@dataclass
-class EbayListing:
-    """
-    Структура eBay listing после обогащения item_specifics.
-
-    Согласно docs:ebay-listing-structure из algorithms.yaml.
+    Структура соответствует docs: ebay-listing-structure
     """
     # Базовые поля
-    id: int
-    number: str  # eBay Item ID (например '1234567890')
-    query: str  # артикул поиска
-    title: str
-    description: str
-    price: Decimal  # полная цена в USD
-    price_without_delivery: Decimal
-    delivery_price: Decimal
-    condition: str  # 'New', 'Used', etc.
-    location: str  # 'USA', etc.
-    seller: str
-    seller_id: Optional[int] = None
+    id: int = Field(..., description="ID в PostgreSQL")
+    number: str = Field(..., description="eBay Item ID (например '1234567890')")
+    query: str = Field(default="", description="Артикул поиска")
+    title: str = Field(..., description="Заголовок объявления")
+    description: Optional[str] = Field(default=None, description="Описание")
 
-    # Поля после загрузки item_specifics
-    item_specifics: dict = field(default_factory=dict)
-    brand_values: list[str] = field(default_factory=list)
-    article_values: list[str] = field(default_factory=list)
-    country_region: str = ""
+    # Цены (всегда в USD)
+    price: Decimal = Field(..., description="Полная цена в USD")
+    price_without_delivery: Decimal = Field(default=Decimal("0"), description="Цена без доставки")
+    delivery_price: Decimal = Field(default=Decimal("0"), description="Стоимость доставки")
+
+    # Характеристики
+    condition: str = Field(default="", description="Состояние ('New', 'Used', etc.)")
+    location: str = Field(default="", description="Локация продавца ('USA', etc.)")
+    seller: str = Field(default="", description="Имя продавца")
+    seller_id: Optional[str] = Field(default=None, description="ID продавца (только NEW система)")
+
+    # Item Specifics (после загрузки)
+    item_specifics: Optional[dict] = Field(default=None, description="{'MPN': '...', 'Brand': '...'}")
+    brand_values: Optional[list[str]] = Field(default=None, description="Извлечённые бренды")
+    article_values: Optional[list[str]] = Field(default=None, description="Извлечённые артикулы")
+    country_region: Optional[str] = Field(default=None, description="Страна/регион")
 
     # Поля NEW системы
-    articles: list[str] = field(default_factory=list)
-    matched_articles_from_db: list[str] = field(default_factory=list)
+    articles: Optional[list[str]] = Field(default=None, description="Все варианты артикула")
+    matched_articles_from_db: Optional[list[str]] = Field(default=None, description="Найденные в Smart таблице")
 
-    # Smart article (для группировки)
-    smart: Optional[str] = None
-
-
-@dataclass
-class ArticleGroup:
-    """
-    Группа eBay listings с одинаковым smart (ID группировки запчасти).
-    """
-    smart: str  # ID группировки (PK в таблице parts_info.smart)
-    items: list[EbayListing] = field(default_factory=list)
-
-    # Данные из KB (после kb-check)
-    avito_status: Optional[str] = None  # 'ok', 'insufficient_originals', None
-    original_count: int = 0
-
-    # Данные от mock-классов
-    max_buy_price: Optional[Decimal] = None  # от Agent 1 mock
-    min_price_usa: Optional[Decimal] = None  # от Web Search mock
-    web_search_data: Optional[dict] = None
-
-    # Reference данные от Agent 1
-    reference_photos: List["ReferencePhoto"] = field(default_factory=list)
-    min_price_avito_rub: Optional[Decimal] = None
-
-    # Listings от Avito Parser (для Agent 1)
-    avito_listings: List["AvitoListing"] = field(default_factory=list)
-
-    # Новые поля для KB Check маршрутизации
-    min_price_avito: Optional[Decimal] = None  # в USD
-    weight: Optional[float] = None
-    reference_photos_exist: bool = False
-    routing_decision: Optional[RoutingDecision] = None
+    class Config:
+        frozen = False
 
 
-@dataclass
-class StageResult:
-    """Результат выполнения этапа."""
-    status: Literal["success", "reject", "error"]
-    data: dict = field(default_factory=dict)
-    reject_reason: Optional[str] = None
-
-
-@dataclass
-class ValidationDecision:
-    """
-    Финальное решение Agent 2.
-    """
-    decision: Literal["buy", "reject", "clarify"]
-    reject_type: Optional[str] = None  # 'fake', 'price', 'quality', 'usa_cheaper'
-    max_buy_price: Optional[float] = None
-    reasoning: str = ""
-
-
-@dataclass
-class SessionStatus:
-    """Статус сессии обработки."""
+class Session(BaseModel):
+    """Сессия обработки пакета."""
     id: int
-    batch_id: str
-    status: str  # 'RUNNING', 'COMPLETED', 'FAILED'
-    total_items: int
-    processed_items: int
-    created_at: datetime
-    completed_at: Optional[datetime] = None
+    started_at: datetime = Field(default_factory=datetime.now)
+    finished_at: Optional[datetime] = None
+    status: SessionStatus = SessionStatus.RUNNING
+    total_items: int = 0
+    processed_items: int = 0
+    skipped_items: int = 0
+    error_message: Optional[str] = None
 
 
-@dataclass
-class KBCheckResult:
-    """Результат проверки KB Check."""
-    avito_status: Optional[str]  # 'ok', 'insufficient_originals', None
-    original_count: int
-    min_price_avito: Optional[Decimal] = None
-    weight: Optional[float] = None
-    reference_photos_exist: bool = False
-    # Новые поля для KB Check
-    min_price_usa: Optional[Decimal] = None
-    user_max_price: Optional[Decimal] = None
-    agent_max_price: Optional[Decimal] = None
-    web_search_data_exist: bool = False
-    routing_decision: Optional[RoutingDecision] = None
-    reject_result: Optional[RejectResult] = None
+class SmartArticleGroup(BaseModel):
+    """Группа товаров с одним smart_article."""
+    smart_article: str = Field(..., description="Идентификатор группировки")
+    items: list[EbayListing] = Field(default_factory=list, description="Товары в группе")
+
+    @property
+    def count(self) -> int:
+        """Количество товаров в группе."""
+        return len(self.items)
 
 
-@dataclass
-class AvitoParserResult:
-    """
-    Результат парсинга Avito.
+class BatchResult(BaseModel):
+    """Результат обработки пакета (волна 1)."""
+    session: Session
+    groups: list[SmartArticleGroup] = Field(default_factory=list)
+    skipped_items: list[EbayListing] = Field(default_factory=list, description="Товары без smart_article")
 
-    Содержит объявления с Avito, включая изображения.
-    Цены в listings уже конвертированы в USD.
-    """
-    newly_parsed: int
-    from_cache: int
-    listings: List["AvitoListing"] = field(default_factory=list)
-    failed: int = 0
+    @property
+    def total_groups(self) -> int:
+        return len(self.groups)
 
-
-@dataclass
-class Agent1Result:
-    """Результат фильтрации Agent 1."""
-    original_count: int
-    reference_photos: List["ReferencePhoto"] = field(default_factory=list)
-    min_price_avito_rub: Optional[Decimal] = None
-
-
-@dataclass
-class WebSearchResult:
-    """Результат Web Search."""
-    min_price_usa: Optional[Decimal] = None
-    weight: Optional[float] = None
-    volume: Optional[float] = None
-    status: str = "success"
-
-
-# Типы REJECT причин
-class RejectType:
-    NO_AVITO_DATA = "no_avito_data"
-    CACHED_INSUFFICIENT = "cached_insufficient"
-    INSUFFICIENT_ORIGINALS = "insufficient_originals"
-    NO_ORIGINALS = "no_originals"
-    PRICE_TOO_HIGH = "price_too_high"
-    USA_CHEAPER = "usa_cheaper"
-    FAKE = "fake"
-    QUALITY = "quality"
+    @property
+    def total_items_in_groups(self) -> int:
+        return sum(g.count for g in self.groups)

@@ -1,121 +1,72 @@
 """
-Database connection pool.
+Подключение к PostgreSQL через asyncpg.
 """
-import asyncio
-import asyncpg
-import structlog
-from decimal import Decimal
+import logging
 from typing import Optional
-from pathlib import Path
 
-from ..config import config
+import asyncpg
 
-logger = structlog.get_logger(__name__)
+from src.config import SMART_DB_DSN
 
-# Глобальный пул соединений
-_pool: Optional[asyncpg.Pool] = None
-_pool_lock: Optional[asyncio.Lock] = None
+logger = logging.getLogger(__name__)
+
+# Глобальный пул подключений к БД parts_info (таблица smart)
+_smart_pool: Optional[asyncpg.Pool] = None
 
 
-async def get_pool() -> asyncpg.Pool:
+async def get_smart_db_pool() -> asyncpg.Pool:
     """
-    Получить или создать connection pool.
-    Защита от race condition через asyncio.Lock.
+    Получить пул подключений к БД parts_info.
+
+    Создаёт пул при первом вызове, возвращает существующий при последующих.
     """
-    global _pool, _pool_lock
+    global _smart_pool
 
-    # Ленивая инициализация Lock
-    if _pool_lock is None:
-        _pool_lock = asyncio.Lock()
+    if _smart_pool is None:
+        logger.info("Создание пула подключений к parts_info...")
+        _smart_pool = await asyncpg.create_pool(
+            dsn=SMART_DB_DSN,
+            min_size=1,
+            max_size=10,
+            command_timeout=30,
+        )
+        logger.info("Пул подключений к parts_info создан")
 
-    # Double-checked locking
-    if _pool is not None:
-        return _pool
-
-    async with _pool_lock:
-        if _pool is None:
-            _pool = await asyncpg.create_pool(
-                host=config.DB_HOST,
-                port=config.DB_PORT,
-                database=config.DB_NAME,
-                user=config.DB_USER,
-                password=config.DB_PASSWORD,
-                min_size=config.DB_MIN_POOL_SIZE,
-                max_size=config.DB_MAX_POOL_SIZE,
-            )
-            logger.info("database_pool_created", host=config.DB_HOST, db=config.DB_NAME)
-        return _pool
+    return _smart_pool
 
 
-async def close_pool(timeout: float = 5.0) -> None:
+async def close_smart_db_pool() -> None:
+    """Закрыть пул подключений."""
+    global _smart_pool
+
+    if _smart_pool is not None:
+        # terminate() вместо close() — не ждёт завершения соединений
+        _smart_pool.terminate()
+        _smart_pool = None
+        logger.info("Пул подключений к parts_info закрыт")
+
+
+async def find_smart_by_article(article: str) -> Optional[str]:
     """
-    Закрыть connection pool с таймаутом.
+    Найти smart_article по артикулу в таблице smart.
 
-    При превышении таймаута принудительно завершает соединения через terminate().
-    Это предотвращает зависание на 60+ секунд при незакрытых соединениях.
+    Поиск в колонке артикул (массив VARCHAR[]).
 
     Args:
-        timeout: Максимальное время ожидания закрытия (секунды)
-    """
-    global _pool, _pool_lock
-    if _pool is not None:
-        try:
-            await asyncio.wait_for(_pool.close(), timeout=timeout)
-        except asyncio.TimeoutError:
-            logger.warning(
-                "database_pool_close_timeout",
-                timeout=timeout,
-                message="Terminating pool forcefully"
-            )
-            _pool.terminate()
-        _pool = None
-        _pool_lock = None  # Сброс Lock для возможности пересоздания пула
-        logger.info("database_pool_closed")
-
-
-async def init_schema() -> None:
-    """Инициализировать схему из schema.sql."""
-    pool = await get_pool()
-    schema_path = Path(__file__).parent / "schema.sql"
-    if schema_path.exists():
-        async with pool.acquire() as conn:
-            await conn.execute(schema_path.read_text())
-        logger.info("schema_initialized")
-
-
-async def load_min_prices_from_cache(
-    pool: asyncpg.Pool,
-    smart_articles: list[str]
-) -> dict[str, Decimal]:
-    """
-    Загружает min_price_avito_usd из кэша для списка артикулов.
-
-    Args:
-        pool: asyncpg connection pool
-        smart_articles: список артикулов
+        article: Артикул для поиска (например '34116761280')
 
     Returns:
-        dict[smart_article, min_price_avito_usd]
+        smart_article если найден, иначе None
     """
-    if not smart_articles:
-        return {}
+    pool = await get_smart_db_pool()
 
-    query = """
-        SELECT smart_article, min_price_avito_usd
-        FROM smart_article_status
-        WHERE smart_article = ANY($1)
-          AND min_price_avito_usd IS NOT NULL
-    """
+    # Поиск в массиве артикулов
+    query = "SELECT smart FROM smart WHERE $1 = ANY(артикул)"
 
-    result = {}
     async with pool.acquire() as conn:
-        rows = await conn.fetch(query, smart_articles)
-        for row in rows:
-            result[row["smart_article"]] = row["min_price_avito_usd"]
+        row = await conn.fetchrow(query, article)
 
-    logger.debug(
-        "min_prices_loaded_from_cache",
-        requested=len(smart_articles),
-        found=len(result),
-    )
-    return result
+    if row:
+        return row["smart"]
+
+    return None
