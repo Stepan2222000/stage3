@@ -49,6 +49,152 @@ max_buy_price = min_price_avito - delivery - margin
 
 ---
 
+# Структура проекта
+
+```
+stage3/
+├── src/                          # Исходный код системы валидации
+│   ├── __init__.py
+│   ├── config.py                 # Конфигурация и константы
+│   ├── models.py                 # Базовые модели данных (Pydantic)
+│   │
+│   ├── orchestrator/             # W1: Управление batch-обработкой
+│   │   ├── __init__.py
+│   │   └── orchestrator.py       # run_validation_batch(), process_stage_*
+│   │
+│   ├── kb_check/                 # W2: Fast Reject — быстрые проверки
+│   │   ├── __init__.py
+│   │   ├── models.py             # KBData, KBCheckResult, RejectReason
+│   │   ├── calculations.py       # Формула маржи
+│   │   ├── loader.py             # Пакетная загрузка из БД
+│   │   └── checker.py            # 5 проверок Fast Reject
+│   │
+│   ├── db/                       # Работа с базами данных
+│   │   ├── __init__.py
+│   │   ├── connection.py         # Пулы подключений (parts_info, validation)
+│   │   └── migrations/           # SQL миграции
+│   │       └── 001_kb_schema.sql # Схема kb для Knowledge Base
+│   │
+│   └── currency/                 # Курсы валют
+│       ├── __init__.py
+│       └── exchange.py           # ExchangeRateClient (USD/RUB)
+│
+├── avito_data_scrape/            # Парсер Avito (отдельный модуль)
+│   ├── container/                # Docker-версия
+│   ├── local/                    # Локальная версия
+│   ├── migrations/               # Миграции парсера
+│   ├── proxies.txt               # Список прокси
+│   └── servers.yaml              # Конфигурация серверов
+│
+├── docs/                         # Документация
+│   ├── SYSTEM_SPECIFICATION.md   # Полная спецификация системы
+│   ├── detail-wave-2.md          # Детали Волны 2
+│   └── implementation-context-w2.md # Контекст реализации W2
+│
+├── algorithms.yaml               # Спецификация алгоритмов (YAML)
+├── FLOWCHART.md                  # Сгенерированная Mermaid-диаграмма
+├── TASK_INDEX.md                 # Индекс задач по волнам
+├── generate_flowchart.py         # Генератор диаграммы из YAML
+├── generate_task_index.py        # Генератор индекса задач
+└── CLAUDE.md                     # Этот файл (инструкции для AI)
+```
+
+## Модули и их назначение
+
+### src/orchestrator/ — Оркестратор (W1)
+
+**Файл:** `orchestrator.py`
+
+Управляет batch-обработкой eBay объявлений.
+
+| Функция | Task | Назначение |
+|---------|------|------------|
+| `run_validation_batch()` | 1.1 | Точка входа, запуск пакета |
+| `init_session()` | 1.2 | Создание сессии, дедупликация |
+| `group_by_smart_article()` | 1.3 | Группировка по smart_article |
+| `process_stage_kb_check()` | 2.1 | Запуск этапа KB Check |
+
+### src/kb_check/ — Fast Reject (W2)
+
+Быстрое отсеивание невыгодных товаров до тяжёлых операций.
+
+| Файл | Назначение |
+|------|------------|
+| `models.py` | `KBData` (данные из БД), `KBCheckResult` (результат), `RejectReason`, `NextStage` |
+| `calculations.py` | Формула: `max_buy = min_avito - delivery - margin` |
+| `loader.py` | Пакетная загрузка из 2 БД параллельно |
+| `checker.py` | 5 проверок: валидация, формула, лимиты, цена США |
+
+**Результаты проверки:**
+- `REJECT` → товар невыгоден, сохраняем результат
+- `AVITO_PARSER` → нужны данные Avito
+- `WEB_SEARCH` → нужна цена США
+- `AGENT2` → все данные есть, early exit
+
+### src/db/ — Базы данных
+
+| Файл | Назначение |
+|------|------------|
+| `connection.py` | Пулы asyncpg для двух БД |
+| `migrations/` | SQL миграции |
+
+**Две базы данных:**
+
+| БД | Хост | Схема | Данные |
+|----|------|-------|--------|
+| `parts_info` | 81.30.105.134:5401 | public | smart_article, вес, объём |
+| `ebay_validation_info` | 81.30.105.134:5401 | kb | цены Avito, лимиты, фото, результаты |
+
+### src/currency/ — Курсы валют
+
+| Файл | Назначение |
+|------|------------|
+| `exchange.py` | `ExchangeRateClient` — получение USD/RUB с кэшированием |
+
+### src/models.py — Базовые модели
+
+| Модель | Назначение |
+|--------|------------|
+| `EbayListing` | Входные данные — объявление eBay |
+| `Session` | Сессия обработки пакета |
+| `SmartArticleGroup` | Группа товаров с одним smart_article |
+| `BatchResult` | Результат batch-обработки |
+| `SessionStatus`, `ItemStatus` | Enum статусов |
+
+### src/config.py — Конфигурация
+
+Все константы системы:
+
+```python
+# Базы данных
+SMART_DB_HOST, VALIDATION_DB_HOST, ...
+
+# Формула маржи
+DELIVERY_RATE_USD_PER_KG = Decimal("18")
+MARGIN_PERCENT = Decimal("0.10")
+MARGIN_MIN_USD = Decimal("20")
+
+# TTL
+AGENT2_LIMIT_TTL_DAYS = 60
+
+# Пороги
+MIN_ORIGINAL_COUNT = 5
+```
+
+## Волны реализации
+
+| Волна | Модуль | Статус | Tasks |
+|-------|--------|--------|-------|
+| W1 | orchestrator | ✅ verified | 1.1-1.3 |
+| W2 | kb_check | ✅ verified | 2.1-2.17 |
+| W3 | avito_parser | 🔜 planned | 3.1-3.7 |
+| W4 | agent_1 | 🔜 planned | 4.1-4.19 |
+| W5 | web_search | 🔜 planned | 5.1-5.13 |
+| W6 | agent_2 | 🔜 planned | 6.1-6.15 |
+| W7 | results_storage | 🔜 planned | 7.1-7.8 |
+
+---
+
 # Динамическое обновление
 
 **ВАЖНО**: Файл `algorithms.yaml` и этот CLAUDE.md должны **динамически обновляться** по мере реализации проекта.
