@@ -64,7 +64,7 @@ except ImportError:
         status: CardParseStatus
         data: Optional[CardData] = None
 
-    async def parse_card(page: Any, response: Any, *, fields, max_captcha_attempts: int = 30, include_html: bool = False):
+    async def parse_card(page: Any, *, last_response: Any, fields, max_captcha_attempts: int = 30, include_html: bool = False):
         """Заглушка для parse_card."""
         return CardParseResult(
             status=CardParseStatus.SUCCESS,
@@ -360,7 +360,7 @@ class Worker:
         # Функция автоматически: определяет состояние, решает капчу, парсит данные
         result = await parse_card(
             page,
-            response,
+            last_response=response,
             fields=['title', 'price', 'description', 'seller', 'characteristics', 'images'],
             max_captcha_attempts=30,
         )
