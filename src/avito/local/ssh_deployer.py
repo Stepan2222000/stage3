@@ -153,7 +153,7 @@ class SSHDeployer:
             try:
                 logger.info(f"[{server.name}] Подключение (попытка {attempt + 1})...")
 
-                # SSH подключение
+                # SSH подключение с keepalive для предотвращения разрыва при долгих операциях
                 conn = await asyncio.wait_for(
                     asyncssh.connect(
                         server.host,
@@ -161,6 +161,8 @@ class SSHDeployer:
                         username=server.user,
                         password=server.password,
                         known_hosts=None,  # Отключаем проверку host key
+                        keepalive_interval=60,  # Keepalive каждые 60 сек
+                        keepalive_count_max=10,  # До 10 мин без ответа
                     ),
                     timeout=self.deploy.ssh_timeout,
                 )
