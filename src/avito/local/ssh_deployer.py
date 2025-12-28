@@ -259,8 +259,8 @@ class SSHDeployer:
         conn: asyncssh.SSHClientConnection,
         server: ServerConfig,
     ) -> None:
-        """Запуск docker-compose с активным чтением вывода."""
-        cmd = f"cd {self.deploy.remote_path} && WORKERS_COUNT={server.workers} docker-compose up -d"
+        """Запуск docker compose с активным чтением вывода."""
+        cmd = f"cd {self.deploy.remote_path} && WORKERS_COUNT={server.workers} docker compose up -d"
 
         async with conn.create_process(cmd) as process:
             # Читаем stdout в реальном времени
@@ -301,7 +301,7 @@ class SSHDeployer:
     ) -> None:
         """Остановка одного сервера."""
         try:
-            cmd = f"cd {self.deploy.remote_path} && docker-compose down"
+            cmd = f"cd {self.deploy.remote_path} && docker compose down"
             await asyncio.wait_for(conn.run(cmd), timeout=60)
             logger.info(f"[{name}] Остановлен")
         except Exception as e:
