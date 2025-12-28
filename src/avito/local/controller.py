@@ -159,14 +159,16 @@ async def pre_filter(
             # объявление пойдёт на парсинг для получения актуальной цены
             if item.price_rub == 0:
                 passed[articulum].append(item)
+                logger.debug(f"[{articulum}] {item.avito_item_id}: SKIP (цена=0)")
                 continue
 
             # Конвертируем цену Avito в USD
             avito_price_usd = Decimal(item.price_rub) / rate
 
             # Рассчитываем max_buy
-            max_buy, _, _ = calculate_max_buy_price(avito_price_usd, weight_kg)
+            max_buy, delivery, margin = calculate_max_buy_price(avito_price_usd, weight_kg)
 
+            # Детальное логирование
             if ebay_price_usd > max_buy:
                 # Невыгодно
                 filtered[articulum].append(FilteredItem(
@@ -176,8 +178,16 @@ async def pre_filter(
                     avito_price_rub=item.price_rub,
                     max_buy_usd=max_buy,
                 ))
+                logger.info(
+                    f"[{articulum}] FILTERED: eBay=${ebay_price_usd:.0f} > max=${max_buy:.0f} "
+                    f"(avito={item.price_rub}₽/${avito_price_usd:.0f}, delivery=${delivery:.0f}, margin=${margin:.0f})"
+                )
             else:
                 passed[articulum].append(item)
+                logger.info(
+                    f"[{articulum}] PASSED: eBay=${ebay_price_usd:.0f} <= max=${max_buy:.0f} "
+                    f"(avito={item.price_rub}₽/${avito_price_usd:.0f}, delivery=${delivery:.0f}, margin=${margin:.0f})"
+                )
 
     # Статистика
     total_passed = sum(len(v) for v in passed.values())
@@ -250,10 +260,35 @@ async def check_cache_and_create_tasks(
         logger.info(f"Все {len(cached_ids)} объявлений в кэше")
         return 0, cached_ids
 
-    # Удаляем старые pending/failed задачи
+    # Очистка ВСЕХ устаревших задач (> 1 час) перед созданием новых
+    # Это предотвращает накопление "мусорных" задач от предыдущих запусков
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            DELETE FROM image_scraper.tasks
+            WHERE status IN ('pending', 'failed')
+            AND created_at < NOW() - INTERVAL '1 hour'
+        """)
+        if result != "DELETE 0":
+            deleted_count = int(result.split()[-1]) if result.startswith("DELETE") else 0
+            if deleted_count > 0:
+                logger.info(f"Очищено {deleted_count} устаревших задач")
+
+    # Сброс зависших прокси (is_in_use=true от предыдущих запусков)
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            UPDATE image_scraper.proxies
+            SET is_in_use = false
+            WHERE is_in_use = true
+        """)
+        if result != "UPDATE 0":
+            released = int(result.split()[-1]) if result.startswith("UPDATE") else 0
+            if released > 0:
+                logger.info(f"Освобождено {released} зависших прокси")
+
+    # Удаляем pending/failed задачи для текущих avito_item_id (могут быть свежие дубли)
     async with pool.acquire() as conn:
         await conn.execute(
-            "DELETE FROM image_scraper.tasks WHERE avito_item_id = ANY($1) AND status IN ('PENDING', 'FAILED')",
+            "DELETE FROM image_scraper.tasks WHERE avito_item_id = ANY($1) AND status IN ('pending', 'failed')",
             list(need_parsing),
         )
 
@@ -268,7 +303,7 @@ async def check_cache_and_create_tasks(
     if tasks_to_create:
         async with pool.acquire() as conn:
             await conn.executemany(
-                "INSERT INTO image_scraper.tasks (avito_item_id, articulum, status) VALUES ($1, $2, 'PENDING') ON CONFLICT DO NOTHING",
+                "INSERT INTO image_scraper.tasks (avito_item_id, articulum, status) VALUES ($1, $2, 'pending') ON CONFLICT DO NOTHING",
                 tasks_to_create,
             )
 
@@ -301,10 +336,10 @@ async def wait_for_parsing_completion(poll_interval: int = 5) -> ParseStats:
         async with pool.acquire() as conn:
             row = await conn.fetchrow("""
                 SELECT
-                    COUNT(*) FILTER (WHERE status = 'PENDING') as pending,
-                    COUNT(*) FILTER (WHERE status = 'PROCESSING') as processing,
-                    COUNT(*) FILTER (WHERE status = 'COMPLETED') as completed,
-                    COUNT(*) FILTER (WHERE status = 'FAILED') as failed
+                    COUNT(*) FILTER (WHERE status = 'pending') as pending,
+                    COUNT(*) FILTER (WHERE status = 'processing') as processing,
+                    COUNT(*) FILTER (WHERE status = 'completed') as completed,
+                    COUNT(*) FILTER (WHERE status = 'failed') as failed
                 FROM image_scraper.tasks
                 WHERE created_at > NOW() - INTERVAL '1 hour'
             """)
@@ -409,8 +444,8 @@ async def collect_results(
     # Заполняем статистику
     for art, res in result.items():
         stats = stats_map.get(art, {})
-        res.newly_parsed = stats.get("COMPLETED", 0)
-        res.failed = stats.get("FAILED", 0)
+        res.newly_parsed = stats.get("completed", 0)
+        res.failed = stats.get("failed", 0)
         res.from_cache = len([l for l in res.listings if l.avito_item_id in cached_ids])
         res.filtered = len(filtered.get(art, []))
 
