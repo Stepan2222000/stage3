@@ -20,6 +20,9 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
+# Заглушаем подробные логи asyncssh (SFTP операции, каналы)
+logging.getLogger("asyncssh").setLevel(logging.WARNING)
+
 
 @dataclass
 class ServerConfig:
@@ -149,6 +152,10 @@ class SSHDeployer:
 
     async def _deploy_to_server(self, server: ServerConfig) -> bool:
         """Деплой на один сервер с retry."""
+        import time as time_module
+
+        deploy_start = time_module.time()
+
         for attempt in range(self.deploy.max_retries):
             try:
                 logger.info(f"[{server.name}] Подключение (попытка {attempt + 1})...")
@@ -182,7 +189,8 @@ class SSHDeployer:
                 # Docker compose up
                 await self._docker_compose_up(conn, server)
 
-                logger.info(f"[{server.name}] Деплой успешен")
+                elapsed = time_module.time() - deploy_start
+                logger.info(f"[{server.name}] ✓ Деплой успешен ({elapsed:.0f}s)")
                 return True
 
             except asyncio.TimeoutError:
@@ -261,9 +269,13 @@ class SSHDeployer:
         Heartbeat отправляет простую SSH команду каждые 30 секунд,
         генерируя трафик и предотвращая разрыв соединения.
         """
+        import time as time_module
+
         line_count = 0
         heartbeat_task = None
         done = False
+        start_time = time_module.time()
+        last_log_time = start_time
 
         async def heartbeat():
             """Периодический heartbeat пока основная задача выполняется."""
@@ -272,28 +284,23 @@ class SSHDeployer:
                 if done:
                     break
                 try:
-                    # Простая команда для генерации SSH трафика
                     await conn.run("echo heartbeat", check=False)
-                    logger.debug(f"[{server.name}] heartbeat sent")
                 except Exception:
-                    pass  # Игнорируем ошибки heartbeat
+                    pass
 
         try:
-            # Запускаем heartbeat в фоне
             heartbeat_task = asyncio.create_task(heartbeat())
 
             async with conn.create_process(cmd) as process:
-                # Читаем stdout в реальном времени
                 async for line in process.stdout:
                     line_count += 1
-                    line_text = line.rstrip()
-                    # Логируем каждую 10-ю строку как INFO для видимости
-                    if line_count % 10 == 0:
-                        logger.info(f"[{server.name}] {operation}: {line_count} строк...")
-                    else:
-                        logger.debug(f"[{server.name}] {line_text}")
+                    now = time_module.time()
+                    # Логируем прогресс каждые 60 секунд
+                    if now - last_log_time >= 60:
+                        elapsed = int(now - start_time)
+                        logger.info(f"[{server.name}] {operation}... ({elapsed}s, {line_count} строк)")
+                        last_log_time = now
 
-                # Ждём завершения
                 await process.wait()
                 return process.exit_status or 0
 
@@ -328,19 +335,20 @@ class SSHDeployer:
         server: ServerConfig,
     ) -> None:
         """Запуск docker compose с активным чтением вывода."""
+        logger.info(f"[{server.name}] Docker compose up...")
         cmd = f"cd {self.deploy.remote_path} && WORKERS_COUNT={server.workers} docker compose up -d 2>&1"
 
         async with conn.create_process(cmd) as process:
-            # Читаем stdout+stderr в реальном времени
-            async for line in process.stdout:
-                logger.info(f"[{server.name}] compose: {line.rstrip()}")
+            # Читаем вывод молча (нужно для поддержания соединения)
+            async for _ in process.stdout:
+                pass
 
             await process.wait()
 
             if process.exit_status != 0:
                 raise RuntimeError(f"docker compose up failed with exit code {process.exit_status}")
 
-        logger.info(f"[{server.name}] docker compose up успешен ({server.workers} воркеров)")
+        logger.info(f"[{server.name}] ✓ Запущено ({server.workers} воркеров)")
 
     async def shutdown_all(self) -> None:
         """Graceful shutdown всех серверов."""
