@@ -205,18 +205,24 @@ class SSHDeployer:
         # Создаём директорию
         await conn.run(f"mkdir -p {remote_path}", check=True)
 
-        # Копируем через SFTP
+        # Копируем через SFTP (исключаем __pycache__ и .pyc)
         async with conn.start_sftp_client() as sftp:
             for file in self.container_path.rglob("*"):
-                if file.is_file():
-                    rel_path = file.relative_to(self.container_path)
-                    remote_file = f"{remote_path}/{rel_path}"
+                if not file.is_file():
+                    continue
 
-                    # Создаём родительскую директорию
-                    await conn.run(f"mkdir -p {Path(remote_file).parent}", check=False)
+                # Пропускаем .pyc файлы и __pycache__ директории
+                if file.suffix == ".pyc" or "__pycache__" in file.parts:
+                    continue
 
-                    # Копируем файл
-                    await sftp.put(str(file), remote_file)
+                rel_path = file.relative_to(self.container_path)
+                remote_file = f"{remote_path}/{rel_path}"
+
+                # Создаём родительскую директорию
+                await conn.run(f"mkdir -p {Path(remote_file).parent}", check=False)
+
+                # Копируем файл
+                await sftp.put(str(file), remote_file)
 
         logger.info(f"[{server.name}] Файлы скопированы")
 
