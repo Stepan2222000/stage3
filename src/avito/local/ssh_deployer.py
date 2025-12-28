@@ -233,16 +233,24 @@ class SSHDeployer:
         conn: asyncssh.SSHClientConnection,
         server: ServerConfig,
     ) -> None:
-        """Docker build на сервере."""
+        """Docker build на сервере с активным чтением вывода."""
         cmd = f"cd {self.deploy.remote_path} && docker build -t avito-scraper ."
 
-        result = await asyncio.wait_for(
-            conn.run(cmd),
-            timeout=self.deploy.docker_build_timeout,
-        )
+        try:
+            async with conn.create_process(cmd) as process:
+                # Читаем stdout в реальном времени — генерирует SSH трафик
+                async for line in process.stdout:
+                    logger.debug(f"[{server.name}] {line.rstrip()}")
 
-        if result.returncode != 0:
-            raise RuntimeError(f"docker build failed: {result.stderr}")
+                # Ждём завершения
+                await process.wait()
+
+                if process.exit_status != 0:
+                    stderr = await process.stderr.read()
+                    raise RuntimeError(f"docker build failed: {stderr}")
+
+        except asyncio.TimeoutError:
+            raise RuntimeError(f"docker build timeout after {self.deploy.docker_build_timeout}s")
 
         logger.info(f"[{server.name}] Docker build успешен")
 
@@ -251,12 +259,19 @@ class SSHDeployer:
         conn: asyncssh.SSHClientConnection,
         server: ServerConfig,
     ) -> None:
-        """Запуск docker-compose."""
+        """Запуск docker-compose с активным чтением вывода."""
         cmd = f"cd {self.deploy.remote_path} && WORKERS_COUNT={server.workers} docker-compose up -d"
 
-        result = await conn.run(cmd)
-        if result.returncode != 0:
-            raise RuntimeError(f"docker-compose up failed: {result.stderr}")
+        async with conn.create_process(cmd) as process:
+            # Читаем stdout в реальном времени
+            async for line in process.stdout:
+                logger.debug(f"[{server.name}] {line.rstrip()}")
+
+            await process.wait()
+
+            if process.exit_status != 0:
+                stderr = await process.stderr.read()
+                raise RuntimeError(f"docker-compose up failed: {stderr}")
 
         logger.info(f"[{server.name}] docker-compose up успешен ({server.workers} воркеров)")
 
