@@ -173,6 +173,9 @@ class SSHDeployer:
                 # Копируем файлы
                 await self._copy_container_files(conn, server)
 
+                # Останавливаем предыдущие контейнеры если есть
+                await self._cleanup_previous(conn, server)
+
                 # Docker build
                 await self._docker_build(conn, server)
 
@@ -228,29 +231,94 @@ class SSHDeployer:
 
         logger.info(f"[{server.name}] Файлы скопированы")
 
+    async def _cleanup_previous(
+        self,
+        conn: asyncssh.SSHClientConnection,
+        server: ServerConfig,
+    ) -> None:
+        """Остановка предыдущих контейнеров перед новым билдом."""
+        cleanup_cmd = f"cd {self.deploy.remote_path} && docker compose down --remove-orphans 2>&1 || true"
+
+        try:
+            async with conn.create_process(cleanup_cmd) as process:
+                async for line in process.stdout:
+                    logger.debug(f"[{server.name}] cleanup: {line.rstrip()}")
+                await process.wait()
+            logger.info(f"[{server.name}] Предыдущие контейнеры остановлены")
+        except Exception as e:
+            # Игнорируем ошибки очистки — это не критично
+            logger.debug(f"[{server.name}] Cleanup warning: {e}")
+
+    async def _run_with_heartbeat(
+        self,
+        conn: asyncssh.SSHClientConnection,
+        server: ServerConfig,
+        cmd: str,
+        operation: str,
+    ) -> int:
+        """Выполнить команду с параллельным heartbeat для поддержания соединения.
+
+        Heartbeat отправляет простую SSH команду каждые 30 секунд,
+        генерируя трафик и предотвращая разрыв соединения.
+        """
+        line_count = 0
+        heartbeat_task = None
+        done = False
+
+        async def heartbeat():
+            """Периодический heartbeat пока основная задача выполняется."""
+            while not done:
+                await asyncio.sleep(30)
+                if done:
+                    break
+                try:
+                    # Простая команда для генерации SSH трафика
+                    await conn.run("echo heartbeat", check=False)
+                    logger.debug(f"[{server.name}] heartbeat sent")
+                except Exception:
+                    pass  # Игнорируем ошибки heartbeat
+
+        try:
+            # Запускаем heartbeat в фоне
+            heartbeat_task = asyncio.create_task(heartbeat())
+
+            async with conn.create_process(cmd) as process:
+                # Читаем stdout в реальном времени
+                async for line in process.stdout:
+                    line_count += 1
+                    line_text = line.rstrip()
+                    # Логируем каждую 10-ю строку как INFO для видимости
+                    if line_count % 10 == 0:
+                        logger.info(f"[{server.name}] {operation}: {line_count} строк...")
+                    else:
+                        logger.debug(f"[{server.name}] {line_text}")
+
+                # Ждём завершения
+                await process.wait()
+                return process.exit_status or 0
+
+        finally:
+            done = True
+            if heartbeat_task:
+                heartbeat_task.cancel()
+                try:
+                    await heartbeat_task
+                except asyncio.CancelledError:
+                    pass
+
     async def _docker_build(
         self,
         conn: asyncssh.SSHClientConnection,
         server: ServerConfig,
     ) -> None:
-        """Docker build на сервере с активным чтением вывода."""
-        cmd = f"cd {self.deploy.remote_path} && docker build -t avito-scraper ."
+        """Docker build на сервере с heartbeat для поддержания соединения."""
+        # 2>&1 перенаправляет stderr в stdout для активного чтения
+        cmd = f"cd {self.deploy.remote_path} && docker build -t avito-scraper . 2>&1"
 
-        try:
-            async with conn.create_process(cmd) as process:
-                # Читаем stdout в реальном времени — генерирует SSH трафик
-                async for line in process.stdout:
-                    logger.debug(f"[{server.name}] {line.rstrip()}")
+        exit_status = await self._run_with_heartbeat(conn, server, cmd, "docker build")
 
-                # Ждём завершения
-                await process.wait()
-
-                if process.exit_status != 0:
-                    stderr = await process.stderr.read()
-                    raise RuntimeError(f"docker build failed: {stderr}")
-
-        except asyncio.TimeoutError:
-            raise RuntimeError(f"docker build timeout after {self.deploy.docker_build_timeout}s")
+        if exit_status != 0:
+            raise RuntimeError(f"docker build failed with exit code {exit_status}")
 
         logger.info(f"[{server.name}] Docker build успешен")
 
@@ -260,20 +328,19 @@ class SSHDeployer:
         server: ServerConfig,
     ) -> None:
         """Запуск docker compose с активным чтением вывода."""
-        cmd = f"cd {self.deploy.remote_path} && WORKERS_COUNT={server.workers} docker compose up -d"
+        cmd = f"cd {self.deploy.remote_path} && WORKERS_COUNT={server.workers} docker compose up -d 2>&1"
 
         async with conn.create_process(cmd) as process:
-            # Читаем stdout в реальном времени
+            # Читаем stdout+stderr в реальном времени
             async for line in process.stdout:
-                logger.debug(f"[{server.name}] {line.rstrip()}")
+                logger.info(f"[{server.name}] compose: {line.rstrip()}")
 
             await process.wait()
 
             if process.exit_status != 0:
-                stderr = await process.stderr.read()
-                raise RuntimeError(f"docker-compose up failed: {stderr}")
+                raise RuntimeError(f"docker compose up failed with exit code {process.exit_status}")
 
-        logger.info(f"[{server.name}] docker-compose up успешен ({server.workers} воркеров)")
+        logger.info(f"[{server.name}] docker compose up успешен ({server.workers} воркеров)")
 
     async def shutdown_all(self) -> None:
         """Graceful shutdown всех серверов."""
