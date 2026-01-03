@@ -29,6 +29,10 @@ logger = logging.getLogger(__name__)
 # Путь к файлу прокси (относительно модуля)
 PROXIES_FILE = Path(__file__).parent.parent / "proxies.txt"
 
+# Пути для автодеплоя
+SERVERS_YAML = Path(__file__).parent.parent / "servers.yaml"
+CONTAINER_PATH = Path(__file__).parent.parent / "container"
+
 
 class Controller:
     """
@@ -415,6 +419,64 @@ class Controller:
         logger.info(f"Proxies reloaded: {count} (old proxies deleted)")
         return count
 
+    async def _ensure_workers_deployed(self) -> int:
+        """
+        Автодеплой воркеров на серверы.
+
+        Выполняется при каждом запуске:
+        1. rsync container/ → сервер
+        2. docker compose build
+        3. docker compose up -d
+
+        Идемпотентно: если контейнер уже работает,
+        docker compose up -d просто проверит состояние.
+
+        Returns:
+            Количество успешно развёрнутых серверов
+
+        Raises:
+            RuntimeError: Если sshpass не установлен
+            FileNotFoundError: Если servers.yaml не найден
+        """
+        from .deployment_controller import DeploymentController
+
+        if not SERVERS_YAML.exists():
+            logger.error(f"servers.yaml not found: {SERVERS_YAML}")
+            raise FileNotFoundError(f"servers.yaml not found: {SERVERS_YAML}")
+
+        if not CONTAINER_PATH.exists():
+            logger.error(f"container path not found: {CONTAINER_PATH}")
+            raise FileNotFoundError(f"container path not found: {CONTAINER_PATH}")
+
+        logger.info("Starting auto-deploy workflow...")
+        logger.info(f"  servers.yaml: {SERVERS_YAML}")
+        logger.info(f"  container: {CONTAINER_PATH}")
+
+        controller = DeploymentController(
+            servers_yaml_path=str(SERVERS_YAML),
+            local_container_path=str(CONTAINER_PATH) + "/",
+            remote_path="/root/avito-scraper"
+        )
+
+        # Загрузить конфигурацию и развернуть
+        controller.load_config()
+        deploy_results = await controller.deploy()
+
+        # Подсчитать успешные
+        success_count = sum(1 for r in deploy_results if r.success)
+        total_workers = sum(r.workers for r in deploy_results if r.success)
+
+        # Логировать результаты
+        for result in deploy_results:
+            if result.success:
+                logger.info(f"Deploy OK: {result.server} ({result.workers} workers)")
+            else:
+                logger.error(f"Deploy FAILED: {result.server} - {result.error}")
+
+        logger.info(f"Auto-deploy complete: {success_count}/{len(deploy_results)} servers, {total_workers} workers")
+
+        return success_count
+
     # ========================================
     # Load articles from file
     # ========================================
@@ -499,6 +561,14 @@ class Controller:
         # Валидация min_ebay_price
         if min_ebay_price is not None and min_ebay_price <= 0:
             raise ValueError("min_ebay_price must be positive")
+
+        # Автодеплой воркеров (каждый запуск)
+        deployed = await self._ensure_workers_deployed()
+        if deployed == 0:
+            raise RuntimeError("Deployment failed: no servers available")
+
+        # Пауза для инициализации воркеров (после docker compose up)
+        await asyncio.sleep(3)
 
         # Автозагрузка прокси (удаляет старые, загружает новые)
         await self._reload_proxies()

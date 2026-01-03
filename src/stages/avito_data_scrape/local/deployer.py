@@ -9,6 +9,7 @@ REQ-INF-001: SSH deploy с логином/паролем, rsync, docker-compose.
 - Retry логика для SSH операций (REQ-INF-001-7)
 """
 import asyncio
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -19,6 +20,22 @@ import structlog
 from .config_loader import ServerConfig, DatabaseConfig
 
 logger = structlog.get_logger(__name__)
+
+
+def check_sshpass() -> None:
+    """
+    Проверка наличия sshpass в системе.
+
+    Raises:
+        RuntimeError: Если sshpass не установлен
+    """
+    if not shutil.which("sshpass"):
+        raise RuntimeError(
+            "sshpass not found. Install it:\n"
+            "  macOS: brew install hudochenkov/sshpass/sshpass\n"
+            "  Ubuntu: apt-get install sshpass\n"
+            "  RHEL: yum install sshpass"
+        )
 
 # Retry configuration
 MAX_SSH_RETRIES = 3
@@ -122,6 +139,9 @@ class Deployer:
 
         REQ-INF-001-5: asyncio.gather для параллельного деплоя.
         """
+        # Проверка sshpass перед началом деплоя
+        check_sshpass()
+
         logger.info("Starting parallel deploy", servers_count=len(self.servers))
 
         tasks = [self._deploy_single(server) for server in self.servers]
@@ -278,11 +298,14 @@ class Deployer:
         REQ-INF-001-1: SSH с логином/паролем (НЕ ключи).
         """
         # sshpass -p 'password' ssh user@host 'command'
+        # ServerAliveInterval предотвращает разрыв при долгих операциях (docker build)
         cmd = [
             "sshpass", "-p", server.password,
             "ssh",
             "-o", "StrictHostKeyChecking=no",
             "-o", "UserKnownHostsFile=/dev/null",
+            "-o", "ServerAliveInterval=30",
+            "-o", "ServerAliveCountMax=10",
             f"{server.user}@{server.host}",
             command
         ]

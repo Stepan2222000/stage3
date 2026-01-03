@@ -27,11 +27,10 @@ class DeploymentController:
     def __init__(
         self,
         servers_yaml_path: str = "servers.yaml",
-        env_path: str = ".env",
         local_container_path: str = "container/",
         remote_path: str = "/root/avito-scraper"
     ):
-        self.config_loader = ConfigLoader(servers_yaml_path, env_path)
+        self.config_loader = ConfigLoader(servers_yaml_path)
         self.local_container_path = local_container_path
         self.remote_path = remote_path
 
