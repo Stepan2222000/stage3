@@ -1,19 +1,14 @@
 """Stages for orchestrator."""
-from .kb_check import KBCheck, MockKBCheck, calculate_max_buy_price
-from .avito_parser import AvitoParser, MockAvitoParser
-from .agent_1 import Agent1
-from .agent_1_mock import MockAgent1
-from .web_search import MockWebSearch
-from .agent_2 import MockAgent2
+# Пакеты будут добавлены по мере реализации волн:
+# - kb_check (W1)
+# - avito_parser (W2)
+# - agent_1 (W3)
+# - web_search (W4)
+# - agent_2 (W5)
+
+# Пока доступен только avito_data_scrape
+from .avito_data_scrape.local.controller import Controller
 
 __all__ = [
-    "KBCheck",
-    "MockKBCheck",
-    "calculate_max_buy_price",
-    "AvitoParser",
-    "MockAvitoParser",
-    "Agent1",
-    "MockAgent1",
-    "MockWebSearch",
-    "MockAgent2",
+    "Controller",
 ]

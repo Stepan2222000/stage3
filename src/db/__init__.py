@@ -1,4 +1,3 @@
 """Database module."""
-from .connection import get_pool, close_pool, init_schema
-
-__all__ = ["get_pool", "close_pool", "init_schema"]
+# Функции get_pool/close_pool реализованы в Database классе
+# src/stages/avito_data_scrape/container/app/database.py
