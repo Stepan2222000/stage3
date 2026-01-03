@@ -1,0 +1,223 @@
+# ═══════════════════════════════════════════════════════════════
+# КОНФИГУРАЦИЯ: code-to-yaml
+# ═══════════════════════════════════════════════════════════════
+#
+# Настройки для автоматического создания algorithms.yaml из кода.
+# Путь: .claude/.code-to-yaml.yaml
+#
+
+# ───────────────────────────────────────────────────────────────
+# ОБЩИЕ НАСТРОЙКИ
+# ───────────────────────────────────────────────────────────────
+
+# Уровень детализации: low | mid | high
+#
+# LOW:  модуль/пакет = algorithm, основные функции = steps
+#       Результат: 5-10 алгоритмов, обзорный уровень
+#
+# MID:  класс = algorithm, методы = steps
+#       Результат: 10-30 алгоритмов, стандартная детализация
+#
+# HIGH: класс = algorithm, каждая значимая функция = step
+#       Результат: 30+ алгоритмов, максимальная детализация
+#
+detail_level: mid
+
+# Точка входа (автоопределение если null)
+# Если указано — анализ начинается с этого файла/класса
+entry_point: null
+
+# ───────────────────────────────────────────────────────────────
+# УРОВЕНЬ 1: BLACKLIST (полное игнорирование)
+# ───────────────────────────────────────────────────────────────
+#
+# Эти файлы и директории НЕ попадают в algorithms.yaml вообще.
+# Они полностью игнорируются при сканировании.
+#
+
+blacklist:
+  # Директории для игнорирования
+  directories:
+    - tests/
+    - test/
+    - migrations/
+    - __pycache__/
+    - .git/
+    - .github/
+    - node_modules/
+    - venv/
+    - .venv/
+    - env/
+    - .env/
+    - dist/
+    - build/
+    - .pytest_cache/
+    - .mypy_cache/
+    - .ruff_cache/
+    - htmlcov/
+    - .coverage/
+    - docs/
+    - examples/
+
+  # Паттерны файлов для игнорирования (glob)
+  files:
+    - "test_*.py"
+    - "*_test.py"
+    - "conftest.py"
+    - "setup.py"
+    - "setup.cfg"
+    - "pyproject.toml"
+    - "poetry.lock"
+    - "requirements*.txt"
+    - "Makefile"
+    - "Dockerfile*"
+    - "docker-compose*.yml"
+    - "*.md"
+    - "*.rst"
+    - "*.txt"
+    - "*.json"
+    - "*.yaml"
+    - "*.yml"
+    - "*.ini"
+    - "*.cfg"
+    - "*.toml"
+    - "__init__.py"  # обычно пустые или только импорты
+
+  # Пользовательские исключения (добавьте свои)
+  custom: []
+
+# ───────────────────────────────────────────────────────────────
+# УРОВЕНЬ 2: КАТЕГОРИЗАЦИЯ (logic vs infrastructure)
+# ───────────────────────────────────────────────────────────────
+#
+# Файлы, попадающие под эти паттерны, помечаются как infrastructure.
+# В flowchart они скрыты по умолчанию (hidden: true).
+#
+# Всё остальное — logic (бизнес-логика).
+#
+
+infrastructure_patterns:
+  # Классы с такими суффиксами = infrastructure
+  classes:
+    - "*Pool"
+    - "*Connection"
+    - "*Session"
+    - "*Client"
+    - "*Logger"
+    - "*Config"
+    - "*Settings"
+    - "*Handler"
+    - "*Middleware"
+    - "*Factory"
+    - "*Manager"      # осторожно: может быть и логикой
+    - "*Provider"
+    - "*Registry"
+    - "*Cache"
+    - "*Queue"
+
+  # Файлы с такими именами = infrastructure
+  files:
+    - "*_config.py"
+    - "config.py"
+    - "settings.py"
+    - "database.py"
+    - "db.py"
+    - "connection.py"
+    - "connections.py"
+    - "pool.py"
+    - "cache.py"
+    - "redis*.py"
+    - "logger.py"
+    - "logging*.py"
+    - "middleware*.py"
+    - "utils.py"
+    - "helpers.py"
+    - "constants.py"
+    - "exceptions.py"
+    - "errors.py"
+    - "types.py"
+    - "models.py"       # Pydantic/SQLAlchemy модели
+    - "schemas.py"
+    - "base.py"
+
+  # Ключевые слова в коде = infrastructure
+  keywords:
+    - "asyncpg.Pool"
+    - "asyncpg.Connection"
+    - "aiohttp.ClientSession"
+    - "aiohttp.TCPConnector"
+    - "logging.getLogger"
+    - "logging.Logger"
+    - "redis.Redis"
+    - "aioredis"
+    - "celery"
+    - "dramatiq"
+    - "SQLAlchemy"
+    - "sqlalchemy"
+    - "alembic"
+    - "pydantic.BaseModel"
+    - "BaseSettings"
+    - "FastAPI"
+    - "APIRouter"
+    - "@app.route"
+    - "@router."
+
+# ───────────────────────────────────────────────────────────────
+# ПЕРЕОПРЕДЕЛЕНИЯ
+# ───────────────────────────────────────────────────────────────
+#
+# Принудительное изменение категории для конкретных классов/файлов.
+# Переопределения имеют приоритет над паттернами.
+#
+
+overrides:
+  # Включить как logic несмотря на infrastructure паттерн
+  # Пример: "OrderManager" — это бизнес-логика, не инфраструктура
+  logic:
+    # - "OrderManager"
+    # - "src/core/business_manager.py"
+
+  # Включить как infrastructure несмотря на отсутствие паттерна
+  # Пример: специфичный класс который является инфраструктурой
+  infrastructure:
+    # - "MyCustomWorker"
+    # - "src/workers/background.py"
+
+# ───────────────────────────────────────────────────────────────
+# СУБАГЕНТЫ
+# ───────────────────────────────────────────────────────────────
+#
+# Настройки параллельной обработки файлов субагентами.
+#
+
+subagents:
+  # Количество параллельных субагентов в пакете
+  parallel_count: 2
+
+  # Целевой размер группы файлов (строк кода)
+  target_group_size: 1500
+
+  # Максимальный размер файла для включения в группу
+  # Файлы больше этого размера обрабатываются отдельным агентом
+  max_file_size: 3000
+
+  # Максимальное количество агентов всего
+  max_agents: 10
+
+# ───────────────────────────────────────────────────────────────
+# ВЫВОД
+# ───────────────────────────────────────────────────────────────
+#
+# Настройки генерации algorithms.yaml
+#
+
+output:
+  # Путь к algorithms.yaml (относительно корня проекта)
+  yaml_path: "algorithms.yaml"
+
+  # Включать ли привязки к коду (file:line)
+  include_file_refs: true
+
+  # Включать ли infrastructure в YAML
+  # (даже если true, они будут hidden: true)
+  include_infrastructure: true

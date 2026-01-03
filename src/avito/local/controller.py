@@ -329,38 +329,58 @@ async def run_parsing() -> ParseStats:
 
 
 async def wait_for_parsing_completion(poll_interval: int = 5) -> ParseStats:
-    """Ожидание завершения парсинга (polling БД)."""
+    """Ожидание завершения парсинга (polling БД).
+
+    Использует Rich Progress Bar если доступен, иначе — fallback логирование
+    (только при изменении состояния, без спама одинаковых строк).
+    """
+    from .progress import ParsingProgress
+
     pool = await get_validation_db_pool()
+    progress = ParsingProgress()
+    prev_state = None  # Для fallback логирования
 
-    while True:
-        async with pool.acquire() as conn:
-            row = await conn.fetchrow("""
-                SELECT
-                    COUNT(*) FILTER (WHERE status = 'pending') as pending,
-                    COUNT(*) FILTER (WHERE status = 'processing') as processing,
-                    COUNT(*) FILTER (WHERE status = 'completed') as completed,
-                    COUNT(*) FILTER (WHERE status = 'failed') as failed
-                FROM image_scraper.tasks
-                WHERE created_at > NOW() - INTERVAL '1 hour'
-            """)
+    with progress.track("Парсинг Avito"):
+        while True:
+            async with pool.acquire() as conn:
+                row = await conn.fetchrow("""
+                    SELECT
+                        COUNT(*) FILTER (WHERE status = 'pending') as pending,
+                        COUNT(*) FILTER (WHERE status = 'processing') as processing,
+                        COUNT(*) FILTER (WHERE status = 'completed') as completed,
+                        COUNT(*) FILTER (WHERE status = 'failed') as failed
+                    FROM image_scraper.tasks
+                    WHERE created_at > NOW() - INTERVAL '1 hour'
+                """)
 
-        pending = row["pending"]
-        processing = row["processing"]
-        completed = row["completed"]
-        failed = row["failed"]
+            pending = row["pending"]
+            processing = row["processing"]
+            completed = row["completed"]
+            failed = row["failed"]
+            total = pending + processing + completed + failed
 
-        total = pending + processing + completed + failed
-        if total > 0:
-            logger.info(f"Парсинг: {completed}/{total} ({100*completed//total}%) | pending={pending} processing={processing} failed={failed}")
+            if progress.is_available():
+                # Rich прогресс-бар — обновляем без логов
+                progress.update(total, completed, processing, failed)
+            else:
+                # Fallback: логируем ТОЛЬКО при изменении состояния
+                state = (pending, processing, completed, failed)
+                if state != prev_state and total > 0:
+                    pct = 100 * completed // total if total > 0 else 0
+                    logger.info(
+                        f"Парсинг: {completed}/{total} ({pct}%) | "
+                        f"pending={pending} processing={processing} failed={failed}"
+                    )
+                    prev_state = state
 
-        if pending == 0 and processing == 0:
-            return ParseStats(
-                total=total,
-                completed=completed,
-                failed=failed,
-            )
+            if pending == 0 and processing == 0:
+                return ParseStats(
+                    total=total,
+                    completed=completed,
+                    failed=failed,
+                )
 
-        await asyncio.sleep(poll_interval)
+            await asyncio.sleep(poll_interval)
 
 
 # =============================================================================

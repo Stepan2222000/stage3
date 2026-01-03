@@ -1,40 +1,22 @@
 # Конфигурация серверов для SSH деплоя парсеров Avito
-#
-# Пароли берутся из переменных окружения:
-# - SSH_PASSWORD_{NAME} — для конкретного сервера (NAME в верхнем регистре)
-# - SSH_PASSWORD_DEFAULT — общий пароль если не указан per-server
-#
-# Пример: для сервера "parser-1" → SSH_PASSWORD_PARSER_1
 
 servers:
-  - name: parser-1
-    host: 81.30.105.135
+  - name: server9
+    host: 64.188.67.76
     port: 22
     user: root
+    password: Samara2008
     workers: 15
     enabled: true
-
-  - name: parser-2
-    host: 81.30.105.136
-    port: 22
-    user: root
-    workers: 15
-    enabled: true
-
-  - name: parser-3
-    host: 81.30.105.137
-    port: 22
-    user: root
-    workers: 10
-    enabled: false  # Пример отключённого сервера
 
 deploy:
   # Путь на удалённом сервере для деплоя
-  remote_path: /opt/avito-scraper
+  remote_path: /root/avito-scraper
 
   # Таймауты (секунды)
-  ssh_connect_timeout: 30
+  ssh_connect_timeout: 60
   docker_build_timeout: 600
+
 
   # Retry политика
   max_retries: 3

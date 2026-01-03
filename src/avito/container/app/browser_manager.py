@@ -11,12 +11,13 @@ Validates: REQ-PAR-003
 
 from typing import Optional
 
+import logging
+
 from playwright.async_api import async_playwright, Browser, BrowserContext, Playwright, Page
 
 from .models import Proxy
-from .logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class BrowserManager:
@@ -65,7 +66,7 @@ class BrowserManager:
         Raises:
             Exception: Если не удалось создать браузер
         """
-        logger.info("Creating browser with proxy", worker_id=self.worker_id, proxy_id=proxy.id)
+        logger.info(f"Creating browser with proxy worker_id={self.worker_id} proxy_id={proxy.id}")
 
         # Парсинг адреса прокси
         proxy_data = proxy.parse_address()
@@ -105,17 +106,12 @@ class BrowserManager:
             self.current_proxy = proxy
             self._page_count = 0
 
-            logger.info(
-                "Browser created successfully",
-                worker_id=self.worker_id,
-                proxy_host=proxy_data['host'],
-                proxy_port=proxy_data['port'],
-            )
+            logger.info(f"Browser created successfully worker_id={self.worker_id} proxy_host={proxy_data['host']} proxy_port={proxy_data['port']}")
 
             return self.browser
 
         except Exception as e:
-            logger.error("Failed to create browser", worker_id=self.worker_id, error=str(e))
+            logger.error(f"Failed to create browser worker_id={self.worker_id} error={e}")
             await self._cleanup()
             raise
 
@@ -136,13 +132,8 @@ class BrowserManager:
         Returns:
             Новый Browser instance
         """
-        logger.warning(
-            "Recreating browser",
-            worker_id=self.worker_id,
-            reason=reason,
-            old_proxy_id=self.current_proxy.id if self.current_proxy else None,
-            new_proxy_id=new_proxy.id,
-        )
+        old_proxy_id = self.current_proxy.id if self.current_proxy else None
+        logger.warning(f"Recreating browser worker_id={self.worker_id} reason={reason} old_proxy_id={old_proxy_id} new_proxy_id={new_proxy.id}")
 
         # Закрытие текущего браузера
         await self.close_browser()
@@ -168,11 +159,7 @@ class BrowserManager:
         page = await self.context.new_page()
         self._page_count += 1
 
-        logger.debug(
-            "Created page in browser context",
-            worker_id=self.worker_id,
-            page_number=self._page_count,
-        )
+        logger.debug(f"Created page in browser context worker_id={self.worker_id} page_number={self._page_count}")
 
         return page
 
@@ -182,11 +169,7 @@ class BrowserManager:
 
         Validates: REQ-PAR-003-4
         """
-        logger.info(
-            "Closing browser",
-            worker_id=self.worker_id,
-            total_pages_created=self._page_count,
-        )
+        logger.info(f"Closing browser worker_id={self.worker_id} total_pages_created={self._page_count}")
 
         await self._cleanup()
 
@@ -197,24 +180,24 @@ class BrowserManager:
                 await self.context.close()
                 self.context = None
         except Exception as e:
-            logger.warning("Error closing context", worker_id=self.worker_id, error=str(e))
+            logger.warning(f"Error closing context worker_id={self.worker_id} error={e}")
 
         try:
             if self.browser is not None:
                 await self.browser.close()
                 self.browser = None
         except Exception as e:
-            logger.warning("Error closing browser", worker_id=self.worker_id, error=str(e))
+            logger.warning(f"Error closing browser worker_id={self.worker_id} error={e}")
 
         try:
             if self.playwright is not None:
                 await self.playwright.stop()
                 self.playwright = None
         except Exception as e:
-            logger.warning("Error stopping playwright", worker_id=self.worker_id, error=str(e))
+            logger.warning(f"Error stopping playwright worker_id={self.worker_id} error={e}")
 
         self.current_proxy = None
-        logger.debug("Browser resources cleaned up", worker_id=self.worker_id)
+        logger.debug(f"Browser resources cleaned up worker_id={self.worker_id}")
 
     @property
     def is_active(self) -> bool:

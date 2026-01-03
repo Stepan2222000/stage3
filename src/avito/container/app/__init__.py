@@ -40,8 +40,7 @@ from .database import Database
 # При прямом импорте используйте: from .worker import Worker (явно)
 # =============================================================================
 
-# Логирование доступно всегда
-from .logging_config import configure_logging, get_logger
+# Логирование через стандартный logging (structlog удалён)
 
 
 def __getattr__(name: str):
@@ -97,7 +96,4 @@ __all__ = [
     "HeartbeatUpdater",
     # Parsing
     "Parser",
-    # Logging
-    "configure_logging",
-    "get_logger",
 ]

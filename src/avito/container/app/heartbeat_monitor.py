@@ -12,10 +12,11 @@ Validates: REQ-DB-004
 import asyncio
 from typing import List, Optional
 
-from .database import Database
-from .logging_config import get_logger
+import logging
 
-logger = get_logger(__name__)
+from .database import Database
+
+logger = logging.getLogger(__name__)
 
 
 class HeartbeatMonitor:
@@ -65,11 +66,7 @@ class HeartbeatMonitor:
 
         self.running = True
         self._task = asyncio.create_task(self._monitor_loop())
-        logger.info(
-            "HeartbeatMonitor started",
-            timeout_minutes=self.timeout_minutes,
-            check_interval=self.check_interval,
-        )
+        logger.info(f"HeartbeatMonitor started timeout_minutes={self.timeout_minutes} check_interval={self.check_interval}")
 
     async def stop(self) -> None:
         """Остановка мониторинга."""
@@ -82,11 +79,7 @@ class HeartbeatMonitor:
             except asyncio.CancelledError:
                 pass
 
-        logger.info(
-            "HeartbeatMonitor stopped",
-            total_checks=self._check_count,
-            total_recovered=self._total_recovered,
-        )
+        logger.info(f"HeartbeatMonitor stopped total_checks={self._check_count} total_recovered={self._total_recovered}")
 
     async def _monitor_loop(self) -> None:
         """Основной цикл мониторинга."""
@@ -103,7 +96,7 @@ class HeartbeatMonitor:
                 self._check_count += 1
 
             except Exception as e:
-                logger.error("HeartbeatMonitor error", error=str(e))
+                logger.error(f"HeartbeatMonitor error error={e}")
 
             # Ожидание до следующей проверки
             # Validates: REQ-DB-004-4
@@ -132,18 +125,14 @@ class HeartbeatMonitor:
             )
 
             if stuck_task_ids:
-                logger.warning(
-                    "Found stuck tasks",
-                    count=len(stuck_task_ids),
-                    task_ids=stuck_task_ids,
-                )
+                logger.warning(f"Found stuck tasks count={len(stuck_task_ids)} task_ids={stuck_task_ids}")
             else:
                 logger.debug("No stuck tasks found")
 
             return stuck_task_ids
 
         except Exception as e:
-            logger.error("Error checking stuck tasks", error=str(e))
+            logger.error(f"Error checking stuck tasks error={e}")
             return []
 
     async def reset_stuck_tasks(self, task_ids: List[int]) -> int:
@@ -170,14 +159,11 @@ class HeartbeatMonitor:
                 task_ids, timeout_minutes=self.timeout_minutes
             )
             if recovered_count > 0:
-                logger.info(
-                    "Recovered stuck tasks back to pending queue",
-                    recovered_count=recovered_count,
-                )
+                logger.info(f"Recovered stuck tasks back to pending queue recovered_count={recovered_count}")
             return recovered_count
 
         except Exception as e:
-            logger.error("Error resetting stuck tasks", error=str(e))
+            logger.error(f"Error resetting stuck tasks error={e}")
             return 0
 
     def get_stats(self) -> dict:
@@ -231,7 +217,7 @@ class HeartbeatUpdater:
 
         self.running = True
         self._task = asyncio.create_task(self._update_loop())
-        logger.debug("HeartbeatUpdater started", task_id=self.task_id)
+        logger.debug(f"HeartbeatUpdater started task_id={self.task_id}")
 
     async def stop(self) -> None:
         """Остановка обновления heartbeat."""
@@ -244,11 +230,7 @@ class HeartbeatUpdater:
             except asyncio.CancelledError:
                 pass
 
-        logger.debug(
-            "HeartbeatUpdater stopped",
-            task_id=self.task_id,
-            updates_sent=self._update_count,
-        )
+        logger.debug(f"HeartbeatUpdater stopped task_id={self.task_id} updates_sent={self._update_count}")
 
     async def _update_loop(self) -> None:
         """Цикл обновления heartbeat."""
@@ -262,16 +244,12 @@ class HeartbeatUpdater:
                 await Database.update_heartbeat(self.task_id)
                 self._update_count += 1
 
-                logger.debug(
-                    "Heartbeat updated",
-                    task_id=self.task_id,
-                    update_count=self._update_count,
-                )
+                logger.debug(f"Heartbeat updated task_id={self.task_id} update_count={self._update_count}")
 
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.error("Error updating heartbeat", task_id=self.task_id, error=str(e))
+                logger.error(f"Error updating heartbeat task_id={self.task_id} error={e}")
 
     async def __aenter__(self):
         """Async context manager entry."""

@@ -14,8 +14,10 @@ import logging
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
+from statistics import mean
 from typing import Optional
 
+from src.config import EBAY_PRICE_MODE
 from src.db.connection import find_smart_by_article, close_smart_db_pool
 from src.kb_check.checker import KBChecker
 from src.kb_check.loader import KBDataLoader
@@ -34,6 +36,8 @@ from src.orchestrator.stages.avito_parser import (
     collect_articles_with_prices,
     call_avito_module,
     group_results_back,
+    route_after_parsing,
+    RouteResult,
 )
 
 logger = logging.getLogger(__name__)
@@ -113,7 +117,65 @@ async def run_validation_batch(items: list[EbayListing]) -> BatchResult:
             f"{len(skipped)} пропущено"
         )
 
-        return BatchResult(session=session, groups=groups, skipped_items=skipped)
+        batch_result = BatchResult(session=session, groups=groups, skipped_items=skipped)
+
+        # =====================================================================
+        # ВОЛНА 2: KB Check
+        # =====================================================================
+        kb_results = await process_stage_kb_check(batch_result)
+
+        # Логируем результаты по маршрутам
+        rejected_count = len(kb_results[NextStage.REJECT])
+        if rejected_count:
+            logger.info(f"KB Check REJECT: {rejected_count} групп → TODO: results-storage (W7)")
+
+        web_search_count = len(kb_results[NextStage.WEB_SEARCH])
+        if web_search_count:
+            logger.info(f"KB Check WEB_SEARCH: {web_search_count} групп → TODO: W5")
+
+        agent2_count = len(kb_results[NextStage.AGENT2])
+        if agent2_count:
+            logger.info(f"KB Check AGENT2 (early exit): {agent2_count} групп → TODO: W6")
+
+        # =====================================================================
+        # ВОЛНА 3: Avito Parser (для групп с next_stage=AVITO_PARSER)
+        # =====================================================================
+        avito_groups = kb_results[NextStage.AVITO_PARSER]
+        route_result: RouteResult | None = None
+
+        if avito_groups:
+            # Фильтруем оригинальные группы для вычисления min_ebay_price
+            avito_smart_set = {r.smart_article for r in avito_groups}
+            groups_for_avito = [g for g in groups if g.smart_article in avito_smart_set]
+
+            # Tasks 3.1-3.5: Парсинг Avito
+            avito_results = await process_stage_avito_parser(avito_groups, groups_for_avito)
+
+            # Tasks 3.6-3.9: Маршрутизация после парсинга
+            if avito_results:
+                route_result = route_after_parsing(avito_results, avito_groups)
+
+                # Логируем маршруты
+                if route_result.to_agent1:
+                    logger.info(f"Avito → Agent1: {len(route_result.to_agent1)} групп → TODO: W4")
+                if route_result.to_web_search:
+                    logger.info(f"Avito → WebSearch: {len(route_result.to_web_search)} групп → TODO: W5")
+                if route_result.rejected:
+                    logger.info(f"Avito REJECT: {len(route_result.rejected)} групп → TODO: W7")
+
+        # =====================================================================
+        # Завершение batch
+        # =====================================================================
+        session.status = SessionStatus.COMPLETED
+        session.finished_at = datetime.now()
+
+        logger.info(
+            f"Pipeline завершён: сессия #{session.id}, "
+            f"W2: {len(batch_result.groups)} групп, "
+            f"W3: {len(avito_groups) if avito_groups else 0} групп на парсинг"
+        )
+
+        return batch_result
 
     except Exception as e:
         logger.error(f"Ошибка batch-обработки: {e}")
@@ -357,14 +419,20 @@ async def process_stage_avito_parser(
     # 3.2 Построить обратный маппинг
     mapping = build_article_mapping(expanded)
 
-    # Вычислить min_ebay_price для каждой группы
-    min_prices: dict[str, Decimal] = {}
+    # Вычислить ebay_price для каждой группы (по режиму EBAY_PRICE_MODE)
+    ebay_prices: dict[str, Decimal] = {}
     for group in groups:
         if group.items:
-            min_prices[group.smart_article] = min(item.price for item in group.items)
+            prices = [item.price for item in group.items]
+            if EBAY_PRICE_MODE == "avg":
+                ebay_prices[group.smart_article] = Decimal(str(mean(prices)))
+            else:  # "min" по умолчанию
+                ebay_prices[group.smart_article] = min(prices)
+
+    logger.info(f"EBAY_PRICE_MODE={EBAY_PRICE_MODE}, групп с ценами: {len(ebay_prices)}")
 
     # 3.3 Собрать данные для модуля
-    articles = collect_articles_with_prices(kb_results, expanded, min_prices)
+    articles = collect_articles_with_prices(kb_results, expanded, ebay_prices)
 
     if not articles:
         logger.warning("Avito Parser: нет артикулов после сбора")

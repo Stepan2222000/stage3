@@ -21,12 +21,13 @@ from typing import Optional, Any
 from dataclasses import dataclass
 from enum import Enum
 
+import logging
+
 from .database import Database
 from .models import Task, TaskStatus, Proxy
 from .browser_manager import BrowserManager
 from .heartbeat_monitor import HeartbeatUpdater
 from .parser import Parser
-from .logging_config import get_logger
 
 # =============================================================================
 # ИМПОРТ avito-library ИЛИ ЗАГЛУШКИ ДЛЯ ТЕСТОВ
@@ -79,7 +80,7 @@ except ImportError:
             )
         )
 
-logger = get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 # Константы
 AVITO_CARD_URL_TEMPLATE = "https://www.avito.ru/items/{avito_item_id}"
@@ -134,7 +135,7 @@ class Worker:
 
         Validates: REQ-DB-002, REQ-PAR-003
         """
-        logger.info("Worker starting", worker_id=self.worker_id)
+        logger.info(f"Worker starting worker_id={self.worker_id}")
 
         # Установка обработчиков сигналов
         self._setup_signal_handlers()
@@ -147,19 +148,14 @@ class Worker:
             await self._main_loop()
 
         except Exception as e:
-            logger.error("Worker error", worker_id=self.worker_id, error=str(e))
+            logger.error(f"Worker error worker_id={self.worker_id} error={e}")
             raise
 
         finally:
             # Шаг 3: Очистка ресурсов
             await self._cleanup()
 
-        logger.info(
-            "Worker finished",
-            worker_id=self.worker_id,
-            tasks_processed=self._tasks_processed,
-            tasks_failed=self._tasks_failed,
-        )
+        logger.info(f"Worker finished worker_id={self.worker_id} tasks_processed={self._tasks_processed} tasks_failed={self._tasks_failed}")
 
     async def _initialize(self) -> None:
         """
@@ -167,7 +163,7 @@ class Worker:
 
         Validates: REQ-DB-003, REQ-PAR-003-1
         """
-        logger.info("Worker initializing", worker_id=self.worker_id)
+        logger.info(f"Worker initializing worker_id={self.worker_id}")
 
         # Захват прокси (с ожиданием если нет свободных)
         self.proxy = await self._acquire_proxy_with_wait()
@@ -176,7 +172,7 @@ class Worker:
         self.browser_manager = BrowserManager(self.worker_id)
         await self.browser_manager.create_browser(self.proxy)
 
-        logger.info("Worker initialization complete", worker_id=self.worker_id)
+        logger.info(f"Worker initialization complete worker_id={self.worker_id}")
 
     async def _acquire_proxy_with_wait(self) -> Proxy:
         """
@@ -192,14 +188,10 @@ class Worker:
             proxy = await Database.acquire_proxy(self.worker_id)
 
             if proxy is not None:
-                logger.info("Acquired proxy", worker_id=self.worker_id, proxy_id=proxy.id)
+                logger.info(f"Acquired proxy worker_id={self.worker_id} proxy_id={proxy.id}")
                 return proxy
 
-            logger.debug(
-                "No free proxy available, waiting",
-                worker_id=self.worker_id,
-                wait_interval=PROXY_WAIT_INTERVAL,
-            )
+            logger.debug(f"No free proxy available, waiting worker_id={self.worker_id} wait_interval={PROXY_WAIT_INTERVAL}")
 
             # Ждём либо timeout (для повторной попытки), либо shutdown event
             # Это позволяет немедленно выйти при получении SIGTERM вместо ожидания 10 сек
@@ -227,7 +219,7 @@ class Worker:
 
         Validates: REQ-DB-002, Algorithm 1 step 2.2
         """
-        logger.info("Starting main loop", worker_id=self.worker_id)
+        logger.info(f"Starting main loop worker_id={self.worker_id}")
 
         while self.running:
             try:
@@ -237,18 +229,18 @@ class Worker:
                 if task is None:
                     # Algorithm 1, step 2.2: IF task IS NULL: BREAK
                     # Нет задач — завершаем воркер, освобождаем ресурсы
-                    logger.info("No tasks available, exiting main loop", worker_id=self.worker_id)
+                    logger.info(f"No tasks available, exiting main loop worker_id={self.worker_id}")
                     break
 
                 # Обработка задачи
                 await self._process_task(task)
 
             except asyncio.CancelledError:
-                logger.info("Main loop cancelled", worker_id=self.worker_id)
+                logger.info(f"Main loop cancelled worker_id={self.worker_id}")
                 break
 
             except Exception as e:
-                logger.error("Error in main loop", worker_id=self.worker_id, error=str(e))
+                logger.error(f"Error in main loop worker_id={self.worker_id} error={e}")
                 await asyncio.sleep(1)  # Пауза перед повторной попыткой
 
     async def _acquire_task(self) -> Optional[Task]:
@@ -264,17 +256,12 @@ class Worker:
             task = await Database.acquire_task(self.worker_id)
 
             if task:
-                logger.info(
-                    "Acquired task",
-                    worker_id=self.worker_id,
-                    task_id=task.id,
-                    avito_item_id=task.avito_item_id,
-                )
+                logger.info(f"Acquired task worker_id={self.worker_id} task_id={task.id} avito_item_id={task.avito_item_id}")
 
             return task
 
         except Exception as e:
-            logger.error("Error acquiring task", worker_id=self.worker_id, error=str(e))
+            logger.error(f"Error acquiring task worker_id={self.worker_id} error={e}")
             return None
 
     async def _process_task(self, task: Task) -> None:
@@ -286,7 +273,7 @@ class Worker:
         Args:
             task: Задача для обработки
         """
-        logger.info("Processing task", worker_id=self.worker_id, task_id=task.id)
+        logger.info(f"Processing task worker_id={self.worker_id} task_id={task.id}")
 
         # Запуск heartbeat updater
         async with HeartbeatUpdater(task.id) as heartbeat:
@@ -297,7 +284,7 @@ class Worker:
                 try:
                     # Переход на страницу объявления
                     url = AVITO_CARD_URL_TEMPLATE.format(avito_item_id=task.avito_item_id)
-                    logger.debug("Navigating to URL", worker_id=self.worker_id, url=url)
+                    logger.debug(f"Navigating to URL worker_id={self.worker_id} url={url}")
 
                     response = await page.goto(url, timeout=PAGE_TIMEOUT)
 
@@ -316,25 +303,18 @@ class Worker:
                     try:
                         await asyncio.wait_for(page.close(), timeout=10.0)
                     except asyncio.TimeoutError:
-                        logger.warning(
-                            "page.close() timed out, forcing browser recreate",
-                            worker_id=self.worker_id,
-                        )
+                        logger.warning(f"page.close() timed out, forcing browser recreate worker_id={self.worker_id}")
                         # При таймауте page.close() безопаснее пересоздать браузер
                         await self.browser_manager.recreate_browser(
                             self.proxy, "page.close() timeout"
                         )
                     except Exception as e:
-                        logger.warning(
-                            "page.close() failed",
-                            worker_id=self.worker_id,
-                            error=str(e),
-                        )
+                        logger.warning(f"page.close() failed worker_id={self.worker_id} error={e}")
 
                 self._tasks_processed += 1
 
             except Exception as e:
-                logger.error("Error processing task", worker_id=self.worker_id, task_id=task.id, error=str(e))
+                logger.error(f"Error processing task worker_id={self.worker_id} task_id={task.id} error={e}")
                 await self._handle_task_error(task, str(e))
                 self._tasks_failed += 1
 
@@ -352,7 +332,7 @@ class Worker:
             response: Response от page.goto()
         """
         if response is None:
-            logger.warning("No response for task", worker_id=self.worker_id, task_id=task.id)
+            logger.warning(f"No response for task worker_id={self.worker_id} task_id={task.id}")
             await self._handle_task_error(task, "No response from page.goto()")
             return
 
@@ -365,12 +345,7 @@ class Worker:
             max_captcha_attempts=30,
         )
 
-        logger.info(
-            "parse_card result",
-            worker_id=self.worker_id,
-            task_id=task.id,
-            status=result.status.value,
-        )
+        logger.info(f"parse_card result worker_id={self.worker_id} task_id={task.id} status={result.status.value}")
 
         # Обработка результата по статусу
         if result.status == CardParseStatus.SUCCESS:
@@ -384,7 +359,7 @@ class Worker:
         elif result.status == CardParseStatus.NOT_FOUND:
             # Объявление удалено или не найдено (404/410)
             await Database.update_task_status(task.id, TaskStatus.REMOVED)
-            logger.info("Task marked as REMOVED", worker_id=self.worker_id, task_id=task.id)
+            logger.info(f"Task marked as REMOVED worker_id={self.worker_id} task_id={task.id}")
 
         elif result.status == CardParseStatus.CAPTCHA_FAILED:
             # Капча не решена — повторить БЕЗ увеличения attempts
@@ -413,31 +388,21 @@ class Worker:
                 if errors:
                     # Частичный парсинг — были ошибки с изображениями
                     last_error = f"Images failed: {'; '.join(errors)}"
-                    logger.warning(
-                        "Task completed with warnings",
-                        worker_id=self.worker_id,
-                        task_id=task.id,
-                        warnings=last_error,
-                    )
+                    logger.warning(f"Task completed with warnings worker_id={self.worker_id} task_id={task.id} warnings={last_error}")
 
                 await Database.update_task_status(
                     task.id,
                     TaskStatus.COMPLETED,
                     last_error=last_error,
                 )
-                logger.info(
-                    "Task COMPLETED",
-                    worker_id=self.worker_id,
-                    task_id=task.id,
-                    listing_id=listing_id,
-                )
+                logger.info(f"Task COMPLETED worker_id={self.worker_id} task_id={task.id} listing_id={listing_id}")
             else:
                 # Сохранение полностью провалилось
                 error_msg = errors[0] if errors else "Unknown save error"
                 await self._handle_task_error(task, f"Save failed: {error_msg}")
 
         except Exception as e:
-            logger.error("Task save_card_data error", worker_id=self.worker_id, task_id=task.id, error=str(e))
+            logger.error(f"Task save_card_data error worker_id={self.worker_id} task_id={task.id} error={e}")
             await self._handle_task_error(task, str(e))
 
     async def _handle_captcha_failed(self, task: Task) -> None:
@@ -457,11 +422,7 @@ class Worker:
             TaskStatus.PENDING,
             last_error="Captcha not solved after 30 attempts",
         )
-        logger.warning(
-            "Task returned to queue (captcha failed)",
-            worker_id=self.worker_id,
-            task_id=task.id,
-        )
+        logger.warning(f"Task returned to queue (captcha failed) worker_id={self.worker_id} task_id={task.id}")
 
     async def _handle_proxy_block(self, task: Task, reason: str) -> None:
         """
@@ -473,12 +434,7 @@ class Worker:
             task: Текущая задача
             reason: Причина блокировки
         """
-        logger.warning(
-            "Proxy blocked",
-            worker_id=self.worker_id,
-            proxy_id=self.proxy.id,
-            reason=reason,
-        )
+        logger.warning(f"Proxy blocked worker_id={self.worker_id} proxy_id={self.proxy.id} reason={reason}")
 
         # Блокируем прокси в БД
         await Database.block_proxy(self.proxy.id)
@@ -512,13 +468,7 @@ class Worker:
                 last_error=error,
                 increment_attempts=True,
             )
-            logger.warning(
-                "Task FAILED after max attempts",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                attempts=new_attempts,
-                error=error,
-            )
+            logger.warning(f"Task FAILED after max attempts worker_id={self.worker_id} task_id={task.id} attempts={new_attempts} error={error}")
         else:
             # Возврат в очередь для повторной попытки
             await Database.update_task_status(
@@ -527,14 +477,7 @@ class Worker:
                 last_error=error,
                 increment_attempts=True,
             )
-            logger.info(
-                "Task returned to queue",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                attempt=new_attempts,
-                max_attempts=MAX_TASK_ATTEMPTS,
-                error=error,
-            )
+            logger.info(f"Task returned to queue worker_id={self.worker_id} task_id={task.id} attempt={new_attempts} max_attempts={MAX_TASK_ATTEMPTS} error={error}")
 
     async def _handle_task_error(self, task: Task, error: str) -> None:
         """
@@ -548,7 +491,7 @@ class Worker:
 
     async def _cleanup(self) -> None:
         """Очистка ресурсов при завершении."""
-        logger.info("Worker cleaning up", worker_id=self.worker_id)
+        logger.info(f"Worker cleaning up worker_id={self.worker_id}")
 
         # Закрытие браузера
         if self.browser_manager is not None:
@@ -557,9 +500,9 @@ class Worker:
         # Освобождение прокси (без блокировки - прокси можно использовать снова)
         if self.proxy is not None:
             await Database.release_proxy(self.proxy.id)
-            logger.info("Released proxy", worker_id=self.worker_id, proxy_id=self.proxy.id)
+            logger.info(f"Released proxy worker_id={self.worker_id} proxy_id={self.proxy.id}")
 
-        logger.info("Worker cleanup complete", worker_id=self.worker_id)
+        logger.info(f"Worker cleanup complete worker_id={self.worker_id}")
 
     def _setup_signal_handlers(self) -> None:
         """Установка обработчиков сигналов для graceful shutdown."""
@@ -570,14 +513,14 @@ class Worker:
 
     def _handle_shutdown_signal(self) -> None:
         """Обработчик сигналов завершения."""
-        logger.info("Shutdown signal received", worker_id=self.worker_id)
+        logger.info(f"Shutdown signal received worker_id={self.worker_id}")
         self.running = False
         # Немедленно пробуждаем все ожидающие sleep через Event
         self._shutdown_event.set()
 
     def stop(self) -> None:
         """Остановка воркера."""
-        logger.info("Stop requested", worker_id=self.worker_id)
+        logger.info(f"Stop requested worker_id={self.worker_id}")
         self.running = False
 
     def get_stats(self) -> dict:
@@ -596,13 +539,17 @@ class Worker:
 
 async def main():
     """Entry point для запуска воркера как subprocess."""
-    from .logging_config import configure_logging
-
     # Получение worker_id из переменной окружения
     worker_id = os.getenv("WORKER_ID", "worker-1")
 
-    # Настройка структурированного логирования
-    configure_logging()
+    # Настройка стандартного логирования
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S'
+    )
+    logging.getLogger("asyncio").setLevel(logging.WARNING)
+    logging.getLogger("playwright").setLevel(logging.WARNING)
 
     # Запуск воркера
     worker = Worker(worker_id)

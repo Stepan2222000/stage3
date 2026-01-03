@@ -32,13 +32,27 @@ VALIDATION_DB_DSN = f"postgresql://{VALIDATION_DB_USER}:{VALIDATION_DB_PASSWORD}
 # =============================================================================
 # KB Check: Формула маржи
 # =============================================================================
-# max_buy_price = min_price_avito - delivery - margin
+# max_buy_price = avito_price - delivery - margin
 # delivery = weight_kg × $18
-# margin = MAX(min_price_avito × 10%, $20)
+# margin = MAX(avito_price × 50%, $20)
 
 DELIVERY_RATE_USD_PER_KG = Decimal(os.getenv("DELIVERY_RATE", "18"))
-MARGIN_PERCENT = Decimal(os.getenv("MARGIN_PERCENT", "0.10"))
+MARGIN_PERCENT = Decimal(os.getenv("MARGIN_PERCENT", "0.50"))
 MARGIN_MIN_USD = Decimal(os.getenv("MARGIN_MIN", "20"))
+
+# =============================================================================
+# KB Check: Режим выбора цены Avito
+# =============================================================================
+# "min" — минимальная цена среди оригинальных объявлений
+# "avg" — средняя цена среди оригинальных объявлений
+AVITO_PRICE_MODE = os.getenv("AVITO_PRICE_MODE", "min")  # "min" | "avg"
+
+# =============================================================================
+# Pre-filter: Режим выбора цены eBay
+# =============================================================================
+# "min" — минимальная цена eBay среди товаров группы (консервативно)
+# "avg" — средняя цена eBay среди товаров группы (агрессивно)
+EBAY_PRICE_MODE = os.getenv("EBAY_PRICE_MODE", "avg")  # "min" | "avg"
 
 # =============================================================================
 # KB Check: TTL (Time To Live) для данных
