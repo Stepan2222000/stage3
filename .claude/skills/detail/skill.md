@@ -4,7 +4,7 @@ description: "Детализация вопросов + поиск логиче�
 invocation: user
 arguments:
   - name: scope
-    description: "Волна (W1, W2) или task (1.2, 3.1 3.2). Обязательный параметр."
+    description: "PACK (pack-avito-fetch), волна (W1, W2) или task (1.2, 3.1). Обязательный параметр."
     required: true
 ---
 
@@ -102,6 +102,7 @@ arguments:
 
 | Формат параметра | Интерпретация | Пример файла |
 |------------------|---------------|--------------|
+| `pack-X` | Конкретный PACK | `docs/detail-pack-X.md` |
 | `W1`, `W2`, `w1` | Вся волна N | `docs/detail-wave-1.md` |
 | `1.2` | Конкретный task | `docs/detail-task-1.2.md` |
 | `3.1 3.2 3.3` | Несколько tasks | `docs/detail-tasks-3.1-3.3.md` |
@@ -764,9 +765,11 @@ arguments:
 ## Связь с другими скиллами
 
 ```
-/detail W2           → обсуждение, закрытие вопросов
+/detail pack-avito-fetch  → обсуждение PACK
+/detail W2                → обсуждение волны
+/detail 3.2               → обсуждение task
      ↓
-/apply-detail W2     → применение решений к algorithms.yaml
+/apply-detail ...    → применение решений к algorithms.yaml
      ↓
-/implement W2        → реализация кода
+/implement ...       → реализация кода
 ```

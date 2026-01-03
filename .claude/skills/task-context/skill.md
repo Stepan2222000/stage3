@@ -39,10 +39,14 @@ arguments:
 ## Использование
 
 ```
-/task-context 2.3           → создаёт .claude/context/task-2.3.md
-/task-context 2.1 2.2 2.3   → создаёт .claude/context/tasks-2.1-2.2-2.3.md
-/task-context W2            → создаёт .claude/context/wave-2.md
+/task-context 2.3                → создаёт .claude/context/task-2.3.md
+/task-context 2.1 2.2 2.3        → создаёт .claude/context/tasks-2.1-2.2-2.3.md
+/task-context W2                 → создаёт .claude/context/wave-2.md
+/task-context pack-avito-fetch   → создаёт .claude/context/pack-avito-fetch.md
 ```
+
+**ВАЖНО:** После task-context — **новая сессия** для implement.
+task-context создаёт файл контекста, implement в НОВОЙ сессии читает его.
 
 ---
 
@@ -53,6 +57,7 @@ arguments:
 | `/task-context 3.2` | `.claude/context/task-3.2.md` |
 | `/task-context W3` | `.claude/context/wave-3.md` |
 | `/task-context 3.1 3.2 3.3` | `.claude/context/tasks-3.1-3.2-3.3.md` |
+| `/task-context pack-avito-fetch` | `.claude/context/pack-avito-fetch.md` |
 
 **Директория:** `.claude/context/` (создать если не существует)
 
@@ -75,8 +80,10 @@ arguments:
 Read algorithms.yaml
 ```
 
-Найди ВСЕ шаги с указанным task:
-- `task: "2.3"` — все шаги с этим номером в ЛЮБОМ алгоритме
+Найди ВСЕ шаги по запросу:
+- `task: "2.3"` — все шаги с этим номером задачи
+- `pack: "pack-avito-fetch"` — все шаги с этим PACK
+- `task: "W3.*"` — все шаги волны 3
 
 ### Шаг 2: Собрать ПОЛНУЮ информацию по реализуемой задаче
 
@@ -85,6 +92,7 @@ Read algorithms.yaml
 | Поле | Что делать |
 |------|------------|
 | `task` | Номер задачи |
+| `pack` | Название PACK |
 | `type` | Тип узла |
 | `title` | Заголовок шага |
 | `file` | Путь к файлу реализации |
