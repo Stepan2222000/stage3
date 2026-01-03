@@ -1,0 +1,24 @@
+# Централизованная конфигурация: src/config.py
+# При изменении credentials — обновить src/config.py
+services:
+  avito-scraper:
+    build: .
+    container_name: avito-image-scraper
+    environment:
+      # validation_info (5401) — см. src/config.py VALIDATION_INFO
+      - DB_HOST=81.30.105.134
+      - DB_PORT=5401
+      - DB_NAME=ebay_validation_info
+      - DB_USER=admin
+      - DB_PASSWORD=Password123
+      # Worker settings — см. src/config.py
+      - WORKERS_COUNT=15
+      - HEARTBEAT_TIMEOUT_MINUTES=5
+      - HEARTBEAT_CHECK_INTERVAL=60
+      - GRACEFUL_SHUTDOWN_TIMEOUT=30
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "3"

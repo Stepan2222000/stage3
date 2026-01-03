@@ -1,0 +1,15 @@
+# Container dependencies for Avito Image Scraper
+# Validates: REQ-INF-002, REQ-DB-004, REQ-PAR-003
+
+# Database
+asyncpg
+
+# Browser automation
+playwright
+
+# Logging
+structlog
+python-json-logger
+
+# Avito library (detection, parsing, captcha solving)
+git+https://github.com/Stepan2222000/avito-library.git@main#egg=avito-library
