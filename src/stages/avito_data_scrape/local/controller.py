@@ -26,6 +26,10 @@ import time
 # Настройка логирования
 logger = logging.getLogger(__name__)
 
+# Путь к файлу прокси (относительно модуля)
+PROXIES_FILE = Path(__file__).parent.parent / "proxies.txt"
+
+
 class Controller:
     """
     Контроллер для управления процессом скрапинга.
@@ -393,6 +397,24 @@ class Controller:
         logger.info(f"Loaded {count} proxies from {file_path}")
         return count
 
+    async def _reload_proxies(self) -> int:
+        """
+        Автозагрузка прокси при каждом запуске.
+
+        Удаляет старые прокси и загружает новые из файла PROXIES_FILE.
+        Вызывается автоматически в начале process_articles_with_cache.
+
+        Returns:
+            Количество загруженных прокси
+        """
+        if not PROXIES_FILE.exists():
+            logger.warning(f"Proxies file not found: {PROXIES_FILE}")
+            return 0
+
+        count = await self.load_proxies(str(PROXIES_FILE))
+        logger.info(f"Proxies reloaded: {count} (old proxies deleted)")
+        return count
+
     # ========================================
     # Load articles from file
     # ========================================
@@ -477,6 +499,9 @@ class Controller:
         # Валидация min_ebay_price
         if min_ebay_price is not None and min_ebay_price <= 0:
             raise ValueError("min_ebay_price must be positive")
+
+        # Автозагрузка прокси (удаляет старые, загружает новые)
+        await self._reload_proxies()
 
         results: Dict[str, ArticleResult] = {}
         tasks_to_parse: List[TaskData] = []
