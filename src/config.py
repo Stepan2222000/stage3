@@ -5,8 +5,9 @@
 
 Базы данных:
 - validation_info (5401) - основная БД системы валидации
-- zamer_sys (5419) - внешняя БД с объявлениями
+- zamer_sys (5419) - внешняя БД с объявлениями Avito
 - parts_info (5404) - справочник артикулов
+- ebay_the_newestt (5431) - БД с eBay товарами
 """
 
 from dataclasses import dataclass
@@ -93,6 +94,18 @@ PARTS_INFO = DatabaseConfig(
     password=DB_PASSWORD,
     min_size=1,
     max_size=3,
+    command_timeout=60,
+)
+
+# БД с eBay товарами (items, articles, sellers)
+EBAY_THE_NEWESTT = DatabaseConfig(
+    host=DB_HOST,
+    port=5431,
+    database="ebay_the_newestt",
+    user=DB_USER,
+    password=DB_PASSWORD,
+    min_size=2,
+    max_size=5,
     command_timeout=60,
 )
 
