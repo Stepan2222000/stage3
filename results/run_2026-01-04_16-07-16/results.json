@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "start_time": "2026-01-04T16:07:16.466300",
+    "end_time": "2026-01-04T16:11:46.220314",
+    "duration_seconds": 269.8,
+    "articles_count": 10,
+    "min_ebay_price_usd": 40.0,
+    "margin_percent": 0.1,
+    "margin_min_usd": 20.0,
+    "usd_rate": 79.51
+  },
+  "summary": {
+    "total_listings": 0,
+    "from_cache": 0,
+    "newly_parsed": 0,
+    "failed": 1086,
+    "total_images": 0
+  },
+  "listings": []
+}

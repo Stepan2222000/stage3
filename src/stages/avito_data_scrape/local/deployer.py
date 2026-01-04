@@ -251,11 +251,21 @@ class Deployer:
         Сборка Docker образа с зависимостями.
 
         REQ-INF-001-3: docker compose build (с кэшем для ускорения).
+        Выводит логи build в реальном времени.
         """
-        await self._ssh_exec(
-            server,
-            f"cd {self.remote_path} && docker compose build"
-        )
+        # Используем стриминг для docker build
+        cmd = [
+            "sshpass", "-p", server.password,
+            "ssh",
+            "-o", "StrictHostKeyChecking=no",
+            "-o", "UserKnownHostsFile=/dev/null",
+            "-o", "ServerAliveInterval=30",
+            "-o", "ServerAliveCountMax=10",
+            f"{server.user}@{server.host}",
+            f"cd {self.remote_path} && docker compose build 2>&1"
+        ]
+
+        await self._run_subprocess_with_streaming(cmd, "docker build", server.host)
 
     async def _docker_compose_up(self, server: ServerConfig):
         """
@@ -329,6 +339,50 @@ class Deployer:
             raise RuntimeError(f"{name} failed: {error_msg}")
 
         return stdout.decode() if stdout else ""
+
+    async def _run_subprocess_with_streaming(
+        self,
+        cmd: list[str],
+        name: str,
+        server_host: str,
+    ) -> str:
+        """
+        Выполнение subprocess со стримингом логов.
+
+        Выводит краткие логи build в реальном времени.
+        """
+        process = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,  # Объединяем stderr в stdout
+        )
+
+        output_lines = []
+        step_count = 0
+
+        async for line in process.stdout:
+            decoded = line.decode().strip()
+            output_lines.append(decoded)
+
+            # Фильтруем и выводим только ключевые строки
+            if decoded.startswith("Step ") or decoded.startswith("#"):
+                step_count += 1
+                # Краткий вывод: "Step 3/12: RUN pip install..."
+                short_line = decoded[:60] + "..." if len(decoded) > 60 else decoded
+                self._log(f"  {server_host}: {short_line}", "BUILD")
+            elif "Successfully built" in decoded or "Successfully tagged" in decoded:
+                self._log(f"  {server_host}: {decoded}", "BUILD")
+            elif "error" in decoded.lower() and "error:" in decoded.lower():
+                self._log(f"  {server_host}: {decoded}", "ERROR")
+
+        await process.wait()
+
+        if process.returncode != 0:
+            # Последние 10 строк для диагностики
+            last_lines = "\n".join(output_lines[-10:])
+            raise RuntimeError(f"{name} failed (exit {process.returncode}):\n{last_lines}")
+
+        return "\n".join(output_lines)
 
 
 # ============================================================================

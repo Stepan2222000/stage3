@@ -1,26 +1,39 @@
 #!/usr/bin/env python3
 """
-Раннер для тестирования Avito Parser.
+Раннер для Avito Parser с автоматическим экспортом результатов.
 
-Загружает passed артикулы из zamer_sys и передаёт в Controller для парсинга.
+Загружает passed артикулы из zamer_sys, парсит объявления и сохраняет
+результаты в удобном формате для проверки.
 
 Режимы запуска:
     # Интерактивный режим
     python run_avito_parser.py
 
-    # CLI с конкретными артикулами
-    python run_avito_parser.py --articles 0004218700,0005061300 --limit 10
-
-    # CLI со всеми passed артикулами (с лимитом)
+    # CLI со всеми passed артикулами (pre-filtering включён по умолчанию, $40)
     python run_avito_parser.py --all --limit 100
 
-    # С pre-filtering по цене (опционально)
-    python run_avito_parser.py --all --limit 50 --min-ebay-price 15.0
+    # CLI с конкретными артикулами
+    python run_avito_parser.py --articles 0004218700,0005061300
+
+    # Изменить порог pre-filtering
+    python run_avito_parser.py --all --limit 50 --min-ebay-price 30.0
+
+    # Отключить pre-filtering
+    python run_avito_parser.py --all --limit 50 --no-prefilter
+
+Результаты сохраняются в:
+    results/run_{timestamp}/
+    ├── results.json     # JSON с данными объявлений
+    └── images/          # Изображения по папкам
+        ├── {avito_id}_{articulum}/
+        │   ├── 1.jpg
+        │   └── 2.jpg
+        └── ...
 
 Требования:
     1. БД zamer_sys доступна (порт 5419)
     2. БД ebay_validation_info доступна (порт 5401)
-    3. Воркеры на сервере должны быть запущены (для парсинга)
+    3. Воркеры на сервере запущены (автодеплой включён)
 """
 
 import asyncio
@@ -31,6 +44,7 @@ from decimal import Decimal
 from datetime import datetime
 from typing import List, Optional, Dict, Any
 import json
+import os
 
 # Добавляем корень проекта в путь
 project_root = Path(__file__).parent.parent.parent
@@ -39,12 +53,143 @@ sys.path.insert(0, str(project_root))
 import asyncpg
 import structlog
 
-from src.config import ZAMER_SYS, VALIDATION_INFO
+from src.config import ZAMER_SYS, VALIDATION_INFO, MARGIN_PERCENT, MARGIN_MIN_USD
 from src.db.queries import PASSED_LISTINGS_CTE
 from src.stages.avito_data_scrape.local.controller import Controller
 from src.stages.avito_data_scrape.container.app.database import Database
+from src.stages.currency import get_usd_rate, rub_to_usd
 
 logger = structlog.get_logger(__name__)
+
+# Папка для результатов
+RESULTS_DIR = project_root / "results"
+
+
+async def export_images_and_build_json(
+    article_results: Dict[str, Any],
+    output_dir: Path,
+    min_ebay_price: Optional[float],
+    start_time: datetime,
+    end_time: datetime,
+) -> Dict[str, Any]:
+    """
+    Экспорт изображений из БД в локальную папку и формирование JSON.
+
+    Структура:
+        output_dir/
+        ├── results.json
+        └── images/
+            ├── {avito_item_id}_{articulum}/
+            │   ├── 1.jpg
+            │   └── 2.jpg
+            └── ...
+
+    Args:
+        article_results: Результаты парсинга от Controller
+        output_dir: Папка для сохранения
+        min_ebay_price: Минимальная цена eBay (для метаданных)
+        start_time: Время начала
+        end_time: Время окончания
+
+    Returns:
+        Dict с полной структурой результатов для JSON
+    """
+    images_dir = output_dir / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+
+    # Получаем курс для конвертации
+    rate = await get_usd_rate()
+
+    # Собираем все listing_id для batch запроса изображений
+    all_listings = []
+    for articulum, result in article_results.items():
+        for listing in result.listings:
+            all_listings.append(listing)
+
+    # Получаем изображения из БД (batch)
+    listing_ids = [l.id for l in all_listings]
+    images_map = await Database.get_images_by_listing_ids(listing_ids) if listing_ids else {}
+
+    # Формируем JSON структуру
+    listings_json = []
+    total_images = 0
+    total_from_cache = 0
+    total_newly_parsed = 0
+    total_failed = 0
+
+    for articulum, result in article_results.items():
+        total_from_cache += result.from_cache
+        total_newly_parsed += result.newly_parsed
+        total_failed += result.failed
+
+        for listing in result.listings:
+            # Папка для изображений этого объявления
+            listing_images_dir = images_dir / f"{listing.avito_item_id}_{listing.articulum}"
+            listing_images_dir.mkdir(parents=True, exist_ok=True)
+
+            # Экспорт изображений
+            image_paths = []
+            images = images_map.get(listing.id, [])
+
+            for img in images:
+                # Сохраняем изображение
+                img_filename = f"{img.image_order}.jpg"
+                img_path = listing_images_dir / img_filename
+
+                with open(img_path, "wb") as f:
+                    f.write(img.image_data)
+
+                # Относительный путь для JSON
+                relative_path = f"images/{listing.avito_item_id}_{listing.articulum}/{img_filename}"
+                image_paths.append(relative_path)
+                total_images += 1
+
+            # Конвертируем цену в USD
+            price_usd = None
+            if listing.price:
+                price_usd = float(rub_to_usd(listing.price, rate))
+
+            # Определяем источник (cache или parsed)
+            source = "cache" if listing.avito_item_id in [l.avito_item_id for l in result.cached_listings] else "parsed"
+
+            listings_json.append({
+                "avito_item_id": listing.avito_item_id,
+                "articulum": listing.articulum,
+                "title": listing.title,
+                "price_rub": listing.price,
+                "price_usd": price_usd,
+                "source": source,
+                "images": image_paths,
+                "images_count": len(image_paths),
+                "seller_name": listing.seller_name,
+                "url": f"https://www.avito.ru/{listing.avito_item_id}",
+            })
+
+    # Формируем финальный JSON
+    duration = (end_time - start_time).total_seconds()
+
+    result_json = {
+        "meta": {
+            "start_time": start_time.isoformat(),
+            "end_time": end_time.isoformat(),
+            "duration_seconds": round(duration, 1),
+            "articles_count": len(article_results),
+            "min_ebay_price_usd": min_ebay_price,
+            "margin_percent": MARGIN_PERCENT,
+            "margin_min_usd": MARGIN_MIN_USD,
+            "usd_rate": float(rate),
+        },
+        "summary": {
+            "total_listings": len(listings_json),
+            "from_cache": total_from_cache,
+            "newly_parsed": total_newly_parsed,
+            "failed": total_failed,
+            "total_images": total_images,
+        },
+        "listings": listings_json,
+    }
+
+    return result_json
 
 
 async def get_passed_articles(limit: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -187,7 +332,7 @@ async def run_parser_test(
     poll_interval: int = 5,
     min_ebay_price: Optional[Decimal] = None,
     enable_progress_bar: bool = True,
-) -> Dict[str, Any]:
+) -> tuple[Dict[str, Any], Dict[str, Any], datetime, datetime]:
     """
     Запуск теста парсера Avito.
 
@@ -199,16 +344,10 @@ async def run_parser_test(
         enable_progress_bar: Показывать progress bar
 
     Returns:
-        Результаты теста
+        (results_dict, article_results, start_time, end_time)
     """
     start_time = datetime.now()
-    results = {
-        "start_time": start_time.isoformat(),
-        "articles_count": len(articles),
-        "articles": articles[:20],  # первые 20 для логов
-        "timeout_seconds": timeout_seconds,
-        "min_ebay_price": float(min_ebay_price) if min_ebay_price else None,
-    }
+    article_results = {}
 
     print("\n" + "=" * 60)
     print("ЗАПУСК ПАРСЕРА")
@@ -217,9 +356,13 @@ async def run_parser_test(
     print(f"Таймаут: {timeout_seconds} сек")
     if min_ebay_price:
         print(f"Pre-filtering: eBay >= ${min_ebay_price}")
+    else:
+        print("Pre-filtering: ОТКЛЮЧЕН")
 
     # Создание контроллера
     controller = Controller()
+
+    results = {"status": "unknown"}
 
     try:
         # Запуск парсинга
@@ -281,8 +424,6 @@ async def run_parser_test(
     # Время выполнения
     end_time = datetime.now()
     duration = (end_time - start_time).total_seconds()
-    results["end_time"] = end_time.isoformat()
-    results["duration_seconds"] = duration
 
     # Вывод результатов
     print("\n" + "=" * 60)
@@ -307,19 +448,24 @@ async def run_parser_test(
     if results.get("error"):
         print(f"\nОшибка: {results['error']}")
 
-    return results
+    return results, article_results, start_time, end_time
 
 
 async def main():
     parser = argparse.ArgumentParser(
-        description="Тест Avito Parser",
+        description="Avito Parser с автоматическим экспортом результатов",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Примеры:
   python run_avito_parser.py                              # Интерактивный режим
-  python run_avito_parser.py --all --limit 100           # Все passed (лимит 100)
-  python run_avito_parser.py --articles 0004218700       # Конкретный артикул
-  python run_avito_parser.py --all --limit 50 --min-ebay-price 15.0  # С pre-filter
+  python run_avito_parser.py --all --limit 100            # Pre-filtering $40 (по умолчанию)
+  python run_avito_parser.py --all --limit 50 --min-ebay-price 30.0  # Pre-filtering $30
+  python run_avito_parser.py --all --limit 50 --no-prefilter         # Без pre-filtering
+  python run_avito_parser.py --articles 0004218700        # Конкретный артикул
+
+Результаты сохраняются в: results/run_{timestamp}/
+  - results.json  — JSON с данными объявлений
+  - images/       — изображения по папкам {avito_id}_{articulum}/
         """,
     )
     parser.add_argument(
@@ -352,19 +498,18 @@ async def main():
     parser.add_argument(
         "--min-ebay-price",
         type=float,
-        default=None,
-        help="Минимальная цена eBay для pre-filtering (опционально)",
+        default=40.0,
+        help="Минимальная цена eBay для pre-filtering (по умолчанию: $40)",
+    )
+    parser.add_argument(
+        "--no-prefilter",
+        action="store_true",
+        help="Отключить pre-filtering по цене",
     )
     parser.add_argument(
         "--no-progress",
         action="store_true",
         help="Отключить progress bar",
-    )
-    parser.add_argument(
-        "--output",
-        type=str,
-        default=None,
-        help="Сохранить результаты в JSON файл",
     )
 
     args = parser.parse_args()
@@ -402,10 +547,16 @@ async def main():
             print("Нет артикулов для тестирования!")
             sys.exit(1)
 
-        # Запуск теста
-        min_ebay_price = Decimal(str(args.min_ebay_price)) if args.min_ebay_price else None
+        # Определяем min_ebay_price (с учётом --no-prefilter)
+        if args.no_prefilter:
+            min_ebay_price = None
+            print("Pre-filtering: ОТКЛЮЧЕН (--no-prefilter)")
+        else:
+            min_ebay_price = Decimal(str(args.min_ebay_price))
+            print(f"Pre-filtering: eBay >= ${min_ebay_price}")
 
-        results = await run_parser_test(
+        # Запуск теста
+        results, article_results, start_time, end_time = await run_parser_test(
             articles=articles,
             timeout_seconds=args.timeout,
             poll_interval=args.poll_interval,
@@ -413,12 +564,36 @@ async def main():
             enable_progress_bar=not args.no_progress,
         )
 
-        # Сохранение результатов
-        if args.output:
-            output_path = Path(args.output)
-            with open(output_path, "w", encoding="utf-8") as f:
-                json.dump(results, f, ensure_ascii=False, indent=2, default=str)
-            print(f"\nРезультаты сохранены: {output_path}")
+        # Автоматическое сохранение результатов
+        if results.get("status") == "success" and article_results:
+            # Создаём папку для результатов
+            timestamp = start_time.strftime("%Y-%m-%d_%H-%M-%S")
+            output_dir = RESULTS_DIR / f"run_{timestamp}"
+            output_dir.mkdir(parents=True, exist_ok=True)
+
+            print(f"\n[4/4] Экспорт изображений и сохранение результатов...")
+
+            # Экспорт изображений и формирование JSON
+            result_json = await export_images_and_build_json(
+                article_results=article_results,
+                output_dir=output_dir,
+                min_ebay_price=float(min_ebay_price) if min_ebay_price else None,
+                start_time=start_time,
+                end_time=end_time,
+            )
+
+            # Сохранение JSON
+            json_path = output_dir / "results.json"
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump(result_json, f, ensure_ascii=False, indent=2, default=str)
+
+            print(f"\n" + "=" * 60)
+            print("РЕЗУЛЬТАТЫ СОХРАНЕНЫ")
+            print("=" * 60)
+            print(f"Папка:       {output_dir}")
+            print(f"JSON:        {json_path}")
+            print(f"Изображения: {output_dir / 'images'}")
+            print(f"Всего фото:  {result_json['summary']['total_images']}")
 
     except KeyboardInterrupt:
         print("\n\nПрервано пользователем")
