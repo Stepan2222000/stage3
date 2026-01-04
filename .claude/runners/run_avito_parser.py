@@ -274,7 +274,7 @@ async def interactive_mode() -> Dict[str, Any]:
     Интерактивный режим выбора параметров теста.
 
     Returns:
-        Dict с параметрами: articles, timeout, enable_progress
+        Dict с параметрами: articles, enable_progress
     """
     print("=" * 60)
     print("AVITO PARSER TEST — ИНТЕРАКТИВНЫЙ РЕЖИМ")
@@ -312,24 +312,18 @@ async def interactive_mode() -> Dict[str, Any]:
 
     print(f"\nВыбрано артикулов: {len(selected)}")
 
-    # Таймаут
-    timeout_input = input("Таймаут парсинга (сек) [300]: ").strip()
-    timeout = int(timeout_input) if timeout_input else 300
-
     # Progress bar
     progress_input = input("Показывать progress bar? [Y/n]: ").strip().lower()
     enable_progress = progress_input != "n"
 
     return {
         "articles": selected,
-        "timeout": timeout,
         "enable_progress": enable_progress,
     }
 
 
 async def run_parser_test(
     articles: List[str],
-    timeout_seconds: int = 300,
     poll_interval: int = 5,
     ebay_strategy: Optional[EbayPriceStrategy] = None,
     enable_progress_bar: bool = True,
@@ -339,7 +333,6 @@ async def run_parser_test(
 
     Args:
         articles: Список артикулов для парсинга
-        timeout_seconds: Таймаут ожидания (сек)
         poll_interval: Интервал проверки статусов (сек)
         ebay_strategy: Стратегия расчёта цены eBay (min/avg/dynamic)
         enable_progress_bar: Показывать progress bar
@@ -357,7 +350,6 @@ async def run_parser_test(
     print("ЗАПУСК ПАРСЕРА")
     print("=" * 60)
     print(f"Артикулов: {len(articles)}")
-    print(f"Таймаут: {timeout_seconds} сек")
     print(f"Pre-filtering: стратегия {strategy.value}")
 
     # Создание контроллера
@@ -371,7 +363,6 @@ async def run_parser_test(
 
         article_results = await controller.process_articles_with_cache(
             articles=articles,
-            timeout_seconds=timeout_seconds,
             poll_interval=poll_interval,
             ebay_strategy=strategy,
             enable_progress_bar=enable_progress_bar,
@@ -490,12 +481,6 @@ async def main():
         help="Лимит артикулов (по умолчанию: 50)",
     )
     parser.add_argument(
-        "--timeout",
-        type=int,
-        default=300,
-        help="Таймаут парсинга в секундах (по умолчанию: 300)",
-    )
-    parser.add_argument(
         "--poll-interval",
         type=int,
         default=5,
@@ -542,7 +527,6 @@ async def main():
             # Интерактивный режим
             params = await interactive_mode()
             articles = params["articles"]
-            args.timeout = params["timeout"]
             args.no_progress = not params["enable_progress"]
 
         if not articles:
@@ -556,7 +540,6 @@ async def main():
         # Запуск теста
         results, article_results, start_time, end_time = await run_parser_test(
             articles=articles,
-            timeout_seconds=args.timeout,
             poll_interval=args.poll_interval,
             ebay_strategy=ebay_strategy,
             enable_progress_bar=not args.no_progress,

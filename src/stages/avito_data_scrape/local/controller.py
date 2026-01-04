@@ -13,7 +13,7 @@ Validates: REQ-DB-001, REQ-DB-005, REQ-INF-003
 import asyncpg
 import logging
 from decimal import Decimal
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Tuple
 from pathlib import Path
 
 from ..container.app.models import TaskData, ZamerSysItems, ArticleResult, Listing
@@ -28,6 +28,8 @@ from src.config import (
     EBAY_MIN_VALID_PRICE,
     EBAY_DYNAMIC_THRESHOLD_PERCENT,
     EbayPriceStrategy,
+    DB_BATCH_SIZE,
+    DB_MAX_CONCURRENT_BATCHES,
 )
 import asyncio
 import time
@@ -316,6 +318,101 @@ class Controller:
         )
 
         return result
+
+    # ========================================
+    # Batched DB Loading (performance optimization)
+    # ========================================
+
+    async def _load_data_for_chunk(
+        self,
+        chunk: List[str],
+    ) -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, List[Decimal]], Dict[str, List[Listing]]]:
+        """
+        Параллельная загрузка из 3 БД для одного chunk артикулов.
+
+        Args:
+            chunk: Список артикулов (обычно 20-30 штук)
+
+        Returns:
+            Tuple из 3 словарей:
+            - zamer_data: Dict[articulum] -> List[{avito_item_id, price}]
+            - ebay_prices: Dict[articulum] -> List[Decimal]
+            - cached_data: Dict[articulum] -> List[Listing]
+        """
+        return await asyncio.gather(
+            self.query_zamer_sys_batch_with_prices(chunk),
+            self.get_ebay_prices_batch(chunk),
+            Database.get_cached_listings_batch(chunk),
+        )
+
+    async def _load_all_data_batched(
+        self,
+        articles: List[str],
+        batch_size: int = DB_BATCH_SIZE,
+        max_concurrent: int = DB_MAX_CONCURRENT_BATCHES,
+    ) -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, List[Decimal]], Dict[str, List[Listing]]]:
+        """
+        Загрузка данных батчами с ограничением параллельности.
+
+        Алгоритм:
+        1. Разбить articles на chunks по batch_size
+        2. Запустить chunks параллельно (max_concurrent через Semaphore)
+        3. Для каждого chunk — 3 запроса параллельно (zamer, ebay, cache)
+        4. Объединить результаты
+
+        Args:
+            articles: Полный список артикулов
+            batch_size: Размер одного batch (по умолчанию из конфига)
+            max_concurrent: Максимум параллельных batches (по умолчанию из конфига)
+
+        Returns:
+            Tuple из 3 объединённых словарей
+        """
+        if not articles:
+            return {}, {}, {}
+
+        # Разбиение на chunks
+        chunks = [articles[i:i + batch_size] for i in range(0, len(articles), batch_size)]
+
+        # Явный вывод в консоль для отладки
+        batch_info = f"[BATCHED LOAD] {len(articles)} articles -> {len(chunks)} batches (size={batch_size}, concurrent={max_concurrent})"
+        print(batch_info)
+        logger.info(batch_info)
+
+        load_start = time.time()
+
+        # Semaphore для ограничения параллельности
+        semaphore = asyncio.Semaphore(max_concurrent)
+
+        async def process_chunk(chunk_idx: int, chunk: List[str]):
+            async with semaphore:
+                start = time.time()
+                result = await self._load_data_for_chunk(chunk)
+                elapsed = time.time() - start
+                logger.debug(f"[BATCHED LOAD] Batch {chunk_idx + 1}/{len(chunks)}: {len(chunk)} articles in {elapsed:.1f}s")
+                return result
+
+        # Запуск всех chunks параллельно
+        results = await asyncio.gather(*[
+            process_chunk(idx, chunk) for idx, chunk in enumerate(chunks)
+        ])
+
+        # Объединение результатов
+        zamer_data: Dict[str, List[Dict[str, Any]]] = {}
+        ebay_prices: Dict[str, List[Decimal]] = {}
+        cached_data: Dict[str, List[Listing]] = {}
+
+        for zamer, ebay, cached in results:
+            zamer_data.update(zamer)
+            ebay_prices.update(ebay)
+            cached_data.update(cached)
+
+        load_elapsed = time.time() - load_start
+        complete_info = f"[BATCHED LOAD] Complete in {load_elapsed:.1f}s: {len(zamer_data)} zamer, {len(ebay_prices)} ebay, {len(cached_data)} cached"
+        print(complete_info)
+        logger.info(complete_info)
+
+        return zamer_data, ebay_prices, cached_data
 
     def _calculate_ebay_price_for_article(
         self,
@@ -678,7 +775,6 @@ class Controller:
     async def process_articles_with_cache(
         self,
         articles: List[str],
-        timeout_seconds: int = 300,
         poll_interval: int = 5,
         ebay_strategy: Optional[EbayPriceStrategy] = None,
         margin_percent: Optional[float] = None,
@@ -699,7 +795,6 @@ class Controller:
 
         Args:
             articles: Список артикулов
-            timeout_seconds: Таймаут ожидания парсинга (по умолчанию 5 минут)
             poll_interval: Интервал проверки статусов (секунды)
             ebay_strategy: Стратегия расчёта цены eBay (из конфига если None)
             margin_percent: Процент маржи для расчёта (из конфига, по умолчанию 0.10)
@@ -730,11 +825,11 @@ class Controller:
         logger.info(f"Processing {len(articles)} articles with cache...")
         logger.info(f"[eBay PRICES] Strategy: {strategy.value}")
 
-        # 1. Параллельная загрузка из 3 БД
-        zamer_data_with_prices, ebay_prices_raw, cached_data = await asyncio.gather(
-            self.query_zamer_sys_batch_with_prices(articles),  # zamer_sys
-            self.get_ebay_prices_batch(articles),              # ebay_the_newestt
-            Database.get_cached_listings_batch(articles),      # validation_info
+        # 1. Параллельная загрузка из 3 БД (батчами для производительности)
+        zamer_data_with_prices, ebay_prices_raw, cached_data = await self._load_all_data_batched(
+            articles,
+            batch_size=DB_BATCH_SIZE,
+            max_concurrent=DB_MAX_CONCURRENT_BATCHES,
         )
 
         # 2. Расчёт цены eBay для каждого артикула
@@ -841,7 +936,6 @@ class Controller:
             pending_ids = [t.avito_item_id for t in tasks_to_parse]
             final_statuses = await self.wait_for_tasks_completion(
                 pending_ids,
-                timeout_seconds=timeout_seconds,
                 poll_interval=poll_interval,
                 enable_progress_bar=enable_progress_bar,
                 log_callback=log_callback,
@@ -871,20 +965,20 @@ class Controller:
     async def wait_for_tasks_completion(
         self,
         avito_ids: List[str],
-        timeout_seconds: int = 300,
         poll_interval: int = 5,
         enable_progress_bar: bool = False,
         log_callback: Optional[Any] = None,
+        inactivity_timeout: int = 300,
     ) -> Dict[str, str]:
         """
         Ожидание завершения парсинга задач.
 
         Args:
             avito_ids: Список avito_item_id для отслеживания
-            timeout_seconds: Максимальное время ожидания
             poll_interval: Интервал проверки статусов
             enable_progress_bar: Включить tqdm progress bar
             log_callback: Функция для вывода логов (обычно tqdm.write)
+            inactivity_timeout: Таймаут по неактивности (если нет прогресса N секунд — выход)
 
         Returns:
             Dict[avito_item_id] → final_status (completed, failed, removed, timeout)
@@ -895,8 +989,10 @@ class Controller:
         start_time = time.time()
         pending_ids = set(avito_ids)
         final_statuses: Dict[str, str] = {}
+        last_progress_time = time.time()
+        last_done_count = 0
 
-        logger.info(f"Waiting for {len(avito_ids)} tasks (timeout={timeout_seconds}s)...")
+        logger.info(f"Waiting for {len(avito_ids)} tasks (inactivity_timeout={inactivity_timeout}s)...")
 
         # Инициализация tqdm если включён progress bar
         pbar = None
@@ -925,19 +1021,26 @@ class Controller:
                 if not pending_ids:
                     break
 
-                # Проверить таймаут
-                elapsed = time.time() - start_time
-                if elapsed > timeout_seconds:
-                    msg = f"Timeout after {elapsed:.1f}s, {len(pending_ids)} tasks still pending"
-                    logger.warning(msg)
-                    if pbar and log_callback:
-                        log_callback(msg)
-                    for avito_id in pending_ids:
-                        final_statuses[avito_id] = "timeout"
-                    break
+                # Проверить таймаут по неактивности
+                done = len(avito_ids) - len(pending_ids)
+                if done > last_done_count:
+                    # Есть прогресс — сбрасываем таймер
+                    last_progress_time = time.time()
+                    last_done_count = done
+                else:
+                    # Нет прогресса — проверяем таймаут
+                    inactive_seconds = time.time() - last_progress_time
+                    if inactive_seconds > inactivity_timeout:
+                        elapsed = time.time() - start_time
+                        msg = f"No progress for {inactive_seconds:.0f}s (total {elapsed:.0f}s), {len(pending_ids)} tasks still pending"
+                        logger.warning(msg)
+                        if pbar and log_callback:
+                            log_callback(msg)
+                        for avito_id in pending_ids:
+                            final_statuses[avito_id] = "timeout"
+                        break
 
                 # Обновление progress bar
-                done = len(avito_ids) - len(pending_ids)
                 completed_count = sum(1 for s in final_statuses.values() if s == "completed")
                 failed_count = sum(1 for s in final_statuses.values() if s in ("failed", "removed", "timeout"))
 

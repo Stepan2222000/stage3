@@ -11,8 +11,8 @@ services:
       - DB_NAME=ebay_validation_info
       - DB_USER=admin
       - DB_PASSWORD=Password123
-      # Worker settings — см. src/config.py
-      - WORKERS_COUNT=15
+      # Worker settings — из .env (генерируется deployer из servers.yaml)
+      - WORKERS_COUNT=${WORKERS_COUNT:-10}
       - HEARTBEAT_TIMEOUT_MINUTES=5
       - HEARTBEAT_CHECK_INTERVAL=60
       - GRACEFUL_SHUTDOWN_TIMEOUT=30
