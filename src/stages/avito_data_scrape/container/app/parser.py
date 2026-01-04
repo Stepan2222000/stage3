@@ -73,34 +73,15 @@ class Parser:
         # Добавляем ошибки скачивания изображений (если есть)
         if card_data.images_errors:
             errors.extend(card_data.images_errors)
-            logger.warning(
-                "Image download errors from parse_card",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                errors=card_data.images_errors,
-                error_count=len(card_data.images_errors),
-            )
+            logger.warning(f"Image download errors from parse_card: worker_id={self.worker_id}, task_id={task.id}, error_count={len(card_data.images_errors)}")
 
         try:
             # Шаг 1: Сохранение listing
             listing_id = await self._save_listing(task, card_data)
-            logger.info(
-                "Listing saved",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                listing_id=listing_id,
-                title=card_data.title[:50] if card_data.title else None,
-                price=card_data.price,
-            )
+            logger.info(f"Listing saved: worker_id={self.worker_id}, task_id={task.id}, listing_id={listing_id}, title={card_data.title[:50] if card_data.title else None}, price={card_data.price}")
 
         except Exception as e:
-            logger.error(
-                "Save listing failed",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                error=str(e),
-                exc_info=True,
-            )
+            logger.error(f"Save listing failed: worker_id={self.worker_id}, task_id={task.id}, error={e}", exc_info=True)
             return None, [str(e)]
 
         try:
@@ -108,32 +89,12 @@ class Parser:
             images = card_data.images or []
             if images:
                 saved_count, skipped_count = await self._save_images(listing_id, images)
-                logger.info(
-                    "Images saved",
-                    worker_id=self.worker_id,
-                    task_id=task.id,
-                    listing_id=listing_id,
-                    saved_count=saved_count,
-                    skipped_duplicates=skipped_count,
-                    total_images=len(images),
-                )
+                logger.info(f"Images saved: worker_id={self.worker_id}, task_id={task.id}, listing_id={listing_id}, saved_count={saved_count}, skipped_duplicates={skipped_count}, total_images={len(images)}")
             else:
-                logger.info(
-                    "No images to save",
-                    worker_id=self.worker_id,
-                    task_id=task.id,
-                    listing_id=listing_id,
-                )
+                logger.info(f"No images to save: worker_id={self.worker_id}, task_id={task.id}, listing_id={listing_id}")
 
         except Exception as e:
-            logger.error(
-                "Save images failed",
-                worker_id=self.worker_id,
-                task_id=task.id,
-                listing_id=listing_id,
-                error=str(e),
-                exc_info=True,
-            )
+            logger.error(f"Save images failed: worker_id={self.worker_id}, task_id={task.id}, listing_id={listing_id}, error={e}", exc_info=True)
             errors.append(str(e))
             # Listing уже сохранён, возвращаем его ID
 
@@ -218,12 +179,7 @@ class Parser:
             if image_id is not None:
                 saved_count += 1
             else:
-                logger.debug(
-                    "Image skipped (duplicate)",
-                    worker_id=self.worker_id,
-                    image_order=order,
-                    image_hash=image_hash[:16],
-                )
+                logger.debug(f"Image skipped (duplicate): worker_id={self.worker_id}, image_order={order}, image_hash={image_hash[:16]}")
                 skipped_count += 1
 
         return saved_count, skipped_count

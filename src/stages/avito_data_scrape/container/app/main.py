@@ -75,7 +75,7 @@ class WorkerPool:
 
         Validates: REQ-INF-002-1, REQ-INF-002-2
         """
-        logger.info("Starting Worker Pool", workers_count=self.workers_count)
+        logger.info(f"Starting Worker Pool: workers_count={self.workers_count}")
 
         self.running = True
 
@@ -91,7 +91,7 @@ class WorkerPool:
         # Запуск мониторинга воркеров
         self._monitor_task = asyncio.create_task(self._monitor_workers())
 
-        logger.info("Worker Pool started", active_workers=len(self.worker_processes))
+        logger.info(f"Worker Pool started: active_workers={len(self.worker_processes)}")
 
         # Ожидание завершения
         await self._wait_for_shutdown()
@@ -117,7 +117,7 @@ class WorkerPool:
         display_num = XVFB_DISPLAY_START + worker_id - 1
         display = f":{display_num}"
 
-        logger.info("Creating worker", worker_id=worker_id, display=display)
+        logger.info(f"Creating worker: worker_id={worker_id}, display={display}")
 
         try:
             # Шаг 1: Запуск Xvfb для этого воркера
@@ -138,15 +138,10 @@ class WorkerPool:
             worker_proc = await self._start_worker_process(worker_id, display)
             self.worker_processes[worker_id] = worker_proc
 
-            logger.info(
-                "Worker started",
-                worker_id=worker_id,
-                pid=worker_proc.pid,
-                display=display,
-            )
+            logger.info(f"Worker started: worker_id={worker_id}, pid={worker_proc.pid}, display={display}")
 
         except Exception as e:
-            logger.error("Failed to create worker", worker_id=worker_id, error=str(e))
+            logger.error(f"Failed to create worker: worker_id={worker_id}, error={e}")
             # Очистка при ошибке
             await self._cleanup_worker(worker_id)
             raise
@@ -172,7 +167,7 @@ class WorkerPool:
             "-nolisten", "tcp",
         ]
 
-        logger.debug("Starting Xvfb", cmd=' '.join(cmd))
+        logger.debug(f"Starting Xvfb: cmd={' '.join(cmd)}")
 
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -206,15 +201,15 @@ class WorkerPool:
                     try:
                         os.kill(pid, 0)  # Проверка без убийства
                         # Процесс жив — убиваем его
-                        logger.warning("Killing stale Xvfb", display_num=display_num, pid=pid)
+                        logger.warning(f"Killing stale Xvfb: display_num={display_num}, pid={pid}")
                         os.kill(pid, signal.SIGKILL)
                         await asyncio.sleep(0.5)
                     except ProcessLookupError:
                         # Процесс мёртв — просто stale lock
-                        logger.info("Removing stale Xvfb lock", display_num=display_num)
+                        logger.info(f"Removing stale Xvfb lock: display_num={display_num}")
 
         except (ValueError, IOError) as e:
-            logger.warning("Error reading lock file", display_num=display_num, error=str(e))
+            logger.warning(f"Error reading lock file: display_num={display_num}, error={e}")
 
         # Удаляем lock и socket
         for path in [lock_file, socket_file]:
@@ -245,7 +240,7 @@ class WorkerPool:
         # Команда запуска воркера
         cmd = [sys.executable, "-m", "app.worker"]
 
-        logger.debug("Starting worker subprocess", cmd=' '.join(cmd), display=display)
+        logger.debug(f"Starting worker subprocess: cmd={' '.join(cmd)}, display={display}")
 
         # ВАЖНО: Используем DEVNULL вместо PIPE чтобы избежать блокировки
         # subprocess при переполнении буфера (64KB).
@@ -277,11 +272,7 @@ class WorkerPool:
 
                     # Проверка, завершился ли процесс
                     if proc.returncode is not None:
-                        logger.warning(
-                            "Worker crashed, restarting",
-                            worker_id=worker_id,
-                            returncode=proc.returncode,
-                        )
+                        logger.warning(f"Worker crashed, restarting: worker_id={worker_id}, returncode={proc.returncode}")
 
                         # Перезапуск воркера
                         await self._cleanup_worker(worker_id)
@@ -293,7 +284,7 @@ class WorkerPool:
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.error("Error in worker monitor", error=str(e))
+                logger.error(f"Error in worker monitor: error={e}")
                 await asyncio.sleep(1)
 
     async def graceful_shutdown(self) -> None:
@@ -333,14 +324,14 @@ class WorkerPool:
         # Шаг 1: SIGTERM всем воркерам
         for worker_id, proc in self.worker_processes.items():
             if proc.returncode is None:
-                logger.info("Sending SIGTERM to worker", worker_id=worker_id)
+                logger.info(f"Sending SIGTERM to worker: worker_id={worker_id}")
                 try:
                     proc.send_signal(signal.SIGTERM)
                 except ProcessLookupError:
                     pass  # Процесс уже завершился
 
         # Шаг 2: Ожидание завершения
-        logger.info("Waiting for workers to finish", timeout=GRACEFUL_SHUTDOWN_TIMEOUT)
+        logger.info(f"Waiting for workers to finish: timeout={GRACEFUL_SHUTDOWN_TIMEOUT}")
 
         try:
             await asyncio.wait_for(
@@ -377,7 +368,7 @@ class WorkerPool:
 
         for worker_id, proc in self.worker_processes.items():
             if proc.returncode is None:
-                logger.warning("Sending SIGKILL to worker", worker_id=worker_id)
+                logger.warning(f"Sending SIGKILL to worker: worker_id={worker_id}")
                 try:
                     proc.kill()
                     killed_procs.append(proc)
@@ -393,7 +384,7 @@ class WorkerPool:
         """Cleanup всех Xvfb процессов."""
         for worker_id, proc in self.xvfb_processes.items():
             if proc.returncode is None:
-                logger.debug("Terminating Xvfb for worker", worker_id=worker_id)
+                logger.debug(f"Terminating Xvfb for worker: worker_id={worker_id}")
                 try:
                     proc.terminate()
                 except ProcessLookupError:
@@ -440,7 +431,7 @@ class WorkerPool:
                     await asyncio.wait_for(xvfb.wait(), timeout=2.0)
                 except asyncio.TimeoutError:
                     # Если не завершился за 2 сек — принудительно убиваем
-                    logger.warning("Xvfb did not terminate, killing", worker_id=worker_id)
+                    logger.warning(f"Xvfb did not terminate, killing: worker_id={worker_id}")
                     xvfb.kill()
                     await xvfb.wait()
             except ProcessLookupError:
@@ -474,10 +465,10 @@ class WorkerPool:
         """Обработчик сигналов."""
         # Защита от race condition: если shutdown уже запущен, игнорируем повторные сигналы
         if self._shutdown_in_progress:
-            logger.debug("Shutdown already in progress, ignoring signal", signal=sig.name)
+            logger.debug(f"Shutdown already in progress, ignoring signal: signal={sig.name}")
             return
 
-        logger.info("Received signal, initiating graceful shutdown", signal=sig.name)
+        logger.info(f"Received signal, initiating graceful shutdown: signal={sig.name}")
         await self.graceful_shutdown()
 
     def get_stats(self) -> dict:
@@ -507,12 +498,7 @@ async def main():
     # Настройка структурированного логирования
     configure_logging()
 
-    logger.info(
-        "Avito Image Scraper - Worker Pool starting",
-        workers_count=WORKERS_COUNT,
-        graceful_shutdown_timeout=GRACEFUL_SHUTDOWN_TIMEOUT,
-        heartbeat_timeout_minutes=HEARTBEAT_TIMEOUT_MINUTES,
-    )
+    logger.info(f"Avito Image Scraper - Worker Pool starting: workers_count={WORKERS_COUNT}, graceful_shutdown_timeout={GRACEFUL_SHUTDOWN_TIMEOUT}, heartbeat_timeout_minutes={HEARTBEAT_TIMEOUT_MINUTES}")
 
     pool = WorkerPool(workers_count=WORKERS_COUNT)
     await pool.start()

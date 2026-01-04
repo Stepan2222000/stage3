@@ -6,10 +6,10 @@ REQ-INF-003: tqdm progress bar с поллингом БД каждые 10 сек
 import asyncio
 from dataclasses import dataclass
 from typing import Optional
-import structlog
+import logging
 from tqdm import tqdm
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 # ============================================================================
@@ -99,14 +99,7 @@ class ProgressMonitor:
         self._current_stats = stats
         self._update_progress_bar(stats)
 
-        logger.debug(
-            "Database polled",
-            pending=stats.pending,
-            processing=stats.processing,
-            completed=stats.completed,
-            failed=stats.failed,
-            removed=stats.removed
-        )
+        logger.debug(f"Database polled: pending={stats.pending}, processing={stats.processing}, completed={stats.completed}, failed={stats.failed}, removed={stats.removed}")
 
         return stats
 
@@ -173,7 +166,7 @@ class ProgressMonitor:
         REQ-INF-003-1: Поллинг каждые 10 секунд.
         REQ-INF-003-3: Завершение при pending=0 AND processing=0.
         """
-        logger.info("Starting progress monitoring", poll_interval=self.poll_interval)
+        logger.info(f"Starting progress monitoring: poll_interval={self.poll_interval}")
         self._polling_active = True
 
         while self._polling_active:
@@ -219,13 +212,7 @@ class ProgressMonitor:
             for line in lines:
                 print(line)
 
-        logger.info(
-            "Scraping completed",
-            total=stats.total,
-            completed=stats.completed,
-            failed=stats.failed,
-            removed=stats.removed
-        )
+        logger.info(f"Scraping completed: total={stats.total}, completed={stats.completed}, failed={stats.failed}, removed={stats.removed}")
 
     def _close_progress_bar(self):
         """Закрытие progress bar."""

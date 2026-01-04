@@ -8,12 +8,11 @@ import asyncio
 import time
 from decimal import Decimal
 from typing import Optional
+import logging
 
 import aiohttp
-import structlog
 
-
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 # Кэш курса
 _rate_cache: Optional[Decimal] = None
@@ -52,21 +51,13 @@ async def get_usd_rate() -> Decimal:
                         _rate_cache = rate
                         _rate_cache_time = time.time()
 
-                        logger.info("exchange_rate_updated", rate=float(rate))
+                        logger.info(f"Exchange rate updated: rate={float(rate)}")
                         return rate
                     else:
-                        logger.warning(
-                            "exchange_api_error",
-                            status=response.status,
-                            fallback=True,
-                        )
+                        logger.warning(f"Exchange API error: status={response.status}, using fallback")
                         return _get_fallback_rate()
         except Exception as e:
-            logger.warning(
-                "exchange_api_exception",
-                error=str(e),
-                fallback=True,
-            )
+            logger.warning(f"Exchange API exception: error={e}, using fallback")
             return _get_fallback_rate()
 
 

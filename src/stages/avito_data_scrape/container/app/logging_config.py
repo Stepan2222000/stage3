@@ -1,13 +1,11 @@
 """
-Structured Logging Configuration для Avito Image Scraper.
+Конфигурация логирования для Avito Image Scraper.
 
-Настройка JSON логирования с полями:
-- timestamp: ISO 8601 время
+Простой человекочитаемый формат:
+- timestamp: ISO 8601 время (UTC)
 - level: уровень логирования
 - worker_id: ID воркера (если есть)
-- task_id: ID задачи (если есть)
 - message: сообщение
-- context: дополнительный контекст
 
 Validates: NFR-004 (Maintainability)
 """
@@ -18,39 +16,46 @@ import os
 from datetime import datetime, timezone
 from typing import Optional
 
-import structlog
-from structlog.typing import EventDict
 
+class WorkerFormatter(logging.Formatter):
+    """
+    Форматтер с timestamp и worker_id.
 
-def add_timestamp(
-    logger: logging.Logger, method_name: str, event_dict: EventDict
-) -> EventDict:
-    """Добавление timestamp в ISO 8601 формате."""
-    event_dict["timestamp"] = datetime.now(timezone.utc).isoformat()
-    return event_dict
+    Формат: 2024-01-15T12:34:56.789Z | INFO    | worker-1 | Message here
+    """
 
+    def format(self, record: logging.LogRecord) -> str:
+        # Timestamp в ISO 8601 (UTC)
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
-def add_worker_context(
-    logger: logging.Logger, method_name: str, event_dict: EventDict
-) -> EventDict:
-    """Добавление worker_id из переменной окружения."""
-    worker_id = os.getenv("WORKER_ID")
-    if worker_id:
-        event_dict["worker_id"] = worker_id
-    return event_dict
+        # Worker ID из env
+        worker_id = os.getenv("WORKER_ID", "")
+        worker_part = f" | {worker_id}" if worker_id else ""
+
+        # Уровень с выравниванием
+        level = record.levelname
+
+        # Сообщение
+        message = record.getMessage()
+
+        # Exception info если есть
+        if record.exc_info:
+            if not record.exc_text:
+                record.exc_text = self.formatException(record.exc_info)
+            message = f"{message}\n{record.exc_text}"
+
+        return f"{ts} | {level:<7}{worker_part} | {message}"
 
 
 def configure_logging(
     level: str = "INFO",
-    json_format: bool = True,
     worker_id: Optional[str] = None,
 ) -> None:
     """
-    Настройка structured logging.
+    Настройка логирования.
 
     Args:
         level: Уровень логирования (DEBUG, INFO, WARNING, ERROR)
-        json_format: Использовать JSON формат (True) или human-readable (False)
         worker_id: ID воркера для добавления в контекст
     """
     # Установка worker_id в env если передан
@@ -60,63 +65,36 @@ def configure_logging(
     # Определение уровня логирования
     log_level = getattr(logging, level.upper(), logging.INFO)
 
-    # Общие processors
-    shared_processors = [
-        structlog.stdlib.add_log_level,
-        add_timestamp,
-        add_worker_context,
-        structlog.stdlib.PositionalArgumentsFormatter(),
-        structlog.processors.StackInfoRenderer(),
-        structlog.processors.format_exc_info,
-        structlog.processors.UnicodeDecoder(),
-    ]
+    # Настройка root logger
+    root_logger = logging.getLogger()
+    root_logger.setLevel(log_level)
 
-    if json_format:
-        # JSON формат для production
-        shared_processors.append(structlog.processors.JSONRenderer())
-    else:
-        # Human-readable формат для development
-        shared_processors.append(
-            structlog.dev.ConsoleRenderer(
-                colors=True,
-                exception_formatter=structlog.dev.rich_traceback,
-            )
-        )
+    # Удаление существующих handlers (чтобы не дублировать)
+    for handler in root_logger.handlers[:]:
+        root_logger.removeHandler(handler)
 
-    # Конфигурация structlog
-    structlog.configure(
-        processors=shared_processors,
-        context_class=dict,
-        logger_factory=structlog.stdlib.LoggerFactory(),
-        wrapper_class=structlog.stdlib.BoundLogger,
-        cache_logger_on_first_use=True,
-    )
+    # Добавление нового handler
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setLevel(log_level)
+    handler.setFormatter(WorkerFormatter())
+    root_logger.addHandler(handler)
 
-    # Конфигурация стандартного logging
-    logging.basicConfig(
-        format="%(message)s",
-        stream=sys.stdout,
-        level=log_level,
-    )
-
-    # Установка уровня для asyncio (чтобы не спамить)
+    # Приглушение шумных библиотек
     logging.getLogger("asyncio").setLevel(logging.WARNING)
-
-    # Установка уровня для playwright (чтобы не спамить)
     logging.getLogger("playwright").setLevel(logging.WARNING)
 
 
-def get_logger(name: str = None) -> structlog.stdlib.BoundLogger:
+def get_logger(name: str = None) -> logging.Logger:
     """
-    Получение configured logger.
+    Получение логгера.
 
     Args:
         name: Имя логгера (опционально)
 
     Returns:
-        structlog BoundLogger
+        logging.Logger
     """
-    return structlog.get_logger(name)
+    return logging.getLogger(name)
 
 
 # Пример использования:
@@ -124,18 +102,11 @@ def get_logger(name: str = None) -> structlog.stdlib.BoundLogger:
 # from app.logging_config import configure_logging, get_logger
 #
 # # В main.py:
-# configure_logging(level="INFO", json_format=True)
+# configure_logging(level="INFO", worker_id="worker-1")
 #
 # # В любом модуле:
 # logger = get_logger(__name__)
-# logger.info("Task started", task_id=123, status="processing")
+# logger.info(f"Task started: task_id={task_id}, status={status}")
 #
-# # Вывод (JSON):
-# {
-#     "timestamp": "2024-01-15T12:34:56.789012+00:00",
-#     "level": "info",
-#     "worker_id": "worker-1",
-#     "task_id": 123,
-#     "status": "processing",
-#     "event": "Task started"
-# }
+# # Вывод:
+# 2024-01-15T12:34:56.789Z | INFO    | worker-1 | Task started: task_id=123, status=processing

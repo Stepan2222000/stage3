@@ -8,12 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 import yaml
-import structlog
+import logging
 from pydantic import BaseModel, Field, field_validator, ValidationError as PydanticValidationError
 
 from src.config import VALIDATION_INFO
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 # ============================================================================
@@ -151,7 +151,7 @@ class ConfigLoader:
                 msg = errors[0]["msg"] if errors else str(e)
                 raise ConfigError(f"Server {i+1} validation error: {field} - {msg}")
 
-        logger.info("Servers loaded from YAML", count=len(servers))
+        logger.info(f"Servers loaded from YAML: count={len(servers)}")
         return servers
 
     def load_db_config(self) -> DatabaseConfig:
@@ -167,7 +167,7 @@ class ConfigLoader:
             user=VALIDATION_INFO.user,
             password=VALIDATION_INFO.password,
         )
-        logger.info("Database config loaded", host=self._db_config.host, port=self._db_config.port)
+        logger.info(f"Database config loaded: host={self._db_config.host}, port={self._db_config.port}")
         return self._db_config
 
     def generate_server_env(self, server: ServerConfig) -> str:

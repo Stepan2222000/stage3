@@ -5,13 +5,13 @@ REQ-INF-001, REQ-INF-003, REQ-INF-004: Полный workflow.
 """
 import asyncio
 from typing import Optional
-import structlog
+import logging
 
 from .config_loader import ConfigLoader, ServerConfig, DatabaseConfig
 from .deployer import Deployer, DeployResult
 from .progress_monitor import ProgressMonitor, TaskStats
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class DeploymentController:
@@ -44,11 +44,7 @@ class DeploymentController:
         logger.info("Loading configuration")
         self._servers = self.config_loader.load_servers()
         self._db_config = self.config_loader.load_db_config()
-        logger.info(
-            "Configuration loaded",
-            servers_count=len(self._servers),
-            db_host=self._db_config.host
-        )
+        logger.info(f"Configuration loaded: servers_count={len(self._servers)}, db_host={self._db_config.host}")
 
     async def deploy(self) -> list[DeployResult]:
         """
@@ -130,13 +126,7 @@ class DeploymentController:
         # 4. Остановка серверов
         await self.stop_servers()
 
-        logger.info(
-            "Workflow completed",
-            deployed=success_count,
-            completed=final_stats.completed,
-            failed=final_stats.failed,
-            removed=final_stats.removed
-        )
+        logger.info(f"Workflow completed: deployed={success_count}, completed={final_stats.completed}, failed={final_stats.failed}, removed={final_stats.removed}")
 
         return deploy_results, final_stats
 

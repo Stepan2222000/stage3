@@ -7,9 +7,7 @@ asyncpg
 # Browser automation
 playwright
 
-# Logging
-structlog
-python-json-logger
+# Logging (standard library - no external dependencies)
 
 # Avito library (detection, parsing, captcha solving)
 git+https://github.com/Stepan2222000/avito-library.git@main#egg=avito-library

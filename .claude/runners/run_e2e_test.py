@@ -30,7 +30,7 @@ from pathlib import Path
 from decimal import Decimal
 from datetime import datetime
 
-import structlog
+import logging
 
 # Добавляем корень проекта в путь (для импорта src.*)
 project_root = Path(__file__).parent.parent
@@ -50,7 +50,7 @@ from src.db.ebay_connection import (
 # Путь к src для файлов данных
 src_path = Path(__file__).parent
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 async def fetch_detailed_results(db_pool, session_id: int) -> dict:
@@ -401,7 +401,7 @@ async def run_e2e_test(
             print(f"      Загружено {len(detailed['items'])} результатов")
 
     except Exception as e:
-        logger.exception("Pipeline failed", error=str(e))
+        logger.exception(f"Pipeline failed: {e}")
         results['status'] = 'failed'
         results['error'] = str(e)
         print(f"\n❌ Ошибка пайплайна: {e}")

@@ -8,10 +8,9 @@ import asyncio
 import json
 from datetime import datetime
 from typing import Callable, Optional, Set
+import logging
 
-import structlog
-
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 # События для показа
 KEY_EVENTS: Set[str] = {
@@ -92,11 +91,11 @@ class LogStreamer:
             )
 
             self._read_task = asyncio.create_task(self._read_stream())
-            logger.info("log_streamer_started", host=self.host)
+            logger.info(f"Log streamer started: host={self.host}")
 
         except Exception as e:
             self._running = False  # Сбросить при ошибке!
-            logger.error("log_streamer_start_failed", host=self.host, error=str(e))
+            logger.error(f"Log streamer start failed: host={self.host}, error={e}")
             self._emit_log(f"SSH connection failed: {e}")
 
     async def _read_stream(self):
@@ -120,7 +119,7 @@ class LogStreamer:
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.warning("log_streamer_read_error", host=self.host, error=str(e))
+                logger.warning(f"Log streamer read error: host={self.host}, error={e}")
                 break
 
     def _process_line(self, line: str):
@@ -201,7 +200,7 @@ class LogStreamer:
             except asyncio.TimeoutError:
                 self._process.kill()
 
-        logger.info("log_streamer_stopped", host=self.host)
+        logger.info(f"Log streamer stopped: host={self.host}")
 
 
 class MultiServerLogStreamer:

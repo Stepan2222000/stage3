@@ -15,11 +15,11 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from functools import wraps
 from typing import Optional, Callable, TypeVar, Any
-import structlog
+import logging
 
 from .config_loader import ServerConfig, DatabaseConfig
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 def check_sshpass() -> None:
@@ -64,17 +64,10 @@ def with_retry(
                 except exceptions as e:
                     last_error = e
                     if attempt < max_retries:
-                        logger.warning(
-                            f"Retry {attempt}/{max_retries} for {func.__name__}",
-                            error=str(e),
-                            delay=delay
-                        )
+                        logger.warning(f"Retry {attempt}/{max_retries} for {func.__name__}: error={e}, delay={delay}")
                         await asyncio.sleep(delay)
                     else:
-                        logger.error(
-                            f"All {max_retries} retries failed for {func.__name__}",
-                            error=str(e)
-                        )
+                        logger.error(f"All {max_retries} retries failed for {func.__name__}: error={e}")
             raise last_error
         return wrapper
     return decorator
@@ -142,18 +135,13 @@ class Deployer:
         # Проверка sshpass перед началом деплоя
         check_sshpass()
 
-        logger.info("Starting parallel deploy", servers_count=len(self.servers))
+        logger.info(f"Starting parallel deploy: servers_count={len(self.servers)}")
 
         tasks = [self._deploy_single(server) for server in self.servers]
         results = await asyncio.gather(*tasks, return_exceptions=False)
 
         success_count = sum(1 for r in results if r.success)
-        logger.info(
-            "Deploy completed",
-            total=len(results),
-            success=success_count,
-            failed=len(results) - success_count
-        )
+        logger.info(f"Deploy completed: total={len(results)}, success={success_count}, failed={len(results) - success_count}")
 
         return results
 
@@ -163,30 +151,30 @@ class Deployer:
 
         REQ-INF-001-5: Изоляция ошибок - ошибка одного сервера не влияет на другие.
         """
-        log = logger.bind(host=server.host, workers=server.workers_count)
-        log.info("Starting deploy to server")
+        prefix = f"[{server.host}]"
+        logger.info(f"{prefix} Starting deploy to server (workers={server.workers_count})")
 
         try:
             # 1. Копирование файлов через rsync
             self._log(f"Deploy → {server.host}: rsync...")
             await self._copy_container(server)
-            log.info("Files copied via rsync")
+            logger.info(f"{prefix} Files copied via rsync")
 
             # 2. Генерация .env файла
             await self._generate_env(server)
-            log.info("Environment file generated")
+            logger.info(f"{prefix} Environment file generated")
 
             # 3. Сборка Docker образа
             self._log(f"Deploy → {server.host}: docker build...")
             await self._docker_compose_build(server)
-            log.info("Docker image built")
+            logger.info(f"{prefix} Docker image built")
 
             # 4. Запуск контейнера
             await self._docker_compose_up(server)
             self._log(f"Deploy → {server.host}: started ({server.workers_count} workers)")
-            log.info("Container started")
+            logger.info(f"{prefix} Container started")
 
-            log.info("Deploy successful")
+            logger.info(f"{prefix} Deploy successful")
             return DeployResult(
                 server=server.host,
                 success=True,
@@ -195,7 +183,7 @@ class Deployer:
 
         except Exception as e:
             self._log(f"Deploy → {server.host}: FAILED - {e}", "ERROR")
-            log.error("Deploy failed", error=str(e))
+            logger.error(f"{prefix} Deploy failed: error={e}")
             return DeployResult(
                 server=server.host,
                 success=False,
@@ -284,7 +272,7 @@ class Deployer:
 
         REQ-INF-001-6: docker-compose down после завершения.
         """
-        logger.info("Stopping all servers", servers_count=len(self.servers))
+        logger.info(f"Stopping all servers: servers_count={len(self.servers)}")
 
         tasks = [self._stop_server(server) for server in self.servers]
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -298,9 +286,9 @@ class Deployer:
                 server,
                 f"cd {self.remote_path} && docker compose down"
             )
-            logger.info("Server stopped", host=server.host)
+            logger.info(f"Server stopped: host={server.host}")
         except Exception as e:
-            logger.error("Failed to stop server", host=server.host, error=str(e))
+            logger.error(f"Failed to stop server: host={server.host}, error={e}")
 
     async def _ssh_exec(self, server: ServerConfig, command: str) -> str:
         """

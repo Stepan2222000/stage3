@@ -51,7 +51,7 @@ project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 import asyncpg
-import structlog
+import logging
 
 from src.config import ZAMER_SYS, VALIDATION_INFO, MARGIN_PERCENT, MARGIN_MIN_USD
 from src.db.queries import PASSED_LISTINGS_CTE
@@ -59,7 +59,7 @@ from src.stages.avito_data_scrape.local.controller import Controller
 from src.stages.avito_data_scrape.container.app.database import Database
 from src.stages.currency import get_usd_rate, rub_to_usd
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 # Папка для результатов
 RESULTS_DIR = project_root / "results"
@@ -411,7 +411,7 @@ async def run_parser_test(
         print(f"  Ошибок: {total_failed}")
 
     except Exception as e:
-        logger.exception("Parser test failed", error=str(e))
+        logger.exception(f"Parser test failed: {e}")
         results["status"] = "failed"
         results["error"] = str(e)
         print(f"\nОШИБКА: {e}")
@@ -599,7 +599,7 @@ async def main():
         print("\n\nПрервано пользователем")
         sys.exit(1)
     except Exception as e:
-        logger.exception("Runner failed", error=str(e))
+        logger.exception(f"Runner failed: {e}")
         print(f"\nКритическая ошибка: {e}")
         sys.exit(1)
 
