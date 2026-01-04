@@ -640,12 +640,18 @@ class Database:
                 [t.avito_item_id for t in tasks],
             )
 
-            # Bulk insert с ON CONFLICT
+            # Bulk insert с ON CONFLICT — сбрасываем статус на pending,
+            # НО не трогаем removed/completed (удалённые объявления не перепарсиваем)
             await conn.executemany(
                 """
                 INSERT INTO image_scraper.tasks (articulum, avito_item_id, status)
                 VALUES ($1, $2, 'pending')
-                ON CONFLICT (avito_item_id) DO NOTHING
+                ON CONFLICT (avito_item_id) DO UPDATE SET
+                    status = 'pending',
+                    attempts = 0,
+                    worker_id = NULL,
+                    last_error = NULL
+                WHERE image_scraper.tasks.status NOT IN ('removed', 'completed')
                 """,
                 values,
             )

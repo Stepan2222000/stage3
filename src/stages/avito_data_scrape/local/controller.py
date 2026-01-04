@@ -948,16 +948,20 @@ class Controller:
                     result.listings = result.cached_listings + new_listings
                     result.newly_parsed = len(new_listings)
 
-                    # Посчитать failed
+                    # Посчитать метрики: failed, removed, pending отдельно
                     for avito_id in result.pending_ids:
                         status = final_statuses.get(avito_id, "unknown")
-                        if status in ("failed", "timeout"):
+                        if status == "failed":
                             result.failed += 1
+                        elif status == "removed":
+                            result.removed += 1
+                        elif status in ("timeout", "pending", "unknown"):
+                            result.pending += 1
 
                     logger.info(
                         f"Articulum {articulum}: final {len(result.listings)} "
                         f"({result.from_cache} cache + {result.newly_parsed} new, "
-                        f"{result.failed} failed)"
+                        f"removed={result.removed}, failed={result.failed}, pending={result.pending})"
                     )
 
         return results
@@ -1018,11 +1022,26 @@ class Controller:
                         final_statuses[avito_id] = status
                         pending_ids.discard(avito_id)
 
+                # Вычислить прогресс
+                done = len(avito_ids) - len(pending_ids)
+
+                # Обновление progress bar (ВСЕГДА, включая финальное состояние перед break)
+                ok_count = sum(1 for s in final_statuses.values() if s == "completed")
+                removed_count = sum(1 for s in final_statuses.values() if s == "removed")
+                fail_count = sum(1 for s in final_statuses.values() if s == "failed")
+
+                if pbar:
+                    pbar.n = done
+                    pbar.set_postfix(ok=ok_count, removed=removed_count, fail=fail_count)
+                    pbar.refresh()
+                else:
+                    elapsed = time.time() - start_time
+                    logger.info(f"Parsing progress: {done}/{len(avito_ids)} done ({len(pending_ids)} pending) [{elapsed:.0f}s]")
+
                 if not pending_ids:
                     break
 
                 # Проверить таймаут по неактивности
-                done = len(avito_ids) - len(pending_ids)
                 if done > last_done_count:
                     # Есть прогресс — сбрасываем таймер
                     last_progress_time = time.time()
@@ -1040,18 +1059,6 @@ class Controller:
                             final_statuses[avito_id] = "timeout"
                         break
 
-                # Обновление progress bar
-                completed_count = sum(1 for s in final_statuses.values() if s == "completed")
-                failed_count = sum(1 for s in final_statuses.values() if s in ("failed", "removed", "timeout"))
-
-                if pbar:
-                    pbar.n = done
-                    pbar.set_postfix(completed=completed_count, failed=failed_count)
-                    pbar.refresh()
-                else:
-                    elapsed = time.time() - start_time
-                    logger.info(f"Parsing progress: {done}/{len(avito_ids)} done ({len(pending_ids)} pending) [{elapsed:.0f}s]")
-
                 await asyncio.sleep(poll_interval)
 
         finally:
@@ -1059,8 +1066,9 @@ class Controller:
                 pbar.close()
 
         completed = sum(1 for s in final_statuses.values() if s == "completed")
-        failed = sum(1 for s in final_statuses.values() if s in ("failed", "timeout"))
+        failed = sum(1 for s in final_statuses.values() if s == "failed")
         removed = sum(1 for s in final_statuses.values() if s == "removed")
+        pending = sum(1 for s in final_statuses.values() if s in ("timeout", "pending"))
         elapsed = time.time() - start_time
 
         # Финальный отчёт
@@ -1068,8 +1076,7 @@ class Controller:
             from datetime import datetime
             timestamp = datetime.now().strftime("%H:%M:%S")
             log_callback(f"[{timestamp}] [AVITO] Parsing complete: {len(avito_ids)} tasks")
-            log_callback(f"  Completed: {completed}")
-            log_callback(f"  Failed: {failed} (removed: {removed})")
+            log_callback(f"  Успешно: {completed}, Удалено: {removed}, Ошибок: {failed}, В работе: {pending}")
         else:
             logger.info(
                 f"Parsing done: {completed} success, {failed} failed, {removed} removed [{elapsed:.0f}s]"

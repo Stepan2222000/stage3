@@ -350,7 +350,9 @@ class ArticleResult:
         listings: Все объявления (кэш + новые)
         from_cache: Количество из кэша
         newly_parsed: Количество новых спарсенных
-        failed: Количество неудачных
+        failed: Количество реальных ошибок парсинга
+        removed: Количество удалённых объявлений на Avito
+        pending: Количество необработанных задач (при таймауте)
         pending_ids: ID объявлений, ожидающих парсинга (внутреннее)
         cached_listings: Кэшированные объявления (внутреннее)
     """
@@ -359,6 +361,8 @@ class ArticleResult:
     from_cache: int = 0
     newly_parsed: int = 0
     failed: int = 0
+    removed: int = 0
+    pending: int = 0
     pending_ids: List[str] = field(default_factory=list)
     cached_listings: List["Listing"] = field(default_factory=list)
 
@@ -370,6 +374,8 @@ class ArticleResult:
             "from_cache": self.from_cache,
             "newly_parsed": self.newly_parsed,
             "failed": self.failed,
+            "removed": self.removed,
+            "pending": self.pending,
             "listings": [l.to_dict() for l in self.listings],
         }
 

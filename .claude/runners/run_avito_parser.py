@@ -117,11 +117,15 @@ async def export_images_and_build_json(
     total_from_cache = 0
     total_newly_parsed = 0
     total_failed = 0
+    total_removed = 0
+    total_pending = 0
 
     for articulum, result in article_results.items():
         total_from_cache += result.from_cache
         total_newly_parsed += result.newly_parsed
         total_failed += result.failed
+        total_removed += result.removed
+        total_pending += result.pending
 
         for listing in result.listings:
             # Папка для изображений этого объявления
@@ -185,6 +189,8 @@ async def export_images_and_build_json(
             "from_cache": total_from_cache,
             "newly_parsed": total_newly_parsed,
             "failed": total_failed,
+            "removed": total_removed,
+            "pending": total_pending,
             "total_images": total_images,
         },
         "listings": listings_json,
@@ -373,6 +379,8 @@ async def run_parser_test(
         total_from_cache = 0
         total_newly_parsed = 0
         total_failed = 0
+        total_removed = 0
+        total_pending = 0
 
         articles_stats = []
         for articulum, result in article_results.items():
@@ -380,6 +388,8 @@ async def run_parser_test(
             total_from_cache += result.from_cache
             total_newly_parsed += result.newly_parsed
             total_failed += result.failed
+            total_removed += result.removed
+            total_pending += result.pending
 
             articles_stats.append({
                 "articulum": articulum,
@@ -387,6 +397,8 @@ async def run_parser_test(
                 "from_cache": result.from_cache,
                 "newly_parsed": result.newly_parsed,
                 "failed": result.failed,
+                "removed": result.removed,
+                "pending": result.pending,
             })
 
         results["status"] = "success"
@@ -394,13 +406,15 @@ async def run_parser_test(
         results["from_cache"] = total_from_cache
         results["newly_parsed"] = total_newly_parsed
         results["failed"] = total_failed
+        results["removed"] = total_removed
+        results["pending"] = total_pending
         results["articles_stats"] = articles_stats
 
         print(f"\n[2/3] Парсинг завершён!")
-        print(f"  Всего объявлений: {total_listings}")
-        print(f"  Из кэша: {total_from_cache}")
-        print(f"  Новых спарсено: {total_newly_parsed}")
+        print(f"  Успешно спарсено: {total_listings}")
+        print(f"  Удалено на Avito: {total_removed}")
         print(f"  Ошибок: {total_failed}")
+        print(f"  В работе: {total_pending}")
 
     except Exception as e:
         logger.exception(f"Parser test failed: {e}")
@@ -427,15 +441,18 @@ async def run_parser_test(
 
     if results.get("status") == "success":
         print(f"\n--- Объявления ---")
-        print(f"  Всего:     {results['total_listings']}")
+        print(f"  Успешно:   {results['total_listings']}")
+        print(f"  Удалено:   {results['removed']}")
+        print(f"  Ошибок:    {results['failed']}")
+        print(f"  В работе:  {results['pending']}")
+        print(f"\n--- Детали ---")
         print(f"  Из кэша:   {results['from_cache']}")
         print(f"  Новых:     {results['newly_parsed']}")
-        print(f"  Ошибок:    {results['failed']}")
 
         if articles_stats:
             print(f"\n--- По артикулам (топ 10) ---")
             for stat in articles_stats[:10]:
-                print(f"  {stat['articulum']}: {stat['total']} (cache:{stat['from_cache']}, new:{stat['newly_parsed']}, fail:{stat['failed']})")
+                print(f"  {stat['articulum']}: ok={stat['total']}, rm={stat['removed']}, fail={stat['failed']}")
 
     if results.get("error"):
         print(f"\nОшибка: {results['error']}")
