@@ -19,7 +19,16 @@ from pathlib import Path
 from ..container.app.models import TaskData, ZamerSysItems, ArticleResult, Listing
 from ..container.app.database import Database
 from src.db.queries import PASSED_LISTINGS_CTE
-from src.config import ZAMER_SYS, MARGIN_PERCENT, MARGIN_MIN_USD
+from src.config import (
+    ZAMER_SYS,
+    EBAY_THE_NEWESTT,
+    MARGIN_PERCENT,
+    MARGIN_MIN_USD,
+    EBAY_PRICE_STRATEGY,
+    EBAY_MIN_VALID_PRICE,
+    EBAY_DYNAMIC_THRESHOLD_PERCENT,
+    EbayPriceStrategy,
+)
 import asyncio
 import time
 
@@ -52,6 +61,8 @@ class Controller:
         """Инициализация контроллера."""
         self._zamer_pool: Optional[asyncpg.Pool] = None
         self._zamer_pool_lock: Optional[asyncio.Lock] = None
+        self._ebay_pool: Optional[asyncpg.Pool] = None
+        self._ebay_pool_lock: Optional[asyncio.Lock] = None
 
     async def _get_zamer_pool(self) -> asyncpg.Pool:
         """
@@ -85,11 +96,46 @@ class Controller:
                 logger.info(f"Connected to zamer_sys: {ZAMER_SYS.dsn}")
             return self._zamer_pool
 
+    async def _get_ebay_pool(self) -> asyncpg.Pool:
+        """
+        Получение connection pool для ebay_the_newestt.
+
+        Конфигурация: src/config.py (EBAY_THE_NEWESTT)
+        Защита от race condition через asyncio.Lock.
+
+        Returns:
+            asyncpg.Pool для ebay_the_newestt
+        """
+        # Ленивая инициализация Lock
+        if self._ebay_pool_lock is None:
+            self._ebay_pool_lock = asyncio.Lock()
+
+        # Double-checked locking
+        if self._ebay_pool is not None:
+            return self._ebay_pool
+
+        async with self._ebay_pool_lock:
+            if self._ebay_pool is None:
+                self._ebay_pool = await asyncpg.create_pool(
+                    host=EBAY_THE_NEWESTT.host,
+                    port=EBAY_THE_NEWESTT.port,
+                    database=EBAY_THE_NEWESTT.database,
+                    user=EBAY_THE_NEWESTT.user,
+                    password=EBAY_THE_NEWESTT.password,
+                    min_size=EBAY_THE_NEWESTT.min_size,
+                    max_size=EBAY_THE_NEWESTT.max_size,
+                )
+                logger.info(f"Connected to ebay_the_newestt: {EBAY_THE_NEWESTT.dsn}")
+            return self._ebay_pool
+
     async def close(self) -> None:
         """Закрытие всех соединений."""
         if self._zamer_pool is not None:
             self._zamer_pool.terminate()
             self._zamer_pool = None
+        if self._ebay_pool is not None:
+            self._ebay_pool.terminate()
+            self._ebay_pool = None
         await Database.close_pool()
         logger.info("Controller closed")
 
@@ -217,6 +263,112 @@ class Controller:
         )
         return result
 
+    # ========================================
+    # eBay prices (pre-filtering)
+    # ========================================
+
+    async def get_ebay_prices_batch(
+        self, articles: List[str]
+    ) -> Dict[str, List[Decimal]]:
+        """
+        Загрузка цен eBay для списка артикулов.
+
+        SQL запрос использует GIN индекс на articles для эффективного поиска.
+
+        Args:
+            articles: Список артикулов
+
+        Returns:
+            Dict[articulum] -> List[total_price] (все цены для артикула)
+        """
+        if not articles:
+            return {}
+
+        pool = await self._get_ebay_pool()
+
+        rows = await pool.fetch(
+            """
+            SELECT
+                unnest(articles) as article,
+                total_price
+            FROM items
+            WHERE is_active = true
+              AND articles && $1::varchar[]
+              AND total_price IS NOT NULL
+            ORDER BY article, total_price
+            """,
+            articles,
+        )
+
+        # Группировка цен по артикулам
+        result: Dict[str, List[Decimal]] = {art: [] for art in articles}
+        for row in rows:
+            article = row["article"]
+            if article in result:
+                result[article].append(Decimal(str(row["total_price"])))
+
+        # Логирование (минимальное — только сводка)
+        articles_with_prices = sum(1 for prices in result.values() if prices)
+        total_prices = sum(len(prices) for prices in result.values())
+        logger.info(
+            f"[eBay PRICES] Loaded {total_prices} prices for "
+            f"{articles_with_prices}/{len(articles)} articles"
+        )
+
+        return result
+
+    def _calculate_ebay_price_for_article(
+        self,
+        prices: List[Decimal],
+        strategy: Optional[EbayPriceStrategy] = None,
+        min_valid_price: Optional[float] = None,
+        dynamic_threshold_pct: Optional[float] = None,
+    ) -> Optional[Decimal]:
+        """
+        Рассчитать цену eBay для артикула по выбранной стратегии.
+
+        Три стратегии:
+        - MIN: минимальная цена (консервативно)
+        - AVG: средняя цена
+        - DYNAMIC: средняя × (1 + threshold%)
+
+        Args:
+            prices: Список total_price всех товаров eBay для артикула
+            strategy: Стратегия (из конфига если None)
+            min_valid_price: Минимум для фильтра мусора (из конфига если None)
+            dynamic_threshold_pct: Процент для dynamic (из конфига если None)
+
+        Returns:
+            Рассчитанная цена или None если нет валидных товаров
+        """
+        if not prices:
+            return None
+
+        # Параметры из конфига если не переданы
+        strat = strategy if strategy is not None else EBAY_PRICE_STRATEGY
+        min_price = min_valid_price if min_valid_price is not None else EBAY_MIN_VALID_PRICE
+        threshold = dynamic_threshold_pct if dynamic_threshold_pct is not None else EBAY_DYNAMIC_THRESHOLD_PERCENT
+
+        # Фильтр мусора (< абсолютного минимума)
+        valid_prices = [p for p in prices if p >= Decimal(str(min_price))]
+        if not valid_prices:
+            return None
+
+        # Применяем стратегию
+        if strat == EbayPriceStrategy.MIN:
+            return min(valid_prices)
+
+        elif strat == EbayPriceStrategy.AVG:
+            return sum(valid_prices) / len(valid_prices)
+
+        elif strat == EbayPriceStrategy.DYNAMIC:
+            avg = sum(valid_prices) / len(valid_prices)
+            multiplier = Decimal(str(1 + threshold / 100))
+            return avg * multiplier
+
+        else:
+            raise ValueError(f"Unknown strategy: {strat}")
+
     def _calculate_max_buy_price(
         self,
         avito_price_usd: Decimal,
@@ -244,7 +396,7 @@ class Controller:
     async def _filter_listings_by_price(
         self,
         items_with_prices: List[Dict[str, Any]],
-        min_ebay_price: Decimal,
+        ebay_price: Decimal,
         articulum: str,
         margin_percent: Optional[float] = None,
         margin_min: Optional[float] = None,
@@ -254,7 +406,7 @@ class Controller:
 
         Args:
             items_with_prices: Список {avito_item_id, price (RUB или None)}
-            min_ebay_price: Минимальная цена eBay в USD
+            ebay_price: Рассчитанная цена eBay для ЭТОГО артикула в USD
             articulum: Артикул (для логирования)
             margin_percent: Процент маржи (из конфига, по умолчанию 0.10)
             margin_min: Минимальная маржа в USD (из конфига, по умолчанию 20.0)
@@ -288,7 +440,7 @@ class Controller:
             # Конвертируем RUB → USD (синхронно, курс уже получен)
             avito_price_usd = rub_to_usd(price_rub, rate)
             if avito_price_usd is None or avito_price_usd <= 0:
-                passed_ids.append(avito_item_id)
+                # Ошибка конвертации → пропускаем объявление (консервативно)
                 conversion_error_count += 1
                 continue
 
@@ -301,13 +453,13 @@ class Controller:
             max_buy_price = self._calculate_max_buy_price(avito_price_usd, **calc_kwargs)
 
             # Проверка: eBay цена <= max_buy_price?
-            if min_ebay_price <= max_buy_price:
+            if ebay_price <= max_buy_price:
                 passed_ids.append(avito_item_id)
             else:
                 filtered_count += 1
                 logger.debug(
                     f"[PRE-FILTER] {articulum}/{avito_item_id}: "
-                    f"FILTERED (ebay=${min_ebay_price} > max=${max_buy_price})"
+                    f"FILTERED (ebay=${ebay_price} > max=${max_buy_price})"
                 )
 
         # Итоговый лог на уровне INFO
@@ -528,45 +680,36 @@ class Controller:
         articles: List[str],
         timeout_seconds: int = 300,
         poll_interval: int = 5,
-        min_ebay_price: Optional[Decimal] = None,
+        ebay_strategy: Optional[EbayPriceStrategy] = None,
         margin_percent: Optional[float] = None,
         margin_min: Optional[float] = None,
         enable_progress_bar: bool = False,
         log_callback: Optional[Any] = None,
     ) -> Dict[str, ArticleResult]:
         """
-        Обработка списка артикулов с кэшированием.
+        Обработка списка артикулов с кэшированием и pre-filtering по ценам eBay.
 
         Алгоритм:
-        1. Для каждого артикула получить прошедшие валидацию avito_item_id
-           (логика: AI приоритет над mechanical)
-        2. Сравнить с кэшем (listings)
-        3. Если новых нет — вернуть из кэша
-        4. Если есть новые — создать задачи, дождаться парсинга, вернуть всё
+        1. Параллельная загрузка из 3 БД: zamer_sys, ebay_the_newestt, validation_info
+        2. Расчёт цены eBay для каждого артикула по стратегии
+        3. Фильтрация объявлений Avito по экономической выгодности
+        4. Сравнить с кэшем (listings)
+        5. Если новых нет — вернуть из кэша
+        6. Если есть новые — создать задачи, дождаться парсинга, вернуть всё
 
         Args:
             articles: Список артикулов
             timeout_seconds: Таймаут ожидания парсинга (по умолчанию 5 минут)
             poll_interval: Интервал проверки статусов (секунды)
-            min_ebay_price: Минимальная цена eBay для pre-filtering.
-                Если указана — объявления Avito фильтруются по экономической
-                выгодности ДО парсинга. Формула: ebay_price <= avito_price - margin.
-                Если None — pre-filtering отключён (обратная совместимость).
+            ebay_strategy: Стратегия расчёта цены eBay (из конфига если None)
             margin_percent: Процент маржи для расчёта (из конфига, по умолчанию 0.10)
             margin_min: Минимальная маржа в USD (из конфига, по умолчанию 20.0)
 
         Returns:
             Dict[articulum] → ArticleResult
-
-        Raises:
-            ValueError: Если min_ebay_price <= 0
         """
         if not articles:
             return {}
-
-        # Валидация min_ebay_price
-        if min_ebay_price is not None and min_ebay_price <= 0:
-            raise ValueError("min_ebay_price must be positive")
 
         # Автодеплой воркеров (каждый запуск)
         deployed = await self._ensure_workers_deployed()
@@ -582,46 +725,70 @@ class Controller:
         results: Dict[str, ArticleResult] = {}
         tasks_to_parse: List[TaskData] = []
 
-        # 1. Batch запрос к zamer_sys (с pre-filtering если передана min_ebay_price)
+        # Определяем стратегию (из параметра или конфига)
+        strategy = ebay_strategy if ebay_strategy is not None else EBAY_PRICE_STRATEGY
         logger.info(f"Processing {len(articles)} articles with cache...")
+        logger.info(f"[eBay PRICES] Strategy: {strategy.value}")
 
-        if min_ebay_price is not None:
-            # Pre-filtering включён — фильтруем по цене ДО парсинга
-            # Один запрос на все артикулы (CTE выполняется 1 раз)
-            zamer_data_with_prices, cached_data = await asyncio.gather(
-                self.query_zamer_sys_batch_with_prices(articles),
-                Database.get_cached_listings_batch(articles),
+        # 1. Параллельная загрузка из 3 БД
+        zamer_data_with_prices, ebay_prices_raw, cached_data = await asyncio.gather(
+            self.query_zamer_sys_batch_with_prices(articles),  # zamer_sys
+            self.get_ebay_prices_batch(articles),              # ebay_the_newestt
+            Database.get_cached_listings_batch(articles),      # validation_info
+        )
+
+        # 2. Расчёт цены eBay для каждого артикула
+        ebay_prices: Dict[str, Optional[Decimal]] = {}
+        for articulum in articles:
+            raw_prices = ebay_prices_raw.get(articulum, [])
+            ebay_prices[articulum] = self._calculate_ebay_price_for_article(
+                raw_prices,
+                strategy=strategy
             )
 
-            zamer_data: Dict[str, ZamerSysItems] = {}
-            total_filtered = 0
-            total_null_prices = 0
-            total_conv_errors = 0
+        # Статистика по eBay ценам
+        articles_with_ebay = sum(1 for p in ebay_prices.values() if p is not None)
+        articles_no_ebay = len(articles) - articles_with_ebay
+        logger.info(
+            f"[eBay PRICES] Calculated: {articles_with_ebay} with prices, "
+            f"{articles_no_ebay} without (will be skipped)"
+        )
 
-            for articulum, items in zamer_data_with_prices.items():
-                passed_ids, filtered, null_count, conv_errors = await self._filter_listings_by_price(
-                    items_with_prices=items,
-                    min_ebay_price=min_ebay_price,
-                    articulum=articulum,
-                    margin_percent=margin_percent,
-                    margin_min=margin_min,
-                )
-                zamer_data[articulum] = ZamerSysItems(passed=passed_ids)
-                total_filtered += filtered
-                total_null_prices += null_count
-                total_conv_errors += conv_errors
+        # 3. Фильтрация объявлений Avito по цене eBay
+        zamer_data: Dict[str, ZamerSysItems] = {}
+        total_filtered = 0
+        total_null_prices = 0
+        total_conv_errors = 0
+        total_no_ebay = 0
 
-            logger.info(
-                f"[PRE-FILTER] Summary: {total_filtered} filtered, "
-                f"{total_null_prices} null, {total_conv_errors} conv_errors"
+        for articulum, items in zamer_data_with_prices.items():
+            ebay_price = ebay_prices.get(articulum)
+
+            # Нет данных eBay — пропускаем весь артикул
+            if ebay_price is None:
+                total_no_ebay += len(items) if items else 0
+                zamer_data[articulum] = ZamerSysItems(passed=[])
+                logger.debug(f"[PRE-FILTER] {articulum}: SKIP (no eBay data)")
+                continue
+
+            # Фильтрация по цене
+            passed_ids, filtered, null_count, conv_errors = await self._filter_listings_by_price(
+                items_with_prices=items,
+                ebay_price=ebay_price,
+                articulum=articulum,
+                margin_percent=margin_percent,
+                margin_min=margin_min,
             )
-        else:
-            # Pre-filtering отключён (обратная совместимость)
-            # Один запрос на все артикулы (CTE выполняется 1 раз)
-            zamer_data, cached_data = await asyncio.gather(
-                self.query_zamer_sys_batch(articles),
-                Database.get_cached_listings_batch(articles),
-            )
+            zamer_data[articulum] = ZamerSysItems(passed=passed_ids)
+            total_filtered += filtered
+            total_null_prices += null_count
+            total_conv_errors += conv_errors
+
+        logger.info(
+            f"[PRE-FILTER] Summary: {sum(len(z.passed) for z in zamer_data.values())} passed, "
+            f"{total_filtered} filtered, {total_no_ebay} no_ebay, "
+            f"{total_null_prices} null_avito, {total_conv_errors} conv_errors"
+        )
 
         # 3. Для каждого артикула — сравнение с кэшем
         for articulum in articles:

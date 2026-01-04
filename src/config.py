@@ -11,6 +11,7 @@
 """
 
 from dataclasses import dataclass
+from enum import Enum
 
 
 # ============================================================================
@@ -131,3 +132,32 @@ MARGIN_MIN_USD = 20.0
 
 # Формула: max_buy_price = avito_price_usd - MAX(avito_price × MARGIN_PERCENT, MARGIN_MIN_USD)
 # Если ebay_price <= max_buy_price — объявление выгодно для арбитража
+
+
+# ============================================================================
+# eBay Price Strategy (pre-filtering)
+# ============================================================================
+
+
+class EbayPriceStrategy(str, Enum):
+    """
+    Стратегия расчёта цены eBay для pre-filtering.
+
+    MIN — минимальная цена (консервативно, больше объявлений пройдёт)
+    AVG — средняя цена (средний подход)
+    DYNAMIC — средняя + процент сверху (агрессивно, строже фильтрация)
+    """
+    MIN = "min"
+    AVG = "avg"
+    DYNAMIC = "dynamic"
+
+
+# Стратегия расчёта цены eBay по умолчанию
+EBAY_PRICE_STRATEGY: EbayPriceStrategy = EbayPriceStrategy.MIN
+
+# Абсолютный минимум цены (убираем мусор < этого значения)
+EBAY_MIN_VALID_PRICE: float = 1.0
+
+# Процент для стратегии dynamic: AVG × (1 + X/100)
+# Например: 20.0 означает AVG × 1.20
+EBAY_DYNAMIC_THRESHOLD_PERCENT: float = 20.0

@@ -5,21 +5,22 @@
 Загружает passed артикулы из zamer_sys, парсит объявления и сохраняет
 результаты в удобном формате для проверки.
 
+Pre-filtering использует реальные цены из БД ebay_the_newestt.
+Три стратегии: min (минимальная), avg (средняя), dynamic (средняя + порог).
+
 Режимы запуска:
     # Интерактивный режим
     python run_avito_parser.py
 
-    # CLI со всеми passed артикулами (pre-filtering включён по умолчанию, $40)
+    # CLI со всеми passed артикулами (стратегия min по умолчанию)
     python run_avito_parser.py --all --limit 100
 
     # CLI с конкретными артикулами
     python run_avito_parser.py --articles 0004218700,0005061300
 
-    # Изменить порог pre-filtering
-    python run_avito_parser.py --all --limit 50 --min-ebay-price 30.0
-
-    # Отключить pre-filtering
-    python run_avito_parser.py --all --limit 50 --no-prefilter
+    # Изменить стратегию eBay
+    python run_avito_parser.py --all --limit 50 --ebay-strategy avg
+    python run_avito_parser.py --all --limit 50 --ebay-strategy dynamic
 
 Результаты сохраняются в:
     results/run_{timestamp}/
@@ -53,7 +54,7 @@ sys.path.insert(0, str(project_root))
 import asyncpg
 import logging
 
-from src.config import ZAMER_SYS, VALIDATION_INFO, MARGIN_PERCENT, MARGIN_MIN_USD
+from src.config import ZAMER_SYS, VALIDATION_INFO, MARGIN_PERCENT, MARGIN_MIN_USD, EbayPriceStrategy
 from src.db.queries import PASSED_LISTINGS_CTE
 from src.stages.avito_data_scrape.local.controller import Controller
 from src.stages.avito_data_scrape.container.app.database import Database
@@ -68,7 +69,7 @@ RESULTS_DIR = project_root / "results"
 async def export_images_and_build_json(
     article_results: Dict[str, Any],
     output_dir: Path,
-    min_ebay_price: Optional[float],
+    ebay_strategy: str,
     start_time: datetime,
     end_time: datetime,
 ) -> Dict[str, Any]:
@@ -87,7 +88,7 @@ async def export_images_and_build_json(
     Args:
         article_results: Результаты парсинга от Controller
         output_dir: Папка для сохранения
-        min_ebay_price: Минимальная цена eBay (для метаданных)
+        ebay_strategy: Стратегия расчёта цены eBay (для метаданных)
         start_time: Время начала
         end_time: Время окончания
 
@@ -174,7 +175,7 @@ async def export_images_and_build_json(
             "end_time": end_time.isoformat(),
             "duration_seconds": round(duration, 1),
             "articles_count": len(article_results),
-            "min_ebay_price_usd": min_ebay_price,
+            "ebay_strategy": ebay_strategy,
             "margin_percent": MARGIN_PERCENT,
             "margin_min_usd": MARGIN_MIN_USD,
             "usd_rate": float(rate),
@@ -330,7 +331,7 @@ async def run_parser_test(
     articles: List[str],
     timeout_seconds: int = 300,
     poll_interval: int = 5,
-    min_ebay_price: Optional[Decimal] = None,
+    ebay_strategy: Optional[EbayPriceStrategy] = None,
     enable_progress_bar: bool = True,
 ) -> tuple[Dict[str, Any], Dict[str, Any], datetime, datetime]:
     """
@@ -340,7 +341,7 @@ async def run_parser_test(
         articles: Список артикулов для парсинга
         timeout_seconds: Таймаут ожидания (сек)
         poll_interval: Интервал проверки статусов (сек)
-        min_ebay_price: Минимальная цена eBay для pre-filtering (опционально)
+        ebay_strategy: Стратегия расчёта цены eBay (min/avg/dynamic)
         enable_progress_bar: Показывать progress bar
 
     Returns:
@@ -349,15 +350,15 @@ async def run_parser_test(
     start_time = datetime.now()
     article_results = {}
 
+    # Определяем стратегию (из параметра или по умолчанию)
+    strategy = ebay_strategy if ebay_strategy is not None else EbayPriceStrategy.MIN
+
     print("\n" + "=" * 60)
     print("ЗАПУСК ПАРСЕРА")
     print("=" * 60)
     print(f"Артикулов: {len(articles)}")
     print(f"Таймаут: {timeout_seconds} сек")
-    if min_ebay_price:
-        print(f"Pre-filtering: eBay >= ${min_ebay_price}")
-    else:
-        print("Pre-filtering: ОТКЛЮЧЕН")
+    print(f"Pre-filtering: стратегия {strategy.value}")
 
     # Создание контроллера
     controller = Controller()
@@ -366,13 +367,13 @@ async def run_parser_test(
 
     try:
         # Запуск парсинга
-        print("\n[1/3] Запрос к zamer_sys + проверка кэша...")
+        print("\n[1/3] Загрузка данных из 3 БД + фильтрация...")
 
         article_results = await controller.process_articles_with_cache(
             articles=articles,
             timeout_seconds=timeout_seconds,
             poll_interval=poll_interval,
-            min_ebay_price=min_ebay_price,
+            ebay_strategy=strategy,
             enable_progress_bar=enable_progress_bar,
         )
 
@@ -458,10 +459,15 @@ async def main():
         epilog="""
 Примеры:
   python run_avito_parser.py                              # Интерактивный режим
-  python run_avito_parser.py --all --limit 100            # Pre-filtering $40 (по умолчанию)
-  python run_avito_parser.py --all --limit 50 --min-ebay-price 30.0  # Pre-filtering $30
-  python run_avito_parser.py --all --limit 50 --no-prefilter         # Без pre-filtering
+  python run_avito_parser.py --all --limit 100            # Стратегия min (по умолчанию)
+  python run_avito_parser.py --all --limit 50 --ebay-strategy avg      # Средняя цена
+  python run_avito_parser.py --all --limit 50 --ebay-strategy dynamic  # Средняя + 20%
   python run_avito_parser.py --articles 0004218700        # Конкретный артикул
+
+Стратегии eBay:
+  min     - минимальная цена (консервативно, больше объявлений пройдёт)
+  avg     - средняя цена
+  dynamic - средняя + 20% (агрессивно, строже фильтрация)
 
 Результаты сохраняются в: results/run_{timestamp}/
   - results.json  — JSON с данными объявлений
@@ -496,15 +502,11 @@ async def main():
         help="Интервал проверки статусов (по умолчанию: 5 сек)",
     )
     parser.add_argument(
-        "--min-ebay-price",
-        type=float,
-        default=40.0,
-        help="Минимальная цена eBay для pre-filtering (по умолчанию: $40)",
-    )
-    parser.add_argument(
-        "--no-prefilter",
-        action="store_true",
-        help="Отключить pre-filtering по цене",
+        "--ebay-strategy",
+        type=str,
+        choices=["min", "avg", "dynamic"],
+        default="min",
+        help="Стратегия расчёта цены eBay: min, avg, dynamic (по умолчанию: min)",
     )
     parser.add_argument(
         "--no-progress",
@@ -547,20 +549,16 @@ async def main():
             print("Нет артикулов для тестирования!")
             sys.exit(1)
 
-        # Определяем min_ebay_price (с учётом --no-prefilter)
-        if args.no_prefilter:
-            min_ebay_price = None
-            print("Pre-filtering: ОТКЛЮЧЕН (--no-prefilter)")
-        else:
-            min_ebay_price = Decimal(str(args.min_ebay_price))
-            print(f"Pre-filtering: eBay >= ${min_ebay_price}")
+        # Определяем стратегию eBay
+        ebay_strategy = EbayPriceStrategy(args.ebay_strategy)
+        print(f"Pre-filtering: стратегия {ebay_strategy.value}")
 
         # Запуск теста
         results, article_results, start_time, end_time = await run_parser_test(
             articles=articles,
             timeout_seconds=args.timeout,
             poll_interval=args.poll_interval,
-            min_ebay_price=min_ebay_price,
+            ebay_strategy=ebay_strategy,
             enable_progress_bar=not args.no_progress,
         )
 
@@ -577,7 +575,7 @@ async def main():
             result_json = await export_images_and_build_json(
                 article_results=article_results,
                 output_dir=output_dir,
-                min_ebay_price=float(min_ebay_price) if min_ebay_price else None,
+                ebay_strategy=ebay_strategy.value,
                 start_time=start_time,
                 end_time=end_time,
             )
