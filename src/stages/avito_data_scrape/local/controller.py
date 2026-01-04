@@ -19,7 +19,7 @@ from pathlib import Path
 from ..container.app.models import TaskData, ZamerSysItems, ArticleResult, Listing
 from ..container.app.database import Database
 from src.db.queries import PASSED_LISTINGS_CTE
-from src.config import ZAMER_SYS
+from src.config import ZAMER_SYS, MARGIN_PERCENT, MARGIN_MIN_USD
 import asyncio
 import time
 
@@ -220,8 +220,8 @@ class Controller:
     def _calculate_max_buy_price(
         self,
         avito_price_usd: Decimal,
-        margin_percent: float = 0.10,
-        margin_min: float = 20.0,
+        margin_percent: Optional[float] = None,
+        margin_min: Optional[float] = None,
     ) -> Decimal:
         """
         Расчёт максимальной цены покупки на eBay.
@@ -229,10 +229,16 @@ class Controller:
         Формула (без delivery, т.к. веса нет в zamer_sys):
         max_buy_price = avito_price_usd - margin
 
-        где margin = MAX(avito_price × 10%, $20)
+        где margin = MAX(avito_price × MARGIN_PERCENT, MARGIN_MIN_USD)
+
+        Параметры берутся из src/config.py, но могут быть переопределены.
         """
-        margin_by_percent = avito_price_usd * Decimal(str(margin_percent))
-        margin = max(margin_by_percent, Decimal(str(margin_min)))
+        # Используем значения из конфига если не переданы явно
+        pct = margin_percent if margin_percent is not None else MARGIN_PERCENT
+        min_usd = margin_min if margin_min is not None else MARGIN_MIN_USD
+
+        margin_by_percent = avito_price_usd * Decimal(str(pct))
+        margin = max(margin_by_percent, Decimal(str(min_usd)))
         return avito_price_usd - margin
 
     async def _filter_listings_by_price(

@@ -117,3 +117,17 @@ EBAY_THE_NEWESTT = DatabaseConfig(
 WORKERS_COUNT = 10
 HEARTBEAT_TIMEOUT_MINUTES = 5
 MAX_TASK_ATTEMPTS = 5
+
+
+# ============================================================================
+# Pre-filtering (арбитраж eBay → Avito)
+# ============================================================================
+
+# Процент маржи от цены Avito (0.10 = 10%)
+MARGIN_PERCENT = 0.10
+
+# Минимальная маржа в USD (если 10% меньше этой суммы — используется она)
+MARGIN_MIN_USD = 20.0
+
+# Формула: max_buy_price = avito_price_usd - MAX(avito_price × MARGIN_PERCENT, MARGIN_MIN_USD)
+# Если ebay_price <= max_buy_price — объявление выгодно для арбитража

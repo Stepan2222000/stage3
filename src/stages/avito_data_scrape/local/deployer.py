@@ -211,10 +211,11 @@ class Deployer:
         destination = f"{server.user}@{server.host}:{self.remote_path}"
 
         # sshpass -p 'password' rsync -avz --delete container/ user@host:/path
+        # ServerAliveInterval предотвращает разрыв соединения
         cmd = [
             "sshpass", "-p", server.password,
             "rsync", "-avz", "--delete",
-            "-e", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null",
+            "-e", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30",
             self.local_container_path,
             destination
         ]
