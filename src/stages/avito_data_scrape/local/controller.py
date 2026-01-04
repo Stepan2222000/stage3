@@ -33,10 +33,6 @@ PROXIES_FILE = Path(__file__).parent.parent / "proxies.txt"
 SERVERS_YAML = Path(__file__).parent.parent / "servers.yaml"
 CONTAINER_PATH = Path(__file__).parent.parent / "container"
 
-# Batch processing настройки
-BATCH_SIZE = 5  # Артикулов в одном батче
-MAX_CONCURRENT_BATCHES = 3  # Параллельных батчей одновременно
-
 
 class Controller:
     """
@@ -527,87 +523,6 @@ class Controller:
     # Caching Operations (REQ-CACHE)
     # ========================================
 
-    async def _process_articles_batch(
-        self,
-        batch_articles: List[str],
-        min_ebay_price: Optional[Decimal],
-        margin_percent: Optional[float],
-        margin_min: Optional[float],
-        semaphore: asyncio.Semaphore,
-        batch_num: int,
-    ) -> tuple[Dict[str, ArticleResult], List[TaskData], dict]:
-        """
-        Обработка одного батча артикулов.
-
-        Returns:
-            (results, tasks_to_parse, stats)
-        """
-        async with semaphore:
-            logger.info(f"[Batch {batch_num}] Processing {len(batch_articles)} articles...")
-
-            results: Dict[str, ArticleResult] = {}
-            tasks_to_parse: List[TaskData] = []
-            stats = {"filtered": 0, "null_prices": 0, "conv_errors": 0}
-
-            # Параллельный запрос к zamer_sys и кэшу
-            if min_ebay_price is not None:
-                zamer_data_with_prices, cached_data = await asyncio.gather(
-                    self.query_zamer_sys_batch_with_prices(batch_articles),
-                    Database.get_cached_listings_batch(batch_articles),
-                )
-
-                zamer_data: Dict[str, ZamerSysItems] = {}
-                for articulum, items in zamer_data_with_prices.items():
-                    passed_ids, filtered, null_count, conv_errors = await self._filter_listings_by_price(
-                        items_with_prices=items,
-                        min_ebay_price=min_ebay_price,
-                        articulum=articulum,
-                        margin_percent=margin_percent,
-                        margin_min=margin_min,
-                    )
-                    zamer_data[articulum] = ZamerSysItems(passed=passed_ids)
-                    stats["filtered"] += filtered
-                    stats["null_prices"] += null_count
-                    stats["conv_errors"] += conv_errors
-            else:
-                zamer_data, cached_data = await asyncio.gather(
-                    self.query_zamer_sys_batch(batch_articles),
-                    Database.get_cached_listings_batch(batch_articles),
-                )
-
-            # Сравнение с кэшем
-            for articulum in batch_articles:
-                zamer_items = zamer_data.get(articulum, ZamerSysItems())
-                all_avito_ids = set(zamer_items.passed)
-
-                cached_listings = cached_data.get(articulum, [])
-                cached_avito_ids = {listing.avito_item_id for listing in cached_listings}
-
-                new_avito_ids = all_avito_ids - cached_avito_ids
-
-                if not new_avito_ids:
-                    results[articulum] = ArticleResult(
-                        articulum=articulum,
-                        listings=cached_listings,
-                        from_cache=len(cached_listings),
-                        newly_parsed=0,
-                    )
-                else:
-                    for avito_id in new_avito_ids:
-                        tasks_to_parse.append(TaskData(
-                            articulum=articulum,
-                            avito_item_id=avito_id,
-                        ))
-                    results[articulum] = ArticleResult(
-                        articulum=articulum,
-                        cached_listings=cached_listings,
-                        pending_ids=list(new_avito_ids),
-                        from_cache=len(cached_listings),
-                    )
-
-            logger.info(f"[Batch {batch_num}] Done: {len(results)} articles, {len(tasks_to_parse)} new tasks")
-            return results, tasks_to_parse, stats
-
     async def process_articles_with_cache(
         self,
         articles: List[str],
@@ -622,79 +537,141 @@ class Controller:
         """
         Обработка списка артикулов с кэшированием.
 
-        Использует параллельную обработку батчами для ускорения.
+        Алгоритм:
+        1. Для каждого артикула получить прошедшие валидацию avito_item_id
+           (логика: AI приоритет над mechanical)
+        2. Сравнить с кэшем (listings)
+        3. Если новых нет — вернуть из кэша
+        4. Если есть новые — создать задачи, дождаться парсинга, вернуть всё
 
         Args:
             articles: Список артикулов
-            timeout_seconds: Таймаут ожидания парсинга
-            poll_interval: Интервал проверки статусов
-            min_ebay_price: Минимальная цена eBay для pre-filtering
-            margin_percent: Процент маржи
-            margin_min: Минимальная маржа в USD
+            timeout_seconds: Таймаут ожидания парсинга (по умолчанию 5 минут)
+            poll_interval: Интервал проверки статусов (секунды)
+            min_ebay_price: Минимальная цена eBay для pre-filtering.
+                Если указана — объявления Avito фильтруются по экономической
+                выгодности ДО парсинга. Формула: ebay_price <= avito_price - margin.
+                Если None — pre-filtering отключён (обратная совместимость).
+            margin_percent: Процент маржи для расчёта (из конфига, по умолчанию 0.10)
+            margin_min: Минимальная маржа в USD (из конфига, по умолчанию 20.0)
 
         Returns:
             Dict[articulum] → ArticleResult
+
+        Raises:
+            ValueError: Если min_ebay_price <= 0
         """
         if not articles:
             return {}
 
+        # Валидация min_ebay_price
         if min_ebay_price is not None and min_ebay_price <= 0:
             raise ValueError("min_ebay_price must be positive")
 
-        # Автодеплой воркеров
+        # Автодеплой воркеров (каждый запуск)
         deployed = await self._ensure_workers_deployed()
         if deployed == 0:
             raise RuntimeError("Deployment failed: no servers available")
 
+        # Пауза для инициализации воркеров (после docker compose up)
         await asyncio.sleep(3)
+
+        # Автозагрузка прокси (удаляет старые, загружает новые)
         await self._reload_proxies()
 
-        # Разбиваем на батчи
-        batches = [articles[i:i + BATCH_SIZE] for i in range(0, len(articles), BATCH_SIZE)]
-        logger.info(f"Processing {len(articles)} articles in {len(batches)} batches (batch_size={BATCH_SIZE}, concurrency={MAX_CONCURRENT_BATCHES})")
-
-        # Semaphore для ограничения параллельности
-        semaphore = asyncio.Semaphore(MAX_CONCURRENT_BATCHES)
-
-        # Параллельная обработка батчей
-        batch_tasks = [
-            self._process_articles_batch(
-                batch_articles=batch,
-                min_ebay_price=min_ebay_price,
-                margin_percent=margin_percent,
-                margin_min=margin_min,
-                semaphore=semaphore,
-                batch_num=i + 1,
-            )
-            for i, batch in enumerate(batches)
-        ]
-
-        batch_results = await asyncio.gather(*batch_tasks)
-
-        # Объединяем результаты всех батчей
         results: Dict[str, ArticleResult] = {}
-        all_tasks_to_parse: List[TaskData] = []
-        total_stats = {"filtered": 0, "null_prices": 0, "conv_errors": 0}
+        tasks_to_parse: List[TaskData] = []
 
-        for batch_result, tasks, stats in batch_results:
-            results.update(batch_result)
-            all_tasks_to_parse.extend(tasks)
-            for key in total_stats:
-                total_stats[key] += stats[key]
+        # 1. Batch запрос к zamer_sys (с pre-filtering если передана min_ebay_price)
+        logger.info(f"Processing {len(articles)} articles with cache...")
 
         if min_ebay_price is not None:
-            logger.info(
-                f"[PRE-FILTER] Summary: {total_stats['filtered']} filtered, "
-                f"{total_stats['null_prices']} null, {total_stats['conv_errors']} conv_errors"
+            # Pre-filtering включён — фильтруем по цене ДО парсинга
+            # Один запрос на все артикулы (CTE выполняется 1 раз)
+            zamer_data_with_prices, cached_data = await asyncio.gather(
+                self.query_zamer_sys_batch_with_prices(articles),
+                Database.get_cached_listings_batch(articles),
             )
 
-        # Создать задачи для парсинга
-        if all_tasks_to_parse:
-            created = await Database.create_tasks_bulk(all_tasks_to_parse)
+            zamer_data: Dict[str, ZamerSysItems] = {}
+            total_filtered = 0
+            total_null_prices = 0
+            total_conv_errors = 0
+
+            for articulum, items in zamer_data_with_prices.items():
+                passed_ids, filtered, null_count, conv_errors = await self._filter_listings_by_price(
+                    items_with_prices=items,
+                    min_ebay_price=min_ebay_price,
+                    articulum=articulum,
+                    margin_percent=margin_percent,
+                    margin_min=margin_min,
+                )
+                zamer_data[articulum] = ZamerSysItems(passed=passed_ids)
+                total_filtered += filtered
+                total_null_prices += null_count
+                total_conv_errors += conv_errors
+
+            logger.info(
+                f"[PRE-FILTER] Summary: {total_filtered} filtered, "
+                f"{total_null_prices} null, {total_conv_errors} conv_errors"
+            )
+        else:
+            # Pre-filtering отключён (обратная совместимость)
+            # Один запрос на все артикулы (CTE выполняется 1 раз)
+            zamer_data, cached_data = await asyncio.gather(
+                self.query_zamer_sys_batch(articles),
+                Database.get_cached_listings_batch(articles),
+            )
+
+        # 3. Для каждого артикула — сравнение с кэшем
+        for articulum in articles:
+            zamer_items = zamer_data.get(articulum, ZamerSysItems())
+            all_avito_ids = set(zamer_items.passed)  # прошедшие валидацию (AI приоритет)
+
+            # Получить кэшированные из batch результата
+            cached_listings = cached_data.get(articulum, [])
+            cached_avito_ids = {listing.avito_item_id for listing in cached_listings}
+
+            # Найти новые
+            new_avito_ids = all_avito_ids - cached_avito_ids
+
+            if not new_avito_ids:
+                # Всё в кэше
+                results[articulum] = ArticleResult(
+                    articulum=articulum,
+                    listings=cached_listings,
+                    from_cache=len(cached_listings),
+                    newly_parsed=0,
+                )
+                logger.info(f"Articulum {articulum}: {len(cached_listings)} from cache (no new)")
+            else:
+                # Нужно парсить новые (прошедшие валидацию)
+                for avito_id in new_avito_ids:
+                    tasks_to_parse.append(TaskData(
+                        articulum=articulum,
+                        avito_item_id=avito_id,
+                        # validation_status по умолчанию = PASSED
+                    ))
+
+                # Запомнить кэшированные
+                results[articulum] = ArticleResult(
+                    articulum=articulum,
+                    cached_listings=cached_listings,
+                    pending_ids=list(new_avito_ids),
+                    from_cache=len(cached_listings),
+                )
+                logger.info(
+                    f"Articulum {articulum}: {len(cached_listings)} cached, "
+                    f"{len(new_avito_ids)} new to parse"
+                )
+
+        # 4. Создать задачи для парсинга
+        if tasks_to_parse:
+            created = await Database.create_tasks_bulk(tasks_to_parse)
             logger.info(f"Created {created} tasks for new listings")
 
-            # Дождаться завершения
-            pending_ids = [t.avito_item_id for t in all_tasks_to_parse]
+            # 5. Дождаться завершения
+            pending_ids = [t.avito_item_id for t in tasks_to_parse]
             final_statuses = await self.wait_for_tasks_completion(
                 pending_ids,
                 timeout_seconds=timeout_seconds,
@@ -703,17 +680,24 @@ class Controller:
                 log_callback=log_callback,
             )
 
-            # Получить новые спарсенные данные
+            # 6. Получить новые спарсенные данные
             for articulum, result in results.items():
                 if result.pending_ids:
                     new_listings = await Database.get_listings_by_avito_ids(result.pending_ids)
                     result.listings = result.cached_listings + new_listings
                     result.newly_parsed = len(new_listings)
 
+                    # Посчитать failed
                     for avito_id in result.pending_ids:
                         status = final_statuses.get(avito_id, "unknown")
                         if status in ("failed", "timeout"):
                             result.failed += 1
+
+                    logger.info(
+                        f"Articulum {articulum}: final {len(result.listings)} "
+                        f"({result.from_cache} cache + {result.newly_parsed} new, "
+                        f"{result.failed} failed)"
+                    )
 
         return results
 
