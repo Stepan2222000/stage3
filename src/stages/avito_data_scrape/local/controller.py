@@ -12,6 +12,7 @@ Validates: REQ-DB-001, REQ-DB-005, REQ-INF-003
 
 import asyncpg
 import logging
+import random
 from decimal import Decimal
 from typing import List, Optional, Dict, Any, Tuple
 from pathlib import Path
@@ -781,6 +782,7 @@ class Controller:
         margin_min: Optional[float] = None,
         enable_progress_bar: bool = False,
         log_callback: Optional[Any] = None,
+        max_per_articulum: int = 0,
     ) -> Dict[str, ArticleResult]:
         """
         Обработка списка артикулов с кэшированием и pre-filtering по ценам eBay.
@@ -897,6 +899,9 @@ class Controller:
             # Найти новые
             new_avito_ids = all_avito_ids - cached_avito_ids
 
+            # Подсчитать PASSED в кэше (removed не считаем!)
+            ok_in_cache = sum(1 for l in cached_listings if l.validation_status.value == "passed")
+
             if not new_avito_ids:
                 # Всё в кэше
                 results[articulum] = ArticleResult(
@@ -907,24 +912,51 @@ class Controller:
                 )
                 logger.info(f"Articulum {articulum}: {len(cached_listings)} from cache (no new)")
             else:
-                # Нужно парсить новые (прошедшие валидацию)
-                for avito_id in new_avito_ids:
+                # Применить лимит на количество объявлений
+                new_ids_list = list(new_avito_ids)
+
+                if max_per_articulum > 0:
+                    need_to_parse = max(0, max_per_articulum - ok_in_cache)
+
+                    if need_to_parse == 0:
+                        # Лимит достигнут за счёт кэша — возвращаем кэш как результат
+                        results[articulum] = ArticleResult(
+                            articulum=articulum,
+                            listings=cached_listings,
+                            from_cache=len(cached_listings),
+                            newly_parsed=0,
+                        )
+                        logger.info(
+                            f"  {articulum}: лимит {max_per_articulum} достигнут, "
+                            f"в кэше {ok_in_cache} ok, пропускаем {len(new_avito_ids)} новых"
+                        )
+                        continue  # Следующий артикул
+
+                    if len(new_ids_list) > need_to_parse:
+                        # Выбираем случайные до лимита
+                        new_ids_list = random.sample(new_ids_list, need_to_parse)
+                        logger.info(
+                            f"  {articulum}: лимит {max_per_articulum}, "
+                            f"в кэше {ok_in_cache} ok, парсим {need_to_parse} из {len(new_avito_ids)} новых"
+                        )
+
+                # Создать tasks для выбранных
+                for avito_id in new_ids_list:
                     tasks_to_parse.append(TaskData(
                         articulum=articulum,
                         avito_item_id=avito_id,
-                        # validation_status по умолчанию = PASSED
                     ))
 
-                # Запомнить кэшированные
+                # Запомнить для объединения после парсинга
                 results[articulum] = ArticleResult(
                     articulum=articulum,
                     cached_listings=cached_listings,
-                    pending_ids=list(new_avito_ids),
+                    pending_ids=new_ids_list,
                     from_cache=len(cached_listings),
                 )
                 logger.info(
                     f"Articulum {articulum}: {len(cached_listings)} cached, "
-                    f"{len(new_avito_ids)} new to parse"
+                    f"{len(new_ids_list)} to parse"
                 )
 
         # 4. Создать задачи для парсинга

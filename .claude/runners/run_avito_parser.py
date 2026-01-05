@@ -54,7 +54,7 @@ sys.path.insert(0, str(project_root))
 import asyncpg
 import logging
 
-from src.config import ZAMER_SYS, VALIDATION_INFO, MARGIN_PERCENT, MARGIN_MIN_USD, EbayPriceStrategy
+from src.config import ZAMER_SYS, VALIDATION_INFO, MARGIN_PERCENT, MARGIN_MIN_USD, EbayPriceStrategy, MAX_LISTINGS_PER_ARTICULUM
 from src.db.queries import PASSED_LISTINGS_CTE
 from src.stages.avito_data_scrape.local.controller import Controller
 from src.stages.avito_data_scrape.container.app.database import Database
@@ -333,6 +333,7 @@ async def run_parser_test(
     poll_interval: int = 5,
     ebay_strategy: Optional[EbayPriceStrategy] = None,
     enable_progress_bar: bool = True,
+    max_per_articulum: int = 0,
 ) -> tuple[Dict[str, Any], Dict[str, Any], datetime, datetime]:
     """
     Запуск теста парсера Avito.
@@ -357,6 +358,10 @@ async def run_parser_test(
     print("=" * 60)
     print(f"Артикулов: {len(articles)}")
     print(f"Pre-filtering: стратегия {strategy.value}")
+    if max_per_articulum > 0:
+        print(f"Лимит на артикул: {max_per_articulum}")
+    else:
+        print(f"Лимит на артикул: без ограничений")
 
     # Создание контроллера
     controller = Controller()
@@ -372,6 +377,7 @@ async def run_parser_test(
             poll_interval=poll_interval,
             ebay_strategy=strategy,
             enable_progress_bar=enable_progress_bar,
+            max_per_articulum=max_per_articulum,
         )
 
         # Сбор статистики
@@ -515,6 +521,12 @@ async def main():
         action="store_true",
         help="Отключить progress bar",
     )
+    parser.add_argument(
+        "--max-per-articulum",
+        type=int,
+        default=None,
+        help=f"Макс. объявлений на артикул (по умолчанию: {MAX_LISTINGS_PER_ARTICULUM}, 0 = без лимита)",
+    )
 
     args = parser.parse_args()
 
@@ -554,12 +566,16 @@ async def main():
         ebay_strategy = EbayPriceStrategy(args.ebay_strategy)
         print(f"Pre-filtering: стратегия {ebay_strategy.value}")
 
+        # Определяем лимит на артикул
+        max_per_art = args.max_per_articulum if args.max_per_articulum is not None else MAX_LISTINGS_PER_ARTICULUM
+
         # Запуск теста
         results, article_results, start_time, end_time = await run_parser_test(
             articles=articles,
             poll_interval=args.poll_interval,
             ebay_strategy=ebay_strategy,
             enable_progress_bar=not args.no_progress,
+            max_per_articulum=max_per_art,
         )
 
         # Автоматическое сохранение результатов
