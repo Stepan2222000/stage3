@@ -1802,10 +1802,10 @@ algorithms:
           - Выполняется ДО вызова модели (программно, быстро)
           - Экономит токены модели
         flow:
-          - call-qwen-model
+          - agent1-reasoning/start
 
       call-qwen-model:
-        task: "2.4"
+        task: "2.9"
         pack: "pack-agent1-classify"
         title: "Вызов модели Qwen через SiliconFlow"
         type: decision
@@ -1827,7 +1827,7 @@ algorithms:
           - exit-model-error: "ошибка API или таймаут"
 
       parse-model-response:
-        task: "2.5"
+        task: "2.10"
         pack: "pack-agent1-classify"
         title: "Парсинг ответа модели"
         type: decision
@@ -1854,7 +1854,7 @@ algorithms:
           - exit-model-error: "невалидный JSON"
 
       exit-model-error:
-        task: "2.6"
+        task: "2.11"
         pack: "pack-agent1-classify"
         title: "EXIT: Ошибка ответа модели"
         type: exit
@@ -1872,92 +1872,79 @@ algorithms:
           - results-storage/start
 
       classify-listings:
-        task: "2.7"
+        task: "2.12"
         pack: "pack-agent1-classify"
-        title: "Классификация объявлений"
+        title: "Применение результатов классификации"
         type: process
         description: |
-          Разбор результатов классификации от модели.
+          Маппинг результатов классификации из JSON ответа модели.
 
-          Для каждого объявления:
+          Для каждого объявления извлекаем:
           - is_original: оригинал/подделка
           - is_new: новое/б/у
-          - reason: обоснование
+          - reason: обоснование модели
           - duplicate_of: ID оригинала (если дубликат)
 
-          Критерии OEM (оригинал):
-          - Упаковка/маркировка производителя
-          - Деталь с признаками оригинала
-          - ОБЯЗАТЕЛЬНО новое состояние
+          Обработка результатов:
+          - Сохраняем статус каждого объявления
+          - Агрегируем статистику: сколько оригиналов, сколько подделок
+          - Логируем причины отклонения для аудита
 
-          Критерии FAKE (подделка):
-          - Маркетинговое фото (белый фон + реклама)
-          - Refurbished / Used / Б/У
-          - Aftermarket бренд
-          - Безымянная коробка
-          - Дефекты качества
-
-          Без коробки: смотрим название, описание, саму запчасть.
-          Нет серой зоны: только binary (true/false).
+          Критерии классификации: см. agent1-reasoning/classification-criteria
         flow:
           - detect-visual-duplicates
 
       detect-visual-duplicates:
-        task: "2.8"
+        task: "2.13"
         pack: "pack-agent1-dedupe"
-        title: "Визуальное обнаружение дубликатов"
+        title: "Обработка результатов дедупликации"
         type: process
         description: |
-          Уровни 2-4 дедупликации (от модели и программно).
+          Применение результатов дедупликации из ответа модели.
 
-          Уровень 2: Визуально моделью
-          - Модель указывает duplicate_of в ответе
-          - Похожие фото (но не идентичные хешу)
+          Уровень 2 (от модели): извлекаем duplicate_of из JSON.
+          Уровень 3 (программно): группируем по продавцу + артикул.
 
-          Уровень 3: По продавцу (программно)
-          - Один продавец + один артикул = автоматически дубликаты
-          - Из группы берём ОДНО с минимальной ценой
+          Алгоритм обработки:
+          1. Строим граф дубликатов из ответа модели
+          2. Добавляем программные дубликаты (по продавцу)
+          3. Из каждой группы выбираем "оригинал" (минимальная цена)
+          4. Помечаем остальные как дубликаты
 
-          Уровень 4: По тексту (от модели)
-          - Очень похожее описание = подозрение
+          Результат: список уникальных объявлений для подсчёта.
 
-          Влияние дубликатов:
-          - НЕ учитываются в подсчёте оригиналов
-          - Считаются уникальные оригиналы после ВСЕХ уровней
+          Критерии дедупликации: см. agent1-reasoning/visual-dedup-criteria
         flow:
           - select-reference-photos
 
       select-reference-photos:
-        task: "2.9"
+        task: "2.14"
         pack: "pack-agent1-dedupe"
-        title: "Выбор эталонных фото"
+        title: "Сохранение эталонных фото"
         type: process
         description: |
-          Выбор эталонных фото оригиналов.
+          Извлечение и сохранение эталонных фото из ответа модели.
 
-          Кто выбирает: МОДЕЛЬ сама выбирает лучшие фото
-          - В промпте описаны критерии выбора
-          - Модель возвращает список в JSON
+          Источник: поле reference_photos в JSON ответе модели.
+          Модель уже выбрала лучшие фото по критериям.
 
-          Источник: ТОЛЬКО из оригиналов (is_original=true).
+          Обработка:
+          1. Извлечь список {avito_item_id, photo_index} из JSON
+          2. Загрузить бинарные данные фото из БД
+          3. Удалить старые эталонные фото (REPLACE)
+          4. Сохранить новые в PostgreSQL BYTEA
 
-          Количество (в конфиге):
-          - MIN_REFERENCE_PHOTOS: 1
-          - MAX_REFERENCE_PHOTOS: 10
+          Валидация:
+          - Проверить что avito_item_id существует
+          - Проверить что photo_index в диапазоне
+          - Минимум 1 фото, максимум 10 (в конфиге)
 
-          Критерии выбора (в промпте):
-          - Видно конструктив запчасти
-          - Хорошо сфотографировано
-          - Фото запчасти — приоритет над коробкой
-          - Комбинация разных ракурсов
-
-          Политика обновления: ВСЕГДА заменять на новые.
-          Хранение: PostgreSQL BYTEA (бинарные данные).
+          Критерии выбора: см. agent1-reasoning/reference-photo-criteria
         flow:
           - calculate-min-price
 
       calculate-min-price:
-        task: "2.10"
+        task: "2.15"
         pack: "pack-agent1-dedupe"
         title: "Вычисление минимальной цены"
         type: process
@@ -1981,7 +1968,7 @@ algorithms:
           - count-unique-originals
 
       count-unique-originals:
-        task: "2.11"
+        task: "2.16"
         pack: "pack-agent1-dedupe"
         title: "Подсчёт уникальных оригиналов"
         type: process
@@ -2005,7 +1992,7 @@ algorithms:
           - save-results
 
       save-results:
-        task: "2.12"
+        task: "2.17"
         pack: "pack-agent1-save"
         title: "Сохранение результатов Agent 1"
         type: process
@@ -2032,7 +2019,7 @@ algorithms:
           - exit-success
 
       exit-success:
-        task: "2.13"
+        task: "2.18"
         pack: "pack-agent1-save"
         title: "EXIT: Успешная фильтрация"
         type: exit
@@ -2051,6 +2038,131 @@ algorithms:
           Следующий шаг: check-original-count в Orchestrator.
         flow:
           - orchestrator/check-original-count
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # AGENT 1 REASONING — Логика размышления модели (для промпта)
+  # ═══════════════════════════════════════════════════════════════════════════
+  agent1-reasoning:
+    title: "Agent 1 Reasoning — Логика промпта классификации"
+    steps:
+      start:
+        task: "2.4"
+        pack: "pack-agent1-prompt"
+        title: "Формирование промпта Agent 1"
+        type: start
+        description: |
+          Точка входа в формирование промпта для модели классификации.
+
+          Промпт должен содержать:
+          1. Критерии классификации OEM/FAKE
+          2. Критерии визуальной дедупликации
+          3. Критерии выбора эталонных фото
+          4. Формат ожидаемого JSON ответа
+
+          Язык промпта: русский.
+          Формат ответа: JSON mode (гарантированный JSON).
+        flow:
+          - classification-criteria
+
+      classification-criteria:
+        task: "2.5"
+        pack: "pack-agent1-prompt"
+        title: "Критерии классификации OEM/FAKE"
+        type: process
+        description: |
+          Инструкции для модели: как определить оригинал или подделку.
+
+          OEM (оригинал) — ВСЕ условия должны выполняться:
+          - Упаковка/маркировка производителя (Toyota, Denso, Bosch и др.)
+          - Деталь с признаками оригинала (качество, маркировка)
+          - ОБЯЗАТЕЛЬНО новое состояние (не б/у, не refurbished)
+
+          FAKE (подделка) — ЛЮБОЙ из признаков:
+          - Маркетинговое фото (белый фон + рекламный текст)
+          - Refurbished / Used / Б/У (любые признаки использования)
+          - Aftermarket бренд (не OEM производитель)
+          - Безымянная коробка (нет маркировки производителя)
+          - Дефекты качества (сколы, царапины, неровности)
+
+          Особые случаи:
+          - Без коробки: смотрим название, описание, саму запчасть
+          - Нет серой зоны: только binary (true/false)
+          - При сомнении — FAKE (консервативный подход)
+        docs:
+          - oem-brands-list
+        flow:
+          - visual-dedup-criteria
+
+      visual-dedup-criteria:
+        task: "2.6"
+        pack: "pack-agent1-prompt"
+        title: "Критерии визуальной дедупликации"
+        type: process
+        description: |
+          Инструкции для модели: как определить дубликаты визуально.
+
+          Уровень 2 — Визуальное сходство:
+          - Похожие фото (но не идентичные по хешу)
+          - Один и тот же товар с разных ракурсов
+          - Один продавец выложил несколько раз
+
+          Уровень 4 — Текстовое сходство:
+          - Очень похожее описание = подозрение на дубликат
+          - Копипаст текста между объявлениями
+
+          Как указать дубликат:
+          - Поле duplicate_of = avito_item_id оригинала
+          - Оригинал = объявление с минимальной ценой в группе
+          - null если не дубликат
+
+          Влияние дубликатов:
+          - НЕ учитываются в подсчёте оригиналов
+          - Нужны для честной статистики
+        flow:
+          - reference-photo-criteria
+
+      reference-photo-criteria:
+        task: "2.7"
+        pack: "pack-agent1-prompt"
+        title: "Критерии выбора эталонных фото"
+        type: process
+        description: |
+          Инструкции для модели: какие фото выбрать как эталонные.
+
+          Источник: ТОЛЬКО из оригиналов (is_original=true).
+
+          Критерии качества (приоритет):
+          1. Видно конструктив запчасти (не только коробка)
+          2. Хорошо сфотографировано (резкость, освещение)
+          3. Фото самой запчасти — приоритет над коробкой
+          4. Комбинация разных ракурсов (если возможно)
+
+          Количество:
+          - Минимум: 1 фото
+          - Максимум: 10 фото (в конфиге)
+          - Оптимально: 3-5 разных ракурсов
+
+          Формат ответа:
+          - Список avito_item_id + номер фото в объявлении
+          - reference_photos: [{avito_item_id, photo_index}]
+        flow:
+          - exit-prompt-ready
+
+      exit-prompt-ready:
+        task: "2.8"
+        pack: "pack-agent1-prompt"
+        title: "EXIT: Промпт сформирован"
+        type: exit
+        description: |
+          Промпт для Agent 1 готов к отправке в модель.
+
+          Промпт содержит:
+          - System: роль, критерии, формат ответа
+          - User: фото объявлений (Base64), метаданные
+
+          Следующий шаг: вызов модели Qwen.
+        flow:
+          - agent-1/call-qwen-model
 
   # ═══════════════════════════════════════════════════════════════════════════
   # WEB SEARCH — Поиск данных в интернете
@@ -2382,10 +2494,10 @@ algorithms:
         docs:
           - siliconflow-vision
         flow:
-          - call-qwen-model
+          - agent2-reasoning/start
 
       call-qwen-model:
-        task: "4.4"
+        task: "4.11"
         pack: "pack-agent2-analyze"
         title: "Вызов модели Qwen"
         type: decision
@@ -2401,147 +2513,16 @@ algorithms:
           - Эталонные фото от Agent 1
           - Экономические данные
 
-          Далее модель выполняет анализ по шагам.
+          Модель выполняет анализ по шагам из agent2-reasoning.
+          Техническая спецификация: см. docs (siliconflow-api).
         docs:
           - siliconflow-api
         flow:
-          - step-1-assess-weight: "ответ получен"
+          - parse-model-response: "ответ получен"
           - exit-batch-stopped: "ошибка API или таймаут"
 
-      step-1-assess-weight:
-        task: "4.5"
-        pack: "pack-agent2-analyze"
-        title: "Шаг 1: Оценка веса и объёма"
-        type: process
-        description: |
-          Модель визуально оценивает вес и объём товара.
-
-          Что модель МОЖЕТ переопределить:
-          - weight — по массивности детали на фото
-          - volume — по габаритам на фото
-
-          Что модель НЕ МОЖЕТ переопределить:
-          - min_price_usa — цену модель не знает
-
-          Приоритет источников:
-          1. Smart таблица — НЕ переопределяет (доверяем)
-          2. Web Search — может переопределить если видит расхождение
-          3. null — определяет визуально (fallback)
-
-          Результат в JSON:
-          - weight_assessment.override: да/нет
-          - weight_assessment.override_reason: причина
-        flow:
-          - step-2-recalculate-economics
-
-      step-2-recalculate-economics:
-        task: "4.6"
-        pack: "pack-agent2-analyze"
-        title: "Шаг 2: Пересчёт экономики"
-        type: process
-        description: |
-          Модель пересчитывает экономику если вес изменён.
-
-          Если weight изменён:
-          - new_delivery = new_weight x $18
-          - new_max_buy_price = min_price_avito - new_delivery - margin
-          - is_profitable = ebay_price меньше или равна new_max_buy_price
-
-          Если weight НЕ изменён:
-          - Используем предрассчитанные значения
-
-          Результат в JSON:
-          - economics_recalculated.weight_changed: да/нет
-          - economics_recalculated.is_profitable: да/нет
-        docs:
-          - margin-formula
-        flow:
-          - step-3-check-originality
-
-      step-3-check-originality:
-        task: "4.7"
-        pack: "pack-agent2-analyze"
-        title: "Шаг 3: Проверка оригинальности"
-        type: process
-        description: |
-          Модель сравнивает фото eBay с эталонами от Agent 1.
-
-          OEM (оригинал):
-          - Упаковка/маркировка производителя
-          - Визуальное соответствие эталонам
-          - Бренды: Toyota, Denso, Bosch, etc.
-
-          FAKE (подделка):
-          - Маркетинговое фото (белый фон + реклама)
-          - Refurbished / Used / Б/У
-          - Aftermarket бренд
-          - Безымянная коробка
-
-          Результат в JSON:
-          - originality_assessment.is_original: да/нет
-          - confidence_factors: [причины]
-          - suspicious_factors: [подозрения]
-        flow:
-          - step-4-check-completeness
-
-      step-4-check-completeness:
-        task: "4.8"
-        pack: "pack-agent2-analyze"
-        title: "Шаг 4: Проверка комплектности"
-        type: process
-        description: |
-          Модель проверяет полноту комплекта.
-
-          Набор деталей (4 свечи):
-          - Видно все 4? — OK
-          - Видно 1-2? — CLARIFY
-          - Явно "1 шт" — REJECT
-
-          Одиночная деталь: комплект = 1 — OK.
-
-          Закрытая коробка:
-          - OEM упаковка — OK
-          - Непонятно — CLARIFY
-
-          Результат в JSON:
-          - completeness_check.is_complete: да/нет
-        flow:
-          - step-5-make-decision
-
-      step-5-make-decision:
-        task: "4.9"
-        pack: "pack-agent2-analyze"
-        title: "Шаг 5: Принятие решения"
-        type: process
-        description: |
-          Модель принимает финальное решение.
-
-          BUY:
-          - is_original = true
-          - is_complete = true
-          - is_profitable = true
-
-          REJECT:
-          - fake — is_original = false
-          - price — is_profitable = false
-          - quality — дефекты
-          - incomplete — некомплект
-          - usa_cheaper — США дешевле
-
-          CLARIFY:
-          - Фото размытые
-          - Не видно маркировку
-          - Непонятна комплектность
-
-          Результат модели:
-          - Решение: купить / отклонить / уточнить
-          - Причина отклонения (если отклонено)
-          - Сообщение продавцу (если нужно уточнение)
-        flow:
-          - parse-model-response
-
       parse-model-response:
-        task: "4.10"
+        task: "4.12"
         pack: "pack-agent2-decision"
         title: "Парсинг ответа модели"
         type: decision
@@ -2565,7 +2546,7 @@ algorithms:
           - exit-batch-stopped: "невалидный JSON"
 
       exit-batch-stopped:
-        task: "4.11"
+        task: "4.13"
         pack: "pack-agent2-decision"
         title: "EXIT: Batch остановлен (критическая ошибка)"
         type: exit
@@ -2586,7 +2567,7 @@ algorithms:
           Важно: только Agent 2 останавливает пакет при невалидном JSON.
 
       exit-decision:
-        task: "4.12"
+        task: "4.14"
         pack: "pack-agent2-decision"
         title: "EXIT: Решение принято"
         type: exit
@@ -2606,6 +2587,207 @@ algorithms:
           Следующий шаг: Обработка решения в Orchestrator.
         flow:
           - orchestrator/handle-agent2-decision
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # AGENT 2 REASONING — Логика размышления модели (для промпта)
+  # ═══════════════════════════════════════════════════════════════════════════
+  agent2-reasoning:
+    title: "Agent 2 Reasoning — Логика промпта финального анализа"
+    steps:
+      start:
+        task: "4.4"
+        pack: "pack-agent2-prompt"
+        title: "Формирование промпта Agent 2"
+        type: start
+        description: |
+          Точка входа в формирование промпта для модели финального анализа.
+
+          Промпт Agent 2 сложнее чем Agent 1:
+          - Chain-of-thought: модель проходит 5 шагов анализа
+          - Каждый шаг имеет чёткие критерии
+          - Финальное решение основано на всех шагах
+
+          Язык промпта: русский.
+          Формат ответа: JSON mode с полным chain-of-thought.
+        flow:
+          - step-1-weight-instructions
+
+      step-1-weight-instructions:
+        task: "4.5"
+        pack: "pack-agent2-prompt"
+        title: "Инструкция: Оценка веса и объёма"
+        type: process
+        description: |
+          Инструкции для модели: как оценить вес визуально.
+
+          Шаг 1 в chain-of-thought модели.
+
+          Что модель МОЖЕТ переопределить:
+          - weight — по массивности детали на фото
+          - volume — по габаритам на фото
+
+          Что модель НЕ МОЖЕТ переопределить:
+          - min_price_usa — цену модель не знает (только из данных)
+
+          Приоритет источников веса:
+          1. Smart таблица — НЕ переопределять (доверяем справочнику)
+          2. Web Search — можно переопределить если видит явное расхождение
+          3. null — определять визуально (это fallback)
+
+          Формат ответа:
+          - weight_assessment.override: да/нет
+          - weight_assessment.override_value: новый вес (если override)
+          - weight_assessment.override_reason: причина переопределения
+        flow:
+          - step-2-economics-instructions
+
+      step-2-economics-instructions:
+        task: "4.6"
+        pack: "pack-agent2-prompt"
+        title: "Инструкция: Пересчёт экономики"
+        type: process
+        description: |
+          Инструкции для модели: как пересчитать экономику.
+
+          Шаг 2 в chain-of-thought модели.
+
+          Если вес изменён на шаге 1:
+          - new_delivery = new_weight × $18/кг
+          - new_max_buy_price = min_price_avito - new_delivery - margin
+          - is_profitable = ebay_price ≤ new_max_buy_price
+
+          Если вес НЕ изменён:
+          - Использовать предрассчитанные значения из входных данных
+          - is_profitable = ebay_price ≤ formula_max_price
+
+          Формат ответа:
+          - economics_recalculated.weight_changed: да/нет
+          - economics_recalculated.new_delivery: число (если пересчёт)
+          - economics_recalculated.new_max_price: число (если пересчёт)
+          - economics_recalculated.is_profitable: да/нет
+        docs:
+          - margin-formula
+        flow:
+          - step-3-originality-instructions
+
+      step-3-originality-instructions:
+        task: "4.7"
+        pack: "pack-agent2-prompt"
+        title: "Инструкция: Проверка оригинальности"
+        type: process
+        description: |
+          Инструкции для модели: как определить оригинал eBay.
+
+          Шаг 3 в chain-of-thought модели.
+
+          OEM (оригинал) — ВСЕ условия:
+          - Упаковка/маркировка производителя (Toyota, Denso, Bosch и др.)
+          - Визуальное соответствие эталонным фото от Agent 1
+          - Новое состояние (не б/у, не refurbished)
+
+          FAKE (подделка) — ЛЮБОЙ признак:
+          - Маркетинговое фото (белый фон + рекламный текст)
+          - Refurbished / Used / Б/У (любые признаки использования)
+          - Aftermarket бренд (не OEM производитель)
+          - Безымянная коробка (нет маркировки)
+
+          Особенности eBay:
+          - Сравнивать с эталонными фото от Agent 1
+          - Учитывать seller_location (Китай = подозрительно)
+          - Смотреть item_specifics: Brand, MPN, OEM
+
+          Формат ответа:
+          - originality_assessment.is_original: да/нет
+          - originality_assessment.confidence_factors: [список причин уверенности]
+          - originality_assessment.suspicious_factors: [список подозрений]
+        docs:
+          - oem-brands-list
+        flow:
+          - step-4-completeness-instructions
+
+      step-4-completeness-instructions:
+        task: "4.8"
+        pack: "pack-agent2-prompt"
+        title: "Инструкция: Проверка комплектности"
+        type: process
+        description: |
+          Инструкции для модели: как проверить комплектность.
+
+          Шаг 4 в chain-of-thought модели.
+
+          Набор деталей (пример: 4 свечи):
+          - Видно все 4 на фото? → OK
+          - Видно только 1-2? → CLARIFY (уточнить у продавца)
+          - Явно написано "1 шт" в названии? → REJECT (некомплект)
+
+          Одиночная деталь:
+          - Комплект = 1 по умолчанию → OK
+
+          Закрытая коробка:
+          - OEM упаковка с количеством → OK (доверяем)
+          - Непонятно что внутри → CLARIFY
+
+          Формат ответа:
+          - completeness_check.expected_quantity: число
+          - completeness_check.visible_quantity: число или "unknown"
+          - completeness_check.is_complete: да/нет/unclear
+        flow:
+          - step-5-decision-instructions
+
+      step-5-decision-instructions:
+        task: "4.9"
+        pack: "pack-agent2-prompt"
+        title: "Инструкция: Принятие решения"
+        type: process
+        description: |
+          Инструкции для модели: как принять финальное решение.
+
+          Шаг 5 в chain-of-thought модели.
+
+          BUY (покупать) — ВСЕ условия:
+          - is_original = true (оригинал)
+          - is_complete = true (полный комплект)
+          - is_profitable = true (выгодно)
+
+          REJECT (отклонить) — причины:
+          - fake: is_original = false
+          - price: is_profitable = false
+          - quality: видны дефекты на фото
+          - incomplete: некомплект (is_complete = false)
+          - usa_cheaper: min_price_usa < ebay_price
+
+          CLARIFY (уточнить) — причины:
+          - Фото размытые, не видно деталей
+          - Не видно маркировку производителя
+          - Непонятна комплектность
+          - Подозрительно, но не точно FAKE
+
+          Формат ответа:
+          - decision.final: BUY / REJECT / CLARIFY
+          - decision.reject_reason: причина (если REJECT)
+          - decision.clarify_message: сообщение продавцу (если CLARIFY)
+          - decision.agent_max_price: максимальная цена покупки (ВСЕГДА)
+        flow:
+          - exit-prompt-ready
+
+      exit-prompt-ready:
+        task: "4.10"
+        pack: "pack-agent2-prompt"
+        title: "EXIT: Промпт сформирован"
+        type: exit
+        description: |
+          Промпт для Agent 2 готов к отправке в модель.
+
+          Промпт содержит:
+          - System: роль эксперта, 5 шагов анализа, критерии, формат JSON
+          - User: данные eBay, фото (Base64), экономика, история
+
+          Модель выполнит chain-of-thought по шагам 1-5
+          и вернёт структурированный JSON ответ.
+
+          Следующий шаг: вызов модели Qwen.
+        flow:
+          - agent-2/call-qwen-model
 
   # ═══════════════════════════════════════════════════════════════════════════
   # RESULTS STORAGE — Сохранение результатов
