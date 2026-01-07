@@ -58,6 +58,7 @@ from src.config import ZAMER_SYS, VALIDATION_INFO, MARGIN_PERCENT, MARGIN_MIN_US
 from src.db.queries import PASSED_LISTINGS_CTE
 from src.stages.avito_data_scrape.local.controller import Controller
 from src.stages.avito_data_scrape.container.app.database import Database
+from src.stages.avito_data_scrape.container.app.models import PreFilterStats
 from src.stages.currency import get_usd_rate, rub_to_usd
 
 logger = logging.getLogger(__name__)
@@ -275,6 +276,42 @@ async def get_articles_with_stats(articles: List[str]) -> List[Dict[str, Any]]:
         await pool.close()
 
 
+def print_prefilter_stats(
+    stats: PreFilterStats,
+    strategy: str,
+    margin_percent: float,
+    margin_min: float,
+) -> None:
+    """
+    Вывод статистики pre-filtering в консоль.
+
+    Args:
+        stats: Статистика pre-filter от controller
+        strategy: Название стратегии eBay (min/avg/dynamic)
+        margin_percent: Процент маржи
+        margin_min: Минимальная маржа USD
+    """
+    print()
+    print(f"[PRE-FILTER] Стратегия: {strategy}, маржа: {int(margin_percent * 100)}% / ${margin_min} min")
+    print(f"[PRE-FILTER] Всего в zamer_sys: {stats.total_before} объявлений")
+    print(f"[PRE-FILTER] После фильтрации: {stats.total_after} прошли ({stats.pass_rate:.0f}%)")
+    print(f"    - Отфильтровано по цене: {stats.filtered_by_price} (невыгодно)")
+    print(f"    - Без данных eBay: {stats.filtered_no_ebay} (артикул пропущен)")
+    print(f"    - Без цены Avito: {stats.filtered_null_price} (null price)")
+    if stats.filtered_conv_error > 0:
+        print(f"    - Ошибки конвертации: {stats.filtered_conv_error}")
+
+    # Топ-5 отфильтрованных артикулов
+    top_filtered = stats.get_top_filtered(5)
+    if top_filtered:
+        print()
+        print("[PRE-FILTER] Топ-5 отфильтрованных артикулов:")
+        for i, art in enumerate(top_filtered, 1):
+            if art.filter_rate > 0:
+                print(f"    {i}. {art.articulum}: {art.before} -> {art.after} ({art.filter_rate:.0f}% filtered)")
+    print()
+
+
 async def interactive_mode() -> Dict[str, Any]:
     """
     Интерактивный режим выбора параметров теста.
@@ -334,7 +371,8 @@ async def run_parser_test(
     ebay_strategy: Optional[EbayPriceStrategy] = None,
     enable_progress_bar: bool = True,
     max_per_articulum: int = 0,
-) -> tuple[Dict[str, Any], Dict[str, Any], datetime, datetime]:
+    show_prefilter: bool = False,
+) -> tuple[Dict[str, Any], Dict[str, Any], datetime, datetime, Optional[PreFilterStats]]:
     """
     Запуск теста парсера Avito.
 
@@ -343,12 +381,14 @@ async def run_parser_test(
         poll_interval: Интервал проверки статусов (сек)
         ebay_strategy: Стратегия расчёта цены eBay (min/avg/dynamic)
         enable_progress_bar: Показывать progress bar
+        show_prefilter: Показать статистику pre-filtering
 
     Returns:
-        (results_dict, article_results, start_time, end_time)
+        (results_dict, article_results, start_time, end_time, prefilter_stats)
     """
     start_time = datetime.now()
     article_results = {}
+    prefilter_stats = None
 
     # Определяем стратегию (из параметра или по умолчанию)
     strategy = ebay_strategy if ebay_strategy is not None else EbayPriceStrategy.MIN
@@ -372,13 +412,22 @@ async def run_parser_test(
         # Запуск парсинга
         print("\n[1/3] Загрузка данных из 3 БД + фильтрация...")
 
-        article_results = await controller.process_articles_with_cache(
+        article_results, prefilter_stats = await controller.process_articles_with_cache(
             articles=articles,
             poll_interval=poll_interval,
             ebay_strategy=strategy,
             enable_progress_bar=enable_progress_bar,
             max_per_articulum=max_per_articulum,
         )
+
+        # Вывод статистики pre-filter (если флаг включён)
+        if show_prefilter and prefilter_stats:
+            print_prefilter_stats(
+                stats=prefilter_stats,
+                strategy=strategy.value,
+                margin_percent=MARGIN_PERCENT,
+                margin_min=MARGIN_MIN_USD,
+            )
 
         # Сбор статистики
         total_listings = 0
@@ -463,7 +512,7 @@ async def run_parser_test(
     if results.get("error"):
         print(f"\nОшибка: {results['error']}")
 
-    return results, article_results, start_time, end_time
+    return results, article_results, start_time, end_time, prefilter_stats
 
 
 async def main():
@@ -527,6 +576,11 @@ async def main():
         default=None,
         help=f"Макс. объявлений на артикул (по умолчанию: {MAX_LISTINGS_PER_ARTICULUM}, 0 = без лимита)",
     )
+    parser.add_argument(
+        "--show-prefilter",
+        action="store_true",
+        help="Показать статистику pre-filtering (сколько отфильтровано и почему)",
+    )
 
     args = parser.parse_args()
 
@@ -570,12 +624,13 @@ async def main():
         max_per_art = args.max_per_articulum if args.max_per_articulum is not None else MAX_LISTINGS_PER_ARTICULUM
 
         # Запуск теста
-        results, article_results, start_time, end_time = await run_parser_test(
+        results, article_results, start_time, end_time, _ = await run_parser_test(
             articles=articles,
             poll_interval=args.poll_interval,
             ebay_strategy=ebay_strategy,
             enable_progress_bar=not args.no_progress,
             max_per_articulum=max_per_art,
+            show_prefilter=args.show_prefilter,
         )
 
         # Автоматическое сохранение результатов

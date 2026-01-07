@@ -1,7 +1,7 @@
 # FLOWCHART
 
 ```mermaid
-%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25}} }%%
+%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25, 'nodeSpacing': 25}} }%%
 flowchart TD
 
     %% === УПРАВЛЕНИЕ ПОТОКОМ BATCH-ОБРАБОТКИ ===

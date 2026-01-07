@@ -17,7 +17,7 @@ from decimal import Decimal
 from typing import List, Optional, Dict, Any, Tuple
 from pathlib import Path
 
-from ..container.app.models import TaskData, ZamerSysItems, ArticleResult, Listing
+from ..container.app.models import TaskData, ZamerSysItems, ArticleResult, Listing, PreFilterStats, ArticleFilterStats
 from ..container.app.database import Database
 from src.db.queries import PASSED_LISTINGS_CTE
 from src.config import (
@@ -783,7 +783,7 @@ class Controller:
         enable_progress_bar: bool = False,
         log_callback: Optional[Any] = None,
         max_per_articulum: int = 0,
-    ) -> Dict[str, ArticleResult]:
+    ) -> Tuple[Dict[str, ArticleResult], PreFilterStats]:
         """
         Обработка списка артикулов с кэшированием и pre-filtering по ценам eBay.
 
@@ -803,10 +803,10 @@ class Controller:
             margin_min: Минимальная маржа в USD (из конфига, по умолчанию 20.0)
 
         Returns:
-            Dict[articulum] → ArticleResult
+            Tuple[Dict[articulum] → ArticleResult, PreFilterStats]
         """
         if not articles:
-            return {}
+            return {}, PreFilterStats()
 
         # Автодеплой воркеров (каждый запуск)
         deployed = await self._ensure_workers_deployed()
@@ -853,18 +853,26 @@ class Controller:
 
         # 3. Фильтрация объявлений Avito по цене eBay
         zamer_data: Dict[str, ZamerSysItems] = {}
-        total_filtered = 0
-        total_null_prices = 0
-        total_conv_errors = 0
-        total_no_ebay = 0
+        prefilter_stats = PreFilterStats()
 
         for articulum, items in zamer_data_with_prices.items():
             ebay_price = ebay_prices.get(articulum)
+            items_count = len(items) if items else 0
+
+            # Инициализируем статистику для артикула
+            art_stats = ArticleFilterStats(
+                articulum=articulum,
+                before=items_count,
+                ebay_price=float(ebay_price) if ebay_price else None,
+            )
+            prefilter_stats.total_before += items_count
 
             # Нет данных eBay — пропускаем весь артикул
             if ebay_price is None:
-                total_no_ebay += len(items) if items else 0
+                prefilter_stats.filtered_no_ebay += items_count
+                art_stats.after = 0
                 zamer_data[articulum] = ZamerSysItems(passed=[])
+                prefilter_stats.by_articulum[articulum] = art_stats
                 logger.debug(f"[PRE-FILTER] {articulum}: SKIP (no eBay data)")
                 continue
 
@@ -877,14 +885,23 @@ class Controller:
                 margin_min=margin_min,
             )
             zamer_data[articulum] = ZamerSysItems(passed=passed_ids)
-            total_filtered += filtered
-            total_null_prices += null_count
-            total_conv_errors += conv_errors
+
+            # Обновляем статистику
+            art_stats.after = len(passed_ids)
+            art_stats.filtered_by_price = filtered
+            art_stats.filtered_null_price = null_count
+            art_stats.filtered_conv_error = conv_errors
+
+            prefilter_stats.total_after += len(passed_ids)
+            prefilter_stats.filtered_by_price += filtered
+            prefilter_stats.filtered_null_price += null_count
+            prefilter_stats.filtered_conv_error += conv_errors
+            prefilter_stats.by_articulum[articulum] = art_stats
 
         logger.info(
-            f"[PRE-FILTER] Summary: {sum(len(z.passed) for z in zamer_data.values())} passed, "
-            f"{total_filtered} filtered, {total_no_ebay} no_ebay, "
-            f"{total_null_prices} null_avito, {total_conv_errors} conv_errors"
+            f"[PRE-FILTER] Summary: {prefilter_stats.total_after} passed, "
+            f"{prefilter_stats.filtered_by_price} filtered, {prefilter_stats.filtered_no_ebay} no_ebay, "
+            f"{prefilter_stats.filtered_null_price} null_avito, {prefilter_stats.filtered_conv_error} conv_errors"
         )
 
         # 3. Для каждого артикула — сравнение с кэшем
@@ -996,7 +1013,7 @@ class Controller:
                         f"removed={result.removed}, failed={result.failed}, pending={result.pending})"
                     )
 
-        return results
+        return results, prefilter_stats
 
     async def wait_for_tasks_completion(
         self,

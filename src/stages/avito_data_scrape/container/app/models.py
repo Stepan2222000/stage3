@@ -408,3 +408,81 @@ class ZamerSysItems:
         if avito_item_id in self.passed:
             return ValidationStatus.PASSED
         return ValidationStatus.REJECTED
+
+
+@dataclass
+class ArticleFilterStats:
+    """
+    Статистика pre-filter для одного артикула.
+
+    Attributes:
+        articulum: Артикул товара
+        before: Количество до фильтрации
+        after: Количество после фильтрации
+        filtered_by_price: Отфильтровано по цене (невыгодно)
+        filtered_null_price: Отфильтровано из-за отсутствия цены Avito
+        filtered_conv_error: Ошибки конвертации валюты
+        ebay_price: Цена eBay для артикула (USD)
+    """
+    articulum: str
+    before: int = 0
+    after: int = 0
+    filtered_by_price: int = 0
+    filtered_null_price: int = 0
+    filtered_conv_error: int = 0
+    ebay_price: Optional[float] = None
+
+    @property
+    def filtered_total(self) -> int:
+        """Всего отфильтровано."""
+        return self.filtered_by_price + self.filtered_null_price + self.filtered_conv_error
+
+    @property
+    def filter_rate(self) -> float:
+        """Процент отфильтрованных (0-100)."""
+        if self.before == 0:
+            return 0.0
+        return (self.filtered_total / self.before) * 100
+
+
+@dataclass
+class PreFilterStats:
+    """
+    Общая статистика pre-filter для всех артикулов.
+
+    Attributes:
+        total_before: Всего объявлений до фильтрации
+        total_after: Всего прошли фильтрацию
+        filtered_by_price: Отфильтровано по цене
+        filtered_no_ebay: Отфильтровано из-за отсутствия данных eBay
+        filtered_null_price: Отфильтровано из-за отсутствия цены Avito
+        filtered_conv_error: Ошибки конвертации валюты
+        by_articulum: Детальная статистика по каждому артикулу
+    """
+    total_before: int = 0
+    total_after: int = 0
+    filtered_by_price: int = 0
+    filtered_no_ebay: int = 0
+    filtered_null_price: int = 0
+    filtered_conv_error: int = 0
+    by_articulum: Dict[str, ArticleFilterStats] = field(default_factory=dict)
+
+    @property
+    def pass_rate(self) -> float:
+        """Процент прошедших фильтрацию (0-100)."""
+        if self.total_before == 0:
+            return 0.0
+        return (self.total_after / self.total_before) * 100
+
+    def get_top_filtered(self, n: int = 5) -> List[ArticleFilterStats]:
+        """
+        Получить топ-N артикулов с наибольшим процентом отфильтрованных.
+
+        Args:
+            n: Количество артикулов (по умолчанию 5)
+
+        Returns:
+            Список ArticleFilterStats отсортированный по filter_rate
+        """
+        stats_list = [s for s in self.by_articulum.values() if s.before > 0]
+        return sorted(stats_list, key=lambda x: x.filter_rate, reverse=True)[:n]

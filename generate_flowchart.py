@@ -504,7 +504,8 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
     """
     # wrappingWidth: ширина текста до переноса (default 200)
     # padding: внутренний отступ узла (default 15)
-    init_config = "%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25}} }%%"
+    # nodeSpacing: горизонтальное расстояние между узлами (default 50)
+    init_config = "%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25, 'nodeSpacing': 25}} }%%"
 
     # Заголовок зависит от фильтра
     if pack_filter is not None:
