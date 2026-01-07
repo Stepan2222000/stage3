@@ -51,7 +51,7 @@ class BrowserManager:
         self._page_count = 0
 
     async def create_browser(self, proxy: Proxy) -> Browser:
-        """
+        """@alg: avito-worker/create-browser
         Создание Playwright браузера с прокси.
 
         Validates: REQ-PAR-003-1

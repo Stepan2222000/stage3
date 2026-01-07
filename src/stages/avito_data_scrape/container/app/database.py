@@ -130,7 +130,7 @@ class Database:
 
     @classmethod
     async def acquire_task(cls, worker_id: str) -> Optional[Task]:
-        """
+        """@alg: avito-worker/acquire-task
         Атомарный захват задачи из очереди.
 
         Использует FOR UPDATE SKIP LOCKED для предотвращения конфликтов
@@ -610,7 +610,7 @@ class Database:
 
     @classmethod
     async def create_tasks_bulk(cls, tasks: List[TaskData]) -> int:
-        """
+        """@alg: avito-parser/create-tasks
         Массовое создание задач с ON CONFLICT DO NOTHING.
 
         Args:

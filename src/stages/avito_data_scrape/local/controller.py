@@ -352,7 +352,7 @@ class Controller:
         batch_size: int = DB_BATCH_SIZE,
         max_concurrent: int = DB_MAX_CONCURRENT_BATCHES,
     ) -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, List[Decimal]], Dict[str, List[Listing]]]:
-        """
+        """@alg: avito-parser/load-data-from-databases
         Загрузка данных батчами с ограничением параллельности.
 
         Алгоритм:
@@ -422,7 +422,7 @@ class Controller:
         min_valid_price: Optional[float] = None,
         dynamic_threshold_pct: Optional[float] = None,
     ) -> Optional[Decimal]:
-        """
+        """@alg: avito-parser/calculate-ebay-prices
         Рассчитать цену eBay для артикула по выбранной стратегии.
 
         Три стратегии:
@@ -499,7 +499,7 @@ class Controller:
         margin_percent: Optional[float] = None,
         margin_min: Optional[float] = None,
     ) -> tuple[List[str], int, int, int]:
-        """
+        """@alg: avito-parser/pre-filter-by-price
         Фильтрация объявлений по экономической выгодности.
 
         Args:
@@ -658,7 +658,7 @@ class Controller:
         return count
 
     async def _reload_proxies(self) -> int:
-        """
+        """@alg: avito-parser/load-proxies
         Автозагрузка прокси при каждом запуске.
 
         Удаляет старые прокси и загружает новые из файла PROXIES_FILE.
@@ -676,7 +676,7 @@ class Controller:
         return count
 
     async def _ensure_workers_deployed(self) -> int:
-        """
+        """@alg: avito-parser/deploy-workers
         Автодеплой воркеров на серверы.
 
         Выполняется при каждом запуске:
@@ -784,7 +784,7 @@ class Controller:
         log_callback: Optional[Any] = None,
         max_per_articulum: int = 0,
     ) -> Tuple[Dict[str, ArticleResult], PreFilterStats]:
-        """
+        """@alg: avito-parser/start
         Обработка списка артикулов с кэшированием и pre-filtering по ценам eBay.
 
         Алгоритм:
@@ -1023,7 +1023,7 @@ class Controller:
         log_callback: Optional[Any] = None,
         inactivity_timeout: int = 300,
     ) -> Dict[str, str]:
-        """
+        """@alg: avito-parser/wait-for-completion
         Ожидание завершения парсинга задач.
 
         Args:

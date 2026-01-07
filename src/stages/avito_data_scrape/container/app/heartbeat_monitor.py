@@ -54,7 +54,7 @@ class HeartbeatMonitor:
         self._total_recovered = 0
 
     async def start(self) -> None:
-        """
+        """@alg: avito-heartbeat/monitor-start
         Запуск мониторинга в фоновом режиме.
 
         Validates: REQ-DB-004-4 (проверка каждые 60 секунд)
@@ -105,7 +105,7 @@ class HeartbeatMonitor:
                 break
 
     async def check_stuck_tasks(self) -> List[int]:
-        """
+        """@alg: avito-heartbeat/check-stuck-tasks
         Поиск зависших задач.
 
         Validates: REQ-DB-004-2
@@ -135,7 +135,7 @@ class HeartbeatMonitor:
             return []
 
     async def reset_stuck_tasks(self, task_ids: List[int]) -> int:
-        """
+        """@alg: avito-heartbeat/reset-stuck-tasks
         Возврат зависших задач в очередь.
 
         Validates: REQ-DB-004-3

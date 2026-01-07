@@ -54,7 +54,7 @@ class Parser:
         task: Task,
         card_data: Any,
     ) -> Tuple[Optional[int], List[str]]:
-        """
+        """@alg: avito-worker/save-to-database
         Сохранение данных карточки в БД.
 
         Iteration 4: Получает готовый CardData от parse_card из avito-library.

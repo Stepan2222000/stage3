@@ -129,7 +129,7 @@ class Worker:
         self.parser = Parser(worker_id)
 
     async def run(self) -> None:
-        """
+        """@alg: avito-worker/start
         Основной метод запуска воркера.
 
         Validates: REQ-DB-002, REQ-PAR-003
@@ -174,7 +174,7 @@ class Worker:
         logger.info(f"Worker initialization complete: worker_id={self.worker_id}")
 
     async def _acquire_proxy_with_wait(self) -> Proxy:
-        """
+        """@alg: avito-worker/acquire-proxy
         Захват прокси с ожиданием если нет свободных.
 
         Returns:
@@ -208,7 +208,7 @@ class Worker:
         raise RuntimeError(f"[{self.worker_id}] Worker stopped while waiting for proxy")
 
     async def _main_loop(self) -> None:
-        """
+        """@alg: avito-worker/main-loop
         Основной цикл обработки задач.
 
         Завершается когда:
@@ -318,7 +318,7 @@ class Worker:
                 self._tasks_failed += 1
 
     async def _process_page(self, task: Task, page, response) -> None:
-        """
+        """@alg: avito-worker/handle-parse-result
         Обработка страницы через parse_card из avito-library.
 
         Iteration 4: Единый вызов parse_card для детекции, капчи и парсинга.
@@ -424,7 +424,7 @@ class Worker:
         logger.warning(f"Task returned to queue (captcha failed): worker_id={self.worker_id}, task_id={task.id}")
 
     async def _handle_proxy_block(self, task: Task, reason: str) -> None:
-        """
+        """@alg: avito-worker/handle-proxy-block
         Обработка блокировки прокси.
 
         Validates: REQ-PAR-003-3, REQ-PAR-004-1
@@ -448,7 +448,7 @@ class Worker:
         await self.browser_manager.recreate_browser(self.proxy, reason)
 
     async def _handle_task_retry(self, task: Task, error: str) -> None:
-        """
+        """@alg: avito-worker/handle-errors
         Возврат задачи в очередь с увеличением attempts.
 
         Args:
@@ -489,7 +489,8 @@ class Worker:
         await self._handle_task_retry(task, error)
 
     async def _cleanup(self) -> None:
-        """Очистка ресурсов при завершении."""
+        """@alg: avito-worker/cleanup
+        Очистка ресурсов при завершении."""
         logger.info(f"Worker cleaning up: worker_id={self.worker_id}")
 
         # Закрытие браузера
