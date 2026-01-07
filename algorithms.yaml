@@ -1730,8 +1730,7 @@ algorithms:
           - Модель: Qwen2.5-VL-7B-Instruct
           - API: SiliconFlow
           - Язык промпта: русский
-          - Режим: zero-shot (без примеров)
-          - Стоимость: ~$0.0004 на артикул
+
 
           Режим работы: PER-ARTICLE
           - Один вызов на артикул (smart_article)
@@ -1812,24 +1811,12 @@ algorithms:
         type: decision
         description: |
           Отправка данных в SiliconFlow API для классификации.
+          Техническая спецификация: см. docs (siliconflow-api, siliconflow-params).
 
-          SDK: openai (latest), base_url: https://api.siliconflow.com/v1
-          Model: Qwen/Qwen2.5-VL-7B-Instruct
-
-          Формат изображений: Base64, detail: "high".
-
-          JSON mode (КРИТИЧНО!):
-          - response_format: гарантированный JSON
-          - Структура JSON описана в промпте
-
-          Параметры генерации:
-          - temperature: 0.2 (низкая для детерминизма)
-          - max_tokens: 2048
-          - top_p: 0.9
-
-          Таймаут: 300 секунд.
-          Retry: 3 попытки с exponential backoff (5, 10, 20 сек).
-          Retry на: 429 (rate limit), 503, 504.
+          Граничные случаи:
+          - Таймаут (300 сек) — retry с backoff
+          - Rate limit — автоматический retry
+          - Ошибка сервера — до 3 попыток
         docs:
           - siliconflow-api
           - siliconflow-json-mode
@@ -1881,7 +1868,6 @@ algorithms:
 
           Важно:
           - Это НЕ останавливает пакет
-          - Только Agent 2 невалидный ответ останавливает пакет
         flow:
           - results-storage/start
 
