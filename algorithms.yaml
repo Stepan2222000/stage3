@@ -1688,7 +1688,7 @@ algorithms:
         description: |
           Точка входа Agent 1.
           Принимает Dict[smart_article] → ArticleResult.
-          Семафор: 3 артикула параллельно.
+          Координирует подготовку данных и передачу в модель.
         docs:
           - agent1-input-format
           - siliconflow-api
