@@ -2165,6 +2165,9 @@ algorithms:
         pack: "pack-agent1-prompt"
         title: "Формирование промпта Agent 1"
         type: start
+        file: src/stages/agent1/prompt.py
+        impl_status: full
+        verified: true
         description: |
           Точка входа формирования промпта Agent 1.
           Язык: русский. Формат ответа: JSON mode.
@@ -2176,6 +2179,9 @@ algorithms:
         pack: "pack-agent1-prompt"
         title: "Критерии классификации OEM/FAKE"
         type: process
+        file: src/stages/agent1/prompt.py
+        impl_status: full
+        verified: true
         description: |
           Инструкции для модели: как определить оригинал или подделку.
 
@@ -2205,6 +2211,9 @@ algorithms:
         pack: "pack-agent1-prompt"
         title: "Критерии визуальной дедупликации"
         type: process
+        file: src/stages/agent1/prompt.py
+        impl_status: full
+        verified: true
         description: |
           Инструкции для модели: как определить дубликаты визуально.
 
@@ -2233,6 +2242,9 @@ algorithms:
         pack: "pack-agent1-prompt"
         title: "Критерии выбора эталонных фото"
         type: process
+        file: src/stages/agent1/prompt.py
+        impl_status: full
+        verified: true
         description: |
           Инструкции для модели: какие фото выбрать как эталонные.
 
@@ -2260,6 +2272,9 @@ algorithms:
         pack: "pack-agent1-prompt"
         title: "EXIT: Промпт сформирован"
         type: exit
+        file: src/stages/agent1/prompt.py
+        impl_status: full
+        verified: true
         description: |
           Промпт для Agent 1 готов к отправке в модель.
 

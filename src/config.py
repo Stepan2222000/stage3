@@ -212,3 +212,7 @@ AGENT1_DB_RETRY_BASE_DELAY: float = 1.0  # секунды
 
 # Логирование
 AGENT1_SAVE_RAW_RESPONSE: bool = True  # Сохранять сырой ответ модели в БД
+
+# OEM бренды (производители оригинальных запчастей)
+# Placeholder — будет заполнен позже
+OEM_BRANDS: list[str] = []
