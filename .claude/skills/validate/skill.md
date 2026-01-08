@@ -1,4 +1,15 @@
 ---
+title: validate
+type: note
+permalink: skills/validate
+tags:
+- skill
+- validate
+- verification
+- subagent
+---
+
+---
 name: validate
 description: "Статическая + практическая валидация соответствия кода и YAML"
 invocation: user
@@ -53,8 +64,8 @@ arguments:
 
 | Как вызван | Что проверять |
 |------------|---------------|
-| После `/implement pack-X` | PACK pack-X (все его task'и) |
-| После `/implement 3.2` | Task 3.2 |
+| После `/implement .claude/context/pack-X.md` | PACK pack-X (все его task'и) |
+| После `/implement .claude/context/task-3.2.md` | Task 3.2 |
 | `/validate pack-avito-fetch` | Весь PACK |
 | `/validate agent-1` | Весь алгоритм agent-1 |
 | `/validate 3.2` | Task 3.2 |
@@ -421,3 +432,4 @@ Task X.Y готов.
 5. **Подтверждение обязательно** — не исправляй без согласия
 6. **impl_status: full после успеха** — обновляй статус в конце
 7. **Привязки проверять** — код ↔ YAML (маркеры @alg:, поле file:)
+8. **Архитектуру проверять** — нет импортов между capability-модулями
