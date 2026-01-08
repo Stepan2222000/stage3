@@ -178,3 +178,37 @@ DB_MAX_CONCURRENT_BATCHES: int = 5
 # Лимит объявлений на артикул (0 = без лимита)
 # Ограничивает количество парсимых объявлений для экономии ресурсов
 MAX_LISTINGS_PER_ARTICULUM: int = 15
+
+
+# ============================================================================
+# Agent 1 Configuration (классификация Qwen)
+# ============================================================================
+
+# Семафор: сколько артикулов обрабатываем параллельно
+AGENT1_SEMAPHORE: int = 3
+
+# Лимиты на вызов модели
+AGENT1_MAX_IMAGES_PER_CALL: int = 100    # Максимум фото за один вызов
+AGENT1_MAX_LISTINGS_PER_CALL: int = 200  # Максимум объявлений за вызов
+AGENT1_MAX_IMAGES_PER_LISTING: int = 5   # Максимум фото от одного объявления
+
+# Эталонные фото (для 2.14)
+AGENT1_MIN_REFERENCE_PHOTOS: int = 1
+AGENT1_MAX_REFERENCE_PHOTOS: int = 10
+
+# Пороги
+AGENT1_MIN_ORIGINAL_COUNT: int = 5  # Минимум оригиналов для успешной проверки
+
+# SiliconFlow API
+SILICONFLOW_API_KEY: str = ""  # Заполняется из env или .env файла
+SILICONFLOW_BASE_URL: str = "https://api.siliconflow.com/v1"
+AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-7B-Instruct"
+
+# Retry политика
+AGENT1_RETRY_COUNT: int = 3
+AGENT1_RETRY_BASE_DELAY: float = 5.0  # секунды
+AGENT1_DB_RETRY_COUNT: int = 3
+AGENT1_DB_RETRY_BASE_DELAY: float = 1.0  # секунды
+
+# Логирование
+AGENT1_SAVE_RAW_RESPONSE: bool = True  # Сохранять сырой ответ модели в БД

@@ -5,7 +5,8 @@
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List
+from decimal import Decimal
+from typing import Dict, List, Optional
 
 from src.models.base import Listing
 
