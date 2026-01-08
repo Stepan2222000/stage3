@@ -74,6 +74,7 @@ NODE_SHAPES = {
     "error": ('["{text}"]', "errorNode"),
     "exit": ('(["{text}"])', "exitNode"),
     "warning": ('["{text}"]', "warningNode"),
+    "overview": ('(["{text}"])', "overviewNode"),
 }
 
 # Дефолтные стили: тёмные цвета + оранжевая обводка + выравнивание слева
@@ -85,6 +86,7 @@ DEFAULT_STYLES = {
     "exit": "fill:#1a202c,color:#a0aec0,stroke:#e07020,stroke-width:1px,text-align:left",
     "warning": "fill:#3d3d20,color:#ecc94b,stroke:#e07020,stroke-width:2px,text-align:left",
     "boundary": "fill:#1a365d,color:#90cdf4,stroke:#4299e1,stroke-width:2px,stroke-dasharray:5 5",
+    "overview": "fill:#1e3a5f,color:#90cdf4,stroke:#4299e1,stroke-width:2px,stroke-dasharray:5 5,text-align:left",
 }
 
 # Маппинг номеров волн на эмодзи
@@ -190,16 +192,18 @@ def parse_task(task: str) -> Tuple[Optional[int], Optional[int]]:
         return None, None
 
 
-def get_wave_marker(task: str) -> str:
-    """Получить маркер волны из поля task.
+def get_wave_marker(task: str, pack: str = "") -> str:
+    """Получить маркер волны из поля task с опциональным PACK.
 
     Формат: "🟢 2.3 |" для task="2.3"
+    Формат: "🟢 2.3 📦web-search |" для task="2.3", pack="pack-web-search"
 
     Args:
         task: Значение поля task (например "2.3")
+        pack: Значение поля pack (например "pack-web-search")
 
     Returns:
-        Маркер вида "🟢 2.3 |" или "" если task отсутствует/некорректен
+        Маркер вида "🟢 2.3 |" или "🟢 2.3 📦pack-name |"
     """
     wave_num, task_num = parse_task(task)
 
@@ -207,6 +211,13 @@ def get_wave_marker(task: str) -> str:
         return ""
 
     emoji = WAVE_EMOJIS.get(wave_num, WAVE_EMOJI_FALLBACK)
+
+    # Добавляем PACK если указан
+    if pack:
+        # Убираем префикс "pack-" для компактности
+        pack_short = pack[5:] if pack.startswith("pack-") else pack
+        return f"{emoji} {task} 📦{pack_short} |"
+
     return f"{emoji} {task} |"
 
 
@@ -395,9 +406,10 @@ def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", m
     if title:
         header_parts = []
 
-        # 1. Маркер волны (если есть task)
+        # 1. Маркер волны + PACK (если есть task)
         task = step_data.get("task", "")
-        wave_marker = get_wave_marker(task)
+        pack = step_data.get("pack", "")
+        wave_marker = get_wave_marker(task, pack)
         if wave_marker:
             header_parts.append(wave_marker)
 
@@ -467,6 +479,34 @@ def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", m
     return "<br>".join(parts)
 
 
+def format_overview_text(alg_name: str, alg_data: dict, max_width: int = 60) -> str:
+    """Форматировать текст узла overview из данных алгоритма.
+
+    Args:
+        alg_name: Имя алгоритма
+        alg_data: Данные алгоритма (title, overview)
+        max_width: Максимальная ширина строки
+
+    Returns:
+        Отформатированный текст для узла overview
+    """
+    parts = []
+
+    # Заголовок: 📋 **Title**
+    title = alg_data.get("title", alg_name)
+    parts.append(f"📋 **{title}**")
+
+    # Текст overview
+    overview = alg_data.get("overview", "")
+    if overview:
+        overview_text = overview.strip()
+        # Применяем smart_wrap для переноса
+        wrapped = smart_wrap(overview_text, max_width=max_width, min_tail=20)
+        parts.append(wrapped)
+
+    return "<br>".join(parts)
+
+
 def resolve_step_reference(ref: str, current_algorithm: str, all_algorithms: dict) -> str | None:
     """Разрешить ссылку на шаг (может быть кросс-алгоритм)"""
     if "/" in ref:
@@ -504,8 +544,7 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
     """
     # wrappingWidth: ширина текста до переноса (default 200)
     # padding: внутренний отступ узла (default 15)
-    # nodeSpacing: горизонтальное расстояние между узлами (default 50)
-    init_config = "%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25, 'nodeSpacing': 25}} }%%"
+    init_config = "%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25}} }%%"
 
     # Заголовок зависит от фильтра
     if pack_filter is not None:
@@ -535,6 +574,7 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
 
     # Собираем все узлы и связи
     edges: list[tuple[str, str, str]] = []
+    dotted_edges: list[tuple[str, str]] = []  # Пунктирные связи (overview -> start)
     node_types: dict[str, list[str]] = {t: [] for t in NODE_SHAPES}
 
     # Для фильтрации по волне или PACK: собираем ID шагов
@@ -700,6 +740,41 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
         lines.append(f"    %% === {alg_data.get('title', alg_name).upper()} ===")
         lines.append(f"")
 
+        # Узел overview (если есть поле overview у алгоритма)
+        overview_node_id = None
+        start_node_id = None
+        if alg_data.get("overview"):
+            overview_node_id = f"{alg_name.upper().replace('-', '_')}_OVERVIEW"
+            overview_text = format_overview_text(alg_name, alg_data)
+            overview_text = escape_mermaid_text(overview_text)
+
+            shape_template, _ = NODE_SHAPES["overview"]
+            overview_def = f"{overview_node_id}{shape_template.format(text=overview_text)}"
+            lines.append(f"    {overview_def}")
+
+            # Запоминаем для стилей
+            if "overview" not in node_types:
+                node_types["overview"] = []
+            node_types["overview"].append(overview_node_id)
+
+            # Добавляем ID в wave_step_ids для связей
+            if wave_filter is None and pack_filter is None:
+                wave_step_ids.add(overview_node_id)
+            elif wave_filter is not None:
+                wave_step_ids.add(overview_node_id)
+            elif pack_filter is not None:
+                pack_step_ids.add(overview_node_id)
+
+            # Ищем первый start узел для пунктирной стрелки
+            for step_name_check, step_data_check in steps_to_render:
+                if step_data_check.get("type") == "start":
+                    start_node_id = make_node_id(alg_name, step_name_check)
+                    break
+
+            # Добавляем пунктирную связь overview -.-> start
+            if start_node_id:
+                dotted_edges.append((overview_node_id, start_node_id))
+
         for step_name, step_data in steps_to_render:
             node_id = make_node_id(alg_name, step_name)
             # При отсутствии фильтров собираем все ID для связей
@@ -829,6 +904,17 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
             lines.append(f'    {from_id} -->|"{label}"| {to_id}')
         else:
             lines.append(f"    {from_id} --> {to_id}")
+
+    # Пунктирные связи (overview -> start)
+    for from_id, to_id in dotted_edges:
+        # При фильтрации проверяем что оба узла в фильтре
+        if pack_filter is not None:
+            if from_id not in pack_step_ids or to_id not in pack_step_ids:
+                continue
+        elif wave_filter is not None:
+            if from_id not in wave_step_ids or to_id not in wave_step_ids:
+                continue
+        lines.append(f"    {from_id} -.-> {to_id}")
 
     # Добавляем стили
     lines.append(f"")
