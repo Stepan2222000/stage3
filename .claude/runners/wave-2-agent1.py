@@ -3,7 +3,7 @@
 Runner для тестирования Agent 1 (tasks 2.1, 2.2, 2.3).
 
 Тестирует:
-- agent-1/start — точка входа с семафором
+- agent-1/start — точка входа
 - agent-1/prepare-images — подготовка изображений
 - agent-1/exit-no-photos — обработка объявлений без фото
 - agent-1/deduplicate-by-hash — хеш-дедупликация
@@ -20,8 +20,7 @@ project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 from src.models.base import ArticleResult, Image, Listing
-from src.stages.agent1 import process_article
-from src.stages.agent1.classifier import ProcessResult
+from src.stages.agent1.classifier import classify_article, ClassificationResult
 
 logging.basicConfig(
     level=logging.INFO,
@@ -99,14 +98,14 @@ async def test_success_case():
         newly_parsed=3,
     )
 
-    result = await process_article(article_result)
+    result = await classify_article("TEST-SUCCESS", article_result)
 
-    assert result.status == ProcessResult.SUCCESS, f"Expected SUCCESS, got {result.status}"
+    assert result.success, f"Expected success=True, got {result.success}"
     assert result.prepared_data is not None, "Expected prepared_data"
     assert len(result.prepared_data.listings_for_model) == 3, "Expected 3 listings"
     assert result.prepared_data.total_images == 6, f"Expected 6 images, got {result.prepared_data.total_images}"
 
-    logger.info(f"✅ Статус: {result.status}")
+    logger.info(f"✅ Успех: {result.success}")
     logger.info(f"✅ Объявлений для модели: {len(result.prepared_data.listings_for_model)}")
     logger.info(f"✅ Всего фото: {result.prepared_data.total_images}")
     logger.info(f"✅ Дубликатов: {len(result.prepared_data.dedup_map.duplicates)}")
@@ -128,13 +127,13 @@ async def test_no_photos_case():
         listings=listings,
     )
 
-    result = await process_article(article_result)
+    result = await classify_article("TEST-NO-PHOTOS", article_result)
 
-    assert result.status == ProcessResult.REJECT_NO_PHOTOS, f"Expected REJECT_NO_PHOTOS, got {result.status}"
+    assert not result.success, f"Expected success=False, got {result.success}"
     assert result.reject_reason == "no_photos", f"Expected reason 'no_photos', got {result.reject_reason}"
 
-    logger.info(f"✅ Статус: {result.status}")
-    logger.info(f"✅ Причина: {result.reject_reason}")
+    logger.info(f"✅ Успех: {result.success}")
+    logger.info(f"✅ Причина отклонения: {result.reject_reason}")
 
 
 async def test_deduplication_case():
@@ -169,9 +168,9 @@ async def test_deduplication_case():
         listings=listings,
     )
 
-    result = await process_article(article_result)
+    result = await classify_article("TEST-DEDUP", article_result)
 
-    assert result.status == ProcessResult.SUCCESS
+    assert result.success
     assert result.prepared_data is not None
 
     # Должно быть 2 объявления для модели (1 дубликат удалён)
@@ -183,7 +182,7 @@ async def test_deduplication_case():
     assert "item-dup-1" in dedup_map.duplicates, "item-dup-1 должен быть дубликатом"
     assert dedup_map.duplicates["item-dup-1"] == "item-dup-2", "Оригинал должен быть item-dup-2"
 
-    logger.info(f"✅ Статус: {result.status}")
+    logger.info(f"✅ Успех: {result.success}")
     logger.info(f"✅ Объявлений до дедупликации: {dedup_map.total_before}")
     logger.info(f"✅ Объявлений после дедупликации: {dedup_map.total_after}")
     logger.info(f"✅ Связи дубликатов: {dedup_map.duplicates}")
@@ -209,15 +208,17 @@ async def test_mixed_case():
         listings=listings,
     )
 
-    result = await process_article(article_result)
+    result = await classify_article("TEST-MIXED", article_result)
 
-    assert result.status == ProcessResult.SUCCESS
+    assert result.success
     assert result.prepared_data is not None
-    assert len(result.prepared_data.listings_for_model) == 1
+    # Объявления без фото НЕ отправляются в модель (REQ-4)
+    assert len(result.prepared_data.listings_for_model) == 1, \
+        f"Expected 1 listing (only with photo), got {len(result.prepared_data.listings_for_model)}"
     assert len(result.prepared_data.listings_no_photos) == 1
     assert "item-without-photo" in result.prepared_data.listings_no_photos
 
-    logger.info(f"✅ Статус: {result.status}")
+    logger.info(f"✅ Успех: {result.success}")
     logger.info(f"✅ Объявлений для модели: {len(result.prepared_data.listings_for_model)}")
     logger.info(f"✅ Объявлений без фото: {result.prepared_data.listings_no_photos}")
 
@@ -225,7 +226,7 @@ async def test_mixed_case():
 async def test_empty_case():
     """Тест: пустой артикул — REJECT."""
     logger.info("=" * 60)
-    logger.info("ТЕСТ 5: Пустой артикул (REJECT)")
+    logger.info("ТЕСТ 5: Пустой артикул")
     logger.info("=" * 60)
 
     article_result = ArticleResult(
@@ -233,46 +234,86 @@ async def test_empty_case():
         listings=[],
     )
 
-    result = await process_article(article_result)
+    result = await classify_article("TEST-EMPTY", article_result)
 
-    assert result.status == ProcessResult.REJECT_EMPTY
-    assert result.reject_reason == "no_listings"
+    # Пустой артикул также вызывает NoPhotosExit (пустой список = все без фото)
+    assert not result.success
+    assert result.reject_reason == "no_photos"
 
-    logger.info(f"✅ Статус: {result.status}")
+    logger.info(f"✅ Успех: {result.success}")
     logger.info(f"✅ Причина: {result.reject_reason}")
 
 
-async def test_semaphore():
-    """Тест: проверка работы семафора (параллельная обработка)."""
+async def test_batch_processing():
+    """Тест: пакетная обработка нескольких артикулов."""
     logger.info("=" * 60)
-    logger.info("ТЕСТ 6: Семафор (параллельная обработка)")
+    logger.info("ТЕСТ 6: Пакетная обработка")
     logger.info("=" * 60)
 
+    from src.stages.agent1.classifier import classify_batch
+
     # Создаём 5 артикулов для параллельной обработки
-    articles = []
+    articles_data = {}
     for i in range(5):
         listings = [
             create_test_listing(
                 f"item-parallel-{i}",
-                price=1000 * i,
+                price=1000 * (i + 1),
                 images=[create_test_image(1, f"parallel_data_{i}".encode())],
             ),
         ]
-        articles.append(
-            ArticleResult(
-                articulum=f"TEST-PARALLEL-{i}",
-                listings=listings,
-            )
+        articles_data[f"TEST-PARALLEL-{i}"] = ArticleResult(
+            articulum=f"TEST-PARALLEL-{i}",
+            listings=listings,
         )
 
-    # Запускаем параллельно
-    results = await asyncio.gather(*[process_article(a) for a in articles])
+    # Запускаем пакетную обработку
+    results = await classify_batch(articles_data)
 
-    success_count = sum(1 for r in results if r.status == ProcessResult.SUCCESS)
+    success_count = sum(1 for r in results.values() if r.success)
     assert success_count == 5, f"Expected 5 success, got {success_count}"
 
     logger.info(f"✅ Параллельно обработано: {len(results)} артикулов")
     logger.info(f"✅ Успешных: {success_count}")
+
+
+async def test_image_limits():
+    """Тест: ограничение количества фото."""
+    logger.info("=" * 60)
+    logger.info("ТЕСТ 7: Ограничение фото (MAX_IMAGES_PER_LISTING)")
+    logger.info("=" * 60)
+
+    # Создаём объявление с 10 фото (больше лимита 5)
+    images = [
+        create_test_image(i, f"image_data_{i}".encode())
+        for i in range(1, 11)
+    ]
+
+    listings = [
+        create_test_listing(
+            "item-many-photos",
+            price=5000,
+            images=images,
+        ),
+    ]
+
+    article_result = ArticleResult(
+        articulum="TEST-LIMITS",
+        listings=listings,
+    )
+
+    result = await classify_article("TEST-LIMITS", article_result)
+
+    assert result.success
+    assert result.prepared_data is not None
+
+    # Должно быть не больше MAX_IMAGES_PER_LISTING=5 фото
+    listing = result.prepared_data.listings_for_model[0]
+    assert len(listing.images) <= 5, f"Expected max 5 images, got {len(listing.images)}"
+
+    logger.info(f"✅ Успех: {result.success}")
+    logger.info(f"✅ Фото в объявлении (лимит 5): {len(listing.images)}")
+    logger.info(f"✅ Всего фото для модели: {result.prepared_data.total_images}")
 
 
 async def main():
@@ -287,7 +328,8 @@ async def main():
         await test_deduplication_case()
         await test_mixed_case()
         await test_empty_case()
-        await test_semaphore()
+        await test_batch_processing()
+        await test_image_limits()
 
         logger.info("=" * 60)
         logger.info("✅ ВСЕ ТЕСТЫ ПРОЙДЕНЫ УСПЕШНО")

@@ -1685,6 +1685,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "Точка входа Agent 1"
         type: start
+        file: src/stages/agent1/classifier.py
+        impl_status: full
+        verified: true
         description: |
           Точка входа Agent 1.
           Принимает Dict[smart_article] → ArticleResult.
@@ -1702,6 +1705,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "Подготовка изображений для модели"
         type: decision
+        file: src/stages/agent1/prepare.py
+        impl_status: full
+        verified: true
         description: |
           Подготовка фото для отправки в модель.
 
@@ -1742,6 +1748,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "EXIT: Все объявления без фото"
         type: exit
+        file: src/stages/agent1/prepare.py
+        impl_status: full
+        verified: true
         description: |
           REJECT артикула с причиной "no_photos".
 
@@ -1757,6 +1766,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "Дедупликация по хешу изображения"
         type: process
+        file: src/stages/agent1/deduplication.py
+        impl_status: full
+        verified: true
         description: |
           Уровень 1 дедупликации: точные дубликаты по хешу.
 
