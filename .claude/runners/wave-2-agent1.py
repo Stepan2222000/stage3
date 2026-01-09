@@ -49,6 +49,10 @@ RESULTS_DIR.mkdir(exist_ok=True)
 PHOTOS_DIR = RESULTS_DIR / "reference_photos"
 PHOTOS_DIR.mkdir(exist_ok=True)
 
+# Директория для кэша изображений (147 MB — долго грузить каждый раз)
+IMAGES_CACHE_DIR = project_root / ".cache" / "images"
+IMAGES_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
@@ -158,6 +162,7 @@ async def get_total_stats() -> Dict:
 async def load_listings_from_db(
     articulum: Optional[str] = None,
     articles_limit: Optional[int] = None,
+    use_cache: bool = True,
 ) -> Dict[str, ArticleResult]:
     """
     Загружает объявления с изображениями из БД.
@@ -225,43 +230,64 @@ async def load_listings_from_db(
     # Собираем listing_ids для загрузки изображений
     listing_ids = [r["listing_id"] for r in listings_rows]
 
-    # ВАЖНО: 147 MB изображений — требуется соединение БЕЗ таймаута
-    # Pool имеет command_timeout=60s, что недостаточно для ~500 KB/s соединения
-    logger.info(f"Загрузка изображений для {len(listing_ids)} объявлений (~147 MB)...")
-    logger.info("  Это займёт несколько минут из-за объёма данных...")
+    # === ЛОКАЛЬНОЕ КЭШИРОВАНИЕ ИЗОБРАЖЕНИЙ ===
+    # 147 MB данных — кэшируем на диске для ускорения повторных запусков
+    cache_key = "_".join(sorted(str(lid) for lid in listing_ids))
+    cache_hash = hashlib.md5(cache_key.encode()).hexdigest()[:16]
+    cache_file = IMAGES_CACHE_DIR / f"images_{cache_hash}.pkl"
 
-    # Создаём отдельное соединение без таймаута для изображений
-    images_conn = await asyncpg.connect(
-        **DB_CONFIG,
-        command_timeout=None,  # Без таймаута!
-    )
-
-    try:
-        images_rows = await images_conn.fetch(
-            """
-            SELECT listing_id, image_order, image_data, image_hash
-            FROM image_scraper.images
-            WHERE listing_id = ANY($1)
-            ORDER BY listing_id, image_order
-            """,
-            listing_ids,
-        )
-    finally:
-        await images_conn.close()
-
-    logger.info(f"Загружено {len(images_rows)} изображений из БД")
-
-    # Группируем изображения по listing_id
     images_by_listing: Dict[int, List[Image]] = {}
-    for row in images_rows:
-        lid = row["listing_id"]
-        if lid not in images_by_listing:
-            images_by_listing[lid] = []
-        images_by_listing[lid].append(Image(
-            image_order=row["image_order"],
-            image_data=bytes(row["image_data"]),
-            image_hash=row["image_hash"],
-        ))
+
+    if use_cache and cache_file.exists():
+        # Загружаем из кэша (быстро!)
+        logger.info(f"Загрузка изображений из кэша: {cache_file.name}")
+        with open(cache_file, "rb") as f:
+            images_by_listing = pickle.load(f)
+        logger.info(f"Загружено {sum(len(v) for v in images_by_listing.values())} изображений из кэша")
+    else:
+        # Загружаем из БД (медленно, ~5 минут для 147 MB)
+        logger.info(f"Загрузка изображений из БД для {len(listing_ids)} объявлений (~147 MB)...")
+        logger.info("  Первый запуск — это займёт несколько минут...")
+        logger.info("  Данные будут закэшированы для следующих запусков.")
+
+        # Создаём отдельное соединение без таймаута для изображений
+        images_conn = await asyncpg.connect(
+            **DB_CONFIG,
+            command_timeout=None,  # Без таймаута!
+        )
+
+        try:
+            images_rows = await images_conn.fetch(
+                """
+                SELECT listing_id, image_order, image_data, image_hash
+                FROM image_scraper.images
+                WHERE listing_id = ANY($1)
+                ORDER BY listing_id, image_order
+                """,
+                listing_ids,
+            )
+        finally:
+            await images_conn.close()
+
+        logger.info(f"Загружено {len(images_rows)} изображений из БД")
+
+        # Группируем изображения по listing_id
+        for row in images_rows:
+            lid = row["listing_id"]
+            if lid not in images_by_listing:
+                images_by_listing[lid] = []
+            images_by_listing[lid].append(Image(
+                image_order=row["image_order"],
+                image_data=bytes(row["image_data"]),
+                image_hash=row["image_hash"],
+            ))
+
+        # Сохраняем в кэш
+        logger.info(f"Сохранение в кэш: {cache_file.name}")
+        with open(cache_file, "wb") as f:
+            pickle.dump(images_by_listing, f)
+        cache_size_mb = cache_file.stat().st_size / 1024 / 1024
+        logger.info(f"Кэш сохранён: {cache_size_mb:.1f} MB")
 
     # Группируем по артикулам
     articles: Dict[str, ArticleResult] = {}
@@ -687,12 +713,12 @@ async def interactive_mode() -> tuple[Optional[str], Optional[int]]:
     return None, None
 
 
-async def run_test(articulum: Optional[str], limit: Optional[int]) -> None:
+async def run_test(articulum: Optional[str], limit: Optional[int], use_cache: bool = True) -> None:
     """Запускает тест с указанными параметрами."""
 
     # Загружаем данные
-    logger.info(f"Загрузка данных: articulum={articulum}, articles_limit={limit}")
-    articles_data = await load_listings_from_db(articulum=articulum, articles_limit=limit)
+    logger.info(f"Загрузка данных: articulum={articulum}, articles_limit={limit}, cache={use_cache}")
+    articles_data = await load_listings_from_db(articulum=articulum, articles_limit=limit, use_cache=use_cache)
 
     if not articles_data:
         logger.error("Нет данных для тестирования")
@@ -759,8 +785,18 @@ async def main():
     parser.add_argument("--count", type=str, help="Количество АРТИКУЛОВ (число или 'all')")
     parser.add_argument("--articulum", type=str, help="Конкретный артикул")
     parser.add_argument("--interactive", "-i", action="store_true", help="Интерактивный режим")
+    parser.add_argument("--no-cache", action="store_true", help="Игнорировать кэш изображений")
+    parser.add_argument("--clear-cache", action="store_true", help="Очистить кэш перед запуском")
 
     args = parser.parse_args()
+
+    # Очистка кэша
+    if args.clear_cache:
+        import shutil
+        if IMAGES_CACHE_DIR.exists():
+            shutil.rmtree(IMAGES_CACHE_DIR)
+            IMAGES_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            logger.info("Кэш изображений очищен")
 
     try:
         if args.interactive or (not args.count and not args.articulum):
@@ -776,7 +812,8 @@ async def main():
             articulum = args.articulum
             limit = None if args.count == "all" else int(args.count) if args.count else None
 
-        await run_test(articulum, limit)
+        use_cache = not getattr(args, 'no_cache', False)
+        await run_test(articulum, limit, use_cache=use_cache)
 
         print("\n" + "="*70)
         print("✅ RUNNER ЗАВЕРШЁН")
