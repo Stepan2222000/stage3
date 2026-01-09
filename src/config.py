@@ -215,7 +215,7 @@ AGENT1_TOP_P: float = 0.9
 AGENT1_TIMEOUT: int = 300  # секунды
 
 # Сжатие изображений перед отправкой в API
-AGENT1_IMAGE_MAX_SIZE: int = 400  # Максимальный размер стороны (пиксели)
+AGENT1_IMAGE_MAX_SIZE: int = 600  # Максимальный размер стороны (пиксели)
 AGENT1_IMAGE_QUALITY: int = 85    # Качество JPEG (1-100)
 
 # Retry политика
