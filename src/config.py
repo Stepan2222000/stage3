@@ -201,10 +201,12 @@ AGENT1_MAX_REFERENCE_PHOTOS: int = 10
 # Пороги
 AGENT1_MIN_ORIGINAL_COUNT: int = 5  # Минимум оригиналов для успешной проверки
 
-# SiliconFlow API
-SILICONFLOW_API_KEY: str = "sk-paljmneusopleipsghpxanftbbzedzmonaffnbalnqoujfme"
-SILICONFLOW_BASE_URL: str = "https://api.siliconflow.com/v1"
-AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-32B-Instruct"
+# VLM API (OpenAI-совместимый провайдер)
+# Текущий: OpenRouter с Qwen2.5-VL-72B
+# Альтернатива: SiliconFlow (60 сек таймаут на сервере)
+VLM_API_KEY: str = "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"
+VLM_BASE_URL: str = "https://openrouter.ai/api/v1"
+AGENT1_MODEL: str = "qwen/qwen-2.5-vl-72b-instruct"
 
 # Параметры модели
 AGENT1_TEMPERATURE: float = 0.2
@@ -224,6 +226,48 @@ AGENT1_DB_RETRY_BASE_DELAY: float = 1.0  # секунды
 
 # Логирование
 AGENT1_SAVE_RAW_RESPONSE: bool = True  # Сохранять сырой ответ модели в БД
+
+# ============================================================================
+# Agent 1 Keyword Filter (предварительная фильтрация по тексту)
+# ============================================================================
+
+# Включить/выключить keyword-фильтр
+AGENT1_KEYWORD_FILTER_ENABLED: bool = True
+
+# Русские ключевые слова (100% уверенные + спорные)
+AGENT1_KEYWORDS_RU: list[str] = [
+    # Прямое указание на неоригинал
+    "не оригинал",
+    "неоригинал",
+    "подделка",
+    "копия",
+    "реплика",
+    # Состояние (б/у, дефекты)
+    "б/у",
+    "бу",
+    "б.у.",
+    "б у",
+    "сломан",
+    "битый",
+    "дефект",
+    "неисправ",
+    # Спорные (включены по запросу)
+    "аналог",
+    "китай",
+]
+
+# Английские ключевые слова
+AGENT1_KEYWORDS_EN: list[str] = [
+    "used",
+    "broken",
+    "fake",
+    "replica",
+    "aftermarket",
+    "refurbished",
+    "defect",
+    "china",
+]
+
 
 # OEM бренды (производители оригинальных запчастей)
 # Placeholder — будет заполнен позже

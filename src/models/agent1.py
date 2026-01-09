@@ -7,7 +7,7 @@
 
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -199,3 +199,15 @@ class PreparedData:
     dedup_map: DeduplicationMap                  # Связи дубликатов
     listings_no_photos: List[str] = field(default_factory=list)  # avito_item_id без фото
     total_images: int = 0                        # Всего фото для модели
+
+    # Оригинальные (несжатые) изображения для reference photos
+    # Ключ: (avito_item_id, image_order) -> bytes
+    # Сжатие применяется ТОЛЬКО для отправки в модель, reference photos сохраняются несжатыми
+    original_images: Dict[Tuple[str, int], bytes] = field(default_factory=dict)
+
+    # Объявления отфильтрованные по ключевым словам (не отправляются в модель)
+    # Ключ: avito_item_id -> причина (например "Keyword: б/у")
+    keyword_rejected: Dict[str, str] = field(default_factory=dict)
+
+    # Полные данные отфильтрованных объявлений (для получения price, seller_name)
+    keyword_rejected_listings: List["PreparedListing"] = field(default_factory=list)
