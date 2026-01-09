@@ -189,9 +189,9 @@ AGENT1_SEMAPHORE: int = 3
 
 # Лимиты на вызов модели
 # Лимит модели 32768 токенов. 1 фото ≈ 400 токенов после сжатия.
-# 50 фото × 400 = 20000 токенов + текст + system prompt ≈ 27000 токенов
-AGENT1_MAX_IMAGES_PER_CALL: int = 30     # Максимум фото за один вызов
-AGENT1_MAX_LISTINGS_PER_CALL: int = 30   # Максимум объявлений за вызов
+# SiliconFlow имеет серверный таймаут ~60 сек, поэтому ограничиваем размер
+AGENT1_MAX_IMAGES_PER_CALL: int = 10     # Максимум фото за один вызов
+AGENT1_MAX_LISTINGS_PER_CALL: int = 10   # Максимум объявлений за вызов
 AGENT1_MAX_IMAGES_PER_LISTING: int = 3   # Максимум фото от одного объявления
 
 # Эталонные фото (для 2.14)
@@ -204,7 +204,7 @@ AGENT1_MIN_ORIGINAL_COUNT: int = 5  # Минимум оригиналов для
 # SiliconFlow API
 SILICONFLOW_API_KEY: str = "sk-paljmneusopleipsghpxanftbbzedzmonaffnbalnqoujfme"
 SILICONFLOW_BASE_URL: str = "https://api.siliconflow.com/v1"
-AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-7B-Instruct"
+AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-32B-Instruct"
 
 # Параметры модели
 AGENT1_TEMPERATURE: float = 0.2
