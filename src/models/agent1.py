@@ -211,3 +211,8 @@ class PreparedData:
 
     # Полные данные отфильтрованных объявлений (для получения price, seller_name)
     keyword_rejected_listings: List["PreparedListing"] = field(default_factory=list)
+
+    # Дедупликация по продавцу (seller_name + articulum)
+    # Ключ: duplicate_id -> original_id
+    seller_duplicates: Dict[str, str] = field(default_factory=dict)
+    seller_duplicates_count: int = 0
