@@ -1676,8 +1676,9 @@ algorithms:
     title: "Agent 1 — Фильтрация объявлений"
     overview: |
       Классификация объявлений Avito: оригинал или подделка.
-      Модель Qwen2.5-VL-7B через SiliconFlow API.
+      Модель Qwen2.5-VL-72B через OpenAI-совместимый API (провайдер настраивается).
       Режим: один вызов на smart_article (все объявления группы сразу).
+      Предварительная фильтрация по ключевым словам экономит токены модели.
       Определяет дубликаты, выбирает эталонные фото, считает оригиналы.
     steps:
       start:
@@ -1694,7 +1695,7 @@ algorithms:
           Координирует подготовку данных и передачу в модель.
         docs:
           - agent1-input-format
-          - siliconflow-api
+          - vlm-api
           - agent1-config
           - agent1-architecture
         flow:
@@ -1703,44 +1704,38 @@ algorithms:
       prepare-images:
         task: "2.2"
         pack: "pack-agent1-classify"
-        title: "Подготовка изображений для модели"
+        title: "Выборка изображений для анализа"
         type: decision
         file: src/stages/agent1/prepare.py
         impl_status: full
         verified: true
         description: |
-          Подготовка фото для отправки в модель.
+          Выборка фото из объявлений для анализа моделью.
 
           Лимиты (в конфиге):
-          - MAX_IMAGES_PER_CALL: 100 фото за вызов
-          - MAX_LISTINGS_PER_CALL: 200 объявлений
-          - MAX_IMAGES_PER_LISTING: 5 фото на объявление
+          - MAX_IMAGES_PER_CALL: 30 фото за вызов
+          - MAX_LISTINGS_PER_CALL: 30 объявлений
+          - MAX_IMAGES_PER_LISTING: 3 фото на объявление
 
           Алгоритм равномерной выборки:
-          1. Сортируем объявления: НОВЫЕ в приоритете (по дате размещения)
+          1. Сортируем объявления по дате размещения (новые в приоритете)
           2. Берём по 1 фото (первое) от каждого объявления
-          3. Если осталось место — добиваем остальными
+          3. Если осталось место — добираем остальными
 
-          Уточнение по сортировке:
-          - "Новые" = недавно ДОБАВЛЕННЫЕ объявления (по дате размещения)
-          - is_new (б/у vs новое состояние) определяет модель позже
-          - Приоритет свежих объявлений — актуальнее данные
+          Сохранение оригиналов:
+          - Оригинальные (несжатые) данные сохраняются в памяти
+          - Ключ маппинга: (avito_item_id, image_order)
+          - Цель: эталонные фото сохраняются в ПОЛНОМ качестве (2.14)
 
           Объявления БЕЗ фото:
           - Автоматически помечаются как подделка
           - Причина: "невозможно проверить без фото"
 
           Граничные случаи:
-          - ВСЕ объявления без фото → REJECT "no_photos" (нет смысла вызывать модель)
-          - Объявления с 1 фото → работаем с тем что есть (ограничение данных, не системы)
-
-          Загрузка:
-          - Из БД (бинарные данные) → Base64
-          - Фото хранятся in-memory для переиспользования в select-reference-photos (2.14)
-        docs:
-          - siliconflow-vision
+          - ВСЕ объявления без фото → EXIT "no_photos"
+          - Объявления с 1 фото → работаем с тем что есть
         flow:
-          - deduplicate-by-hash: "есть фото для обработки"
+          - compress-images: "есть фото для обработки"
           - exit-no-photos: "все объявления без фото"
 
       exit-no-photos:
@@ -1760,6 +1755,73 @@ algorithms:
           Это НЕ останавливает пакет — только текущий артикул.
         flow:
           - results-storage/start
+
+      compress-images:
+        task: "2.21"
+        pack: "pack-agent1-classify"
+        title: "Сжатие изображений для модели"
+        type: process
+        file: src/stages/agent1/prepare.py
+        impl_status: full
+        verified: true
+        description: |
+          Сжатие и конвертация фото для отправки в VLM модель.
+
+          Цель:
+          - Экономия токенов модели (меньше данных = дешевле)
+          - Ускорение запросов (меньше передаваемых данных)
+
+          Алгоритм сжатия:
+          1. Уменьшить до 400px по большей стороне (в конфиге IMAGE_MAX_SIZE)
+          2. Конвертировать в JPEG с качеством 85% (в конфиге IMAGE_QUALITY)
+          3. Кодировать в Base64 для отправки в API
+
+          Важно:
+          - Оригинальные данные НЕ затрагиваются (хранятся в маппинге)
+          - Сжатые версии используются ТОЛЬКО для анализа моделью
+          - Эталонные фото сохраняются из оригиналов (несжатые)
+
+          Граничные случаи:
+          - Ошибка сжатия конкретного фото → использовать оригинал, WARNING
+          - Формат не поддерживается → пропустить фото, WARNING
+        flow:
+          - filter-by-keywords
+
+      filter-by-keywords:
+        task: "2.22"
+        pack: "pack-agent1-classify"
+        title: "Предварительная фильтрация по ключевым словам"
+        type: process
+        file: src/stages/agent1/keyword_filter.py
+        impl_status: full
+        verified: true
+        description: |
+          Отсев объявлений с явными признаками подделки или б/у ДО отправки в модель.
+
+          Цель:
+          - Экономия токенов — очевидные случаи не требуют визуального анализа
+          - Ускорение обработки — программная проверка быстрее VLM
+
+          Алгоритм:
+          1. Объединить текст: название + описание + характеристики
+          2. Нормализовать: нижний регистр, убрать спецсимволы
+          3. Проверить наличие ключевых слов
+          4. Если найдено — пометить как fake с причиной "Keyword: [слово]"
+
+          Ключевые слова (в конфиге):
+          - Русские: "не оригинал", "подделка", "б/у", "сломан", "дефект", "китай", "аналог" и др.
+          - Английские: "used", "broken", "fake", "replica", "aftermarket", "china" и др.
+
+          Отфильтрованные объявления:
+          - Помечаются как fake с причиной
+          - НЕ отправляются в модель
+          - Учитываются в итоговой статистике
+
+          Граничные случаи:
+          - Фильтр отключён (в конфиге) → пропустить все
+          - Все объявления отфильтрованы → продолжить с пустым списком
+        flow:
+          - deduplicate-by-hash
 
       deduplicate-by-hash:
         task: "2.3"
@@ -1805,6 +1867,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "Вызов модели Qwen через SiliconFlow"
         type: decision
+        file: src/stages/agent1/api_client.py
+        impl_status: full
+        verified: true
         description: |
           Отправка данных в SiliconFlow API для классификации.
           Техническая спецификация: см. docs (siliconflow-api, siliconflow-params).
@@ -1837,6 +1902,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "Парсинг ответа модели"
         type: decision
+        file: src/stages/agent1/parser.py
+        impl_status: full
+        verified: true
         description: |
           Парсинг и валидация JSON ответа от модели.
 
@@ -1875,6 +1943,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "EXIT: Пустой ответ модели"
         type: exit
+        file: src/stages/agent1/parser.py
+        impl_status: full
+        verified: true
         description: |
           Модель вернула пустой массив listings — это ОШИБКА.
 
@@ -1893,6 +1964,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "EXIT: Ошибка ответа модели"
         type: exit
+        file: src/stages/agent1/parser.py
+        impl_status: full
+        verified: true
         description: |
           Модель вернула невалидный ответ.
 
@@ -1911,6 +1985,9 @@ algorithms:
         pack: "pack-agent1-classify"
         title: "Применение результатов классификации"
         type: process
+        file: src/stages/agent1/processor.py
+        impl_status: full
+        verified: true
         description: |
           Маппинг результатов классификации из JSON ответа модели.
 
@@ -1945,6 +2022,9 @@ algorithms:
         pack: "pack-agent1-dedupe"
         title: "Обработка результатов дедупликации"
         type: process
+        file: src/stages/agent1/processor.py
+        impl_status: full
+        verified: true
         description: |
           Объединение результатов дедупликации из всех источников.
 
@@ -1982,6 +2062,9 @@ algorithms:
         pack: "pack-agent1-dedupe"
         title: "Сохранение эталонных фото"
         type: process
+        file: src/stages/agent1/processor.py
+        impl_status: full
+        verified: true
         description: |
           Извлечение и сохранение эталонных фото из ответа модели.
 
@@ -1993,8 +2076,10 @@ algorithms:
 
           Источник данных фото:
           - Фото НЕ загружаются повторно из БД
-          - Используем данные из prepare-images (2.2) по avito_item_id + photo_index
-          - Фото хранятся in-memory
+          - Используем ОРИГИНАЛЬНЫЕ (несжатые) данные из маппинга original_images
+          - Ключ: (avito_item_id, image_order)
+          - Важно: эталоны сохраняются в ПОЛНОМ качестве (не сжатые)
+          - Сжатые версии использовались только для анализа моделью
 
           Количество:
           - Просить максимум (до 10 фото)
@@ -2029,6 +2114,9 @@ algorithms:
         pack: "pack-agent1-dedupe"
         title: "Вычисление минимальной цены"
         type: process
+        file: src/stages/agent1/processor.py
+        impl_status: full
+        verified: true
         description: |
           Вычисление минимальной цены Avito из всех оригиналов.
 
@@ -2053,6 +2141,9 @@ algorithms:
         pack: "pack-agent1-dedupe"
         title: "Подсчёт уникальных оригиналов"
         type: process
+        file: src/stages/agent1/processor.py
+        impl_status: full
+        verified: true
         description: |
           Подсчёт количества оригиналов после дедупликации.
 
@@ -2077,6 +2168,9 @@ algorithms:
         pack: "pack-agent1-save"
         title: "Сохранение результатов Agent 1"
         type: decision
+        file: src/stages/agent1/storage.py
+        impl_status: full
+        verified: true
         description: |
           Сохранение результатов в БД.
 
@@ -2119,6 +2213,9 @@ algorithms:
         pack: "pack-agent1-save"
         title: "EXIT: Ошибка базы данных"
         type: exit
+        file: src/stages/agent1/storage.py
+        impl_status: full
+        verified: true
         description: |
           Retry 3 раза с exponential backoff не помогло.
 
@@ -2134,6 +2231,9 @@ algorithms:
         pack: "pack-agent1-save"
         title: "EXIT: Успешная фильтрация"
         type: exit
+        file: src/stages/agent1/storage.py
+        impl_status: full
+        verified: true
         description: |
           Возврат результатов Agent 1.
 
@@ -3152,33 +3252,36 @@ docs:
       - MAX_TASK_ATTEMPTS = 5
       - DEPLOY_RETRY_COUNT = 3
 
-  siliconflow-api:
-    title: "SiliconFlow API: Основы (для Agent 1)"
+  vlm-api:
+    title: "VLM API: Vision Language Model (для Agent 1)"
     content: |
-      API для доступа к модели Qwen2.5-VL-7B.
+      OpenAI-совместимый API для визуального анализа изображений.
+      Провайдер настраивается в конфиге — можно использовать любой совместимый.
 
-      Endpoint: https://api.siliconflow.com/v1
-      Model: Qwen/Qwen2.5-VL-7B-Instruct
-      Pricing: $0.05 / 1M tokens (~$0.0004 на артикул)
+      Текущий провайдер: OpenRouter
+      - Endpoint: https://openrouter.ai/api/v1
+      - Model: qwen/qwen-2.5-vl-72b-instruct
 
-      SDK (рекомендуется):
+      Альтернативные провайдеры:
+      - SiliconFlow: https://api.siliconflow.com/v1
+      - Together AI: https://api.together.xyz/v1
+      - Любой OpenAI-совместимый API
+
+      SDK:
       - Библиотека: openai (latest)
-      - base_url: https://api.siliconflow.com/v1
+      - base_url: из конфига VLM_BASE_URL
       - response_format: {"type": "json_object"}
       - temperature: 0.2
-      - max_tokens: 2048
+      - max_tokens: 10000
 
       Аутентификация:
-      - Header: Authorization: Bearer {API_KEY}
-      - Получение ключа: https://cloud.siliconflow.com/account/ak
+      - Header: Authorization: Bearer {VLM_API_KEY}
+      - Ключ хранится в конфиге
 
-      Лимиты:
-      - Context Length: 33K tokens
-      - Max Output: 131K tokens
-      - Max per image: 16,384 tokens
+      Таймаут: 300 секунд (в конфиге AGENT1_TIMEOUT)
 
-  siliconflow-vision:
-    title: "SiliconFlow Vision: Формат изображений"
+  vlm-vision-format:
+    title: "VLM Vision: Формат изображений"
     content: |
       BASE64 (рекомендуется для Agent 1):
       {
@@ -3205,8 +3308,9 @@ docs:
         ]
       }
 
-      Расчёт токенов: 28×28 пикселей = 1 token
-      Типичное фото 800×600 ≈ 600 tokens
+      Оптимизация:
+      - Фото сжимаются до 400px перед отправкой (экономия токенов)
+      - Сжатое фото ~100-200 tokens вместо ~600
 
   siliconflow-json-mode:
     title: "SiliconFlow: JSON Mode"
@@ -3391,9 +3495,20 @@ docs:
     title: "Agent 1: Конфигурация"
     content: |
       ЛИМИТЫ:
-      - AGENT1_MAX_IMAGES_PER_CALL = 100
-      - AGENT1_MAX_LISTINGS_PER_CALL = 200
-      - AGENT1_MAX_IMAGES_PER_LISTING = 5
+      - AGENT1_MAX_IMAGES_PER_CALL = 30
+      - AGENT1_MAX_LISTINGS_PER_CALL = 30
+      - AGENT1_MAX_IMAGES_PER_LISTING = 3
+
+      СЖАТИЕ ИЗОБРАЖЕНИЙ:
+      - AGENT1_IMAGE_MAX_SIZE = 400 пикселей (большая сторона)
+      - AGENT1_IMAGE_QUALITY = 85% (качество JPEG)
+      - Цель: экономия токенов модели
+
+      KEYWORD-ФИЛЬТР:
+      - AGENT1_KEYWORD_FILTER_ENABLED = true
+      - AGENT1_KEYWORDS_RU = 16 слов (б/у, китай, подделка и др.)
+      - AGENT1_KEYWORDS_EN = 8 слов (used, fake, replica и др.)
+      - Цель: отсев очевидных подделок ДО модели
 
       ЭТАЛОННЫЕ ФОТО:
       - AGENT1_MIN_REFERENCE_PHOTOS = 1
@@ -3402,13 +3517,14 @@ docs:
       ПОРОГИ:
       - MIN_ORIGINAL_COUNT = 5
 
-      API:
-      - SILICONFLOW_API_KEY = "sk-..."
-      - SILICONFLOW_BASE_URL = "https://api.siliconflow.com/v1"
-      - AGENT1_MODEL = "Qwen/Qwen2.5-VL-7B-Instruct"
+      VLM API (настраивается):
+      - VLM_API_KEY = "sk-..."
+      - VLM_BASE_URL = "https://openrouter.ai/api/v1"
+      - AGENT1_MODEL = "qwen/qwen-2.5-vl-72b-instruct"
+      - AGENT1_TIMEOUT = 300 секунд
 
       RETRY (API):
-      - AGENT1_RETRY_COUNT = 3
+      - AGENT1_RETRY_COUNT = 0 (без retry)
       - AGENT1_RETRY_BASE_DELAY = 5
 
       RETRY (БД):
@@ -3420,5 +3536,5 @@ docs:
 
       СЕМАФОР:
       - AGENT1_SEMAPHORE = 3
-      - Scope: глобальный на весь процесс (asyncio.Semaphore)
+      - Scope: глобальный на весь процесс
       - Один артикул = один вызов модели

@@ -14,16 +14,23 @@ Runner для тестирования Agent 1 (tasks 2.1-2.18) на РЕАЛЬ�
 
 ВАЖНО: --count это количество АРТИКУЛОВ, не объявлений!
 Agent 1 работает с артикулами, каждый артикул содержит все свои объявления.
+
+ПОДРОБНЫЙ ВЫВОД:
+- Сохраняет JSON с полной информацией о каждом объявлении
+- Сохраняет reference photos как файлы
+- Показывает причины отклонения, типы фильтров, дубликаты
 """
 
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
+import pickle
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 import asyncpg
 
@@ -37,6 +44,10 @@ from src.stages.agent1.classifier import classify_article, classify_batch, Class
 # Директория для результатов
 RESULTS_DIR = project_root / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
+
+# Директория для reference photos
+PHOTOS_DIR = RESULTS_DIR / "reference_photos"
+PHOTOS_DIR.mkdir(exist_ok=True)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -53,16 +64,69 @@ DB_CONFIG = {
     "password": "Password123",
 }
 
+# Глобальный connection pool (инициализируется при первом использовании)
+_db_pool: Optional[asyncpg.Pool] = None
 
-async def get_db_connection() -> asyncpg.Connection:
-    """Создаёт подключение к БД."""
-    return await asyncpg.connect(**DB_CONFIG)
+
+def parse_characteristics(value: Union[str, Dict, None]) -> Dict[str, str]:
+    """Парсит characteristics из БД.
+
+    PostgreSQL jsonb может возвращаться как:
+    - Словарь (если asyncpg правильно парсит)
+    - JSON-строка (если поле text/varchar)
+    - None
+
+    Returns:
+        Словарь characteristics или пустой словарь
+    """
+    if value is None:
+        return {}
+
+    if isinstance(value, dict):
+        return value
+
+    if isinstance(value, str):
+        if not value.strip():
+            return {}
+        try:
+            parsed = json.loads(value)
+            if isinstance(parsed, dict):
+                return parsed
+            return {}
+        except json.JSONDecodeError:
+            logger.warning(f"Невалидный JSON в characteristics: {value[:100]}")
+            return {}
+
+    return {}
+
+
+async def get_db_pool() -> asyncpg.Pool:
+    """Получает или создаёт глобальный connection pool."""
+    global _db_pool
+    if _db_pool is None:
+        _db_pool = await asyncpg.create_pool(
+            **DB_CONFIG,
+            min_size=2,
+            max_size=10,
+            command_timeout=60,
+        )
+        logger.info("Connection pool создан (min=2, max=10)")
+    return _db_pool
+
+
+async def close_db_pool() -> None:
+    """Закрывает connection pool."""
+    global _db_pool
+    if _db_pool is not None:
+        await _db_pool.close()
+        _db_pool = None
+        logger.info("Connection pool закрыт")
 
 
 async def get_available_articuls() -> List[Dict]:
     """Получает список доступных артикулов с количеством объявлений."""
-    conn = await get_db_connection()
-    try:
+    pool = await get_db_pool()
+    async with pool.acquire() as conn:
         rows = await conn.fetch("""
             SELECT articulum, COUNT(*) as count
             FROM image_scraper.listings
@@ -70,14 +134,12 @@ async def get_available_articuls() -> List[Dict]:
             ORDER BY count DESC
         """)
         return [{"articulum": r["articulum"], "count": r["count"]} for r in rows]
-    finally:
-        await conn.close()
 
 
 async def get_total_stats() -> Dict:
     """Получает общую статистику по БД."""
-    conn = await get_db_connection()
-    try:
+    pool = await get_db_pool()
+    async with pool.acquire() as conn:
         stats = await conn.fetchrow("""
             SELECT
                 (SELECT COUNT(*) FROM image_scraper.listings) as total_listings,
@@ -91,8 +153,6 @@ async def get_total_stats() -> Dict:
             "total_images": stats["total_images"],
             "unique_articuls": stats["unique_articuls"],
         }
-    finally:
-        await conn.close()
 
 
 async def load_listings_from_db(
@@ -102,6 +162,10 @@ async def load_listings_from_db(
     """
     Загружает объявления с изображениями из БД.
 
+    ОПТИМИЗИРОВАНО:
+    - Connection pool вместо отдельных подключений
+    - Параллельная batch-загрузка изображений
+
     Args:
         articulum: Конкретный артикул (или None для всех)
         articles_limit: Ограничение количества АРТИКУЛОВ (не объявлений!)
@@ -109,8 +173,9 @@ async def load_listings_from_db(
     Returns:
         Dict[smart_article] -> ArticleResult
     """
-    conn = await get_db_connection()
-    try:
+    pool = await get_db_pool()
+
+    async with pool.acquire() as conn:
         # Если нужно ограничить количество артикулов — сначала получаем их список
         target_articuls: Optional[List[str]] = None
         if articles_limit and not articulum:
@@ -138,7 +203,7 @@ async def load_listings_from_db(
                 l.characteristics
             FROM image_scraper.listings l
         """
-        params = []
+        params: List[Any] = []
 
         if articulum:
             query += " WHERE l.articulum = $1"
@@ -151,77 +216,138 @@ async def load_listings_from_db(
 
         listings_rows = await conn.fetch(query, *params)
 
-        if not listings_rows:
-            logger.warning("Нет объявлений в БД")
-            return {}
+    if not listings_rows:
+        logger.warning("Нет объявлений в БД")
+        return {}
 
-        logger.info(f"Загружено {len(listings_rows)} объявлений из БД")
+    logger.info(f"Загружено {len(listings_rows)} объявлений из БД")
 
-        # Собираем listing_ids для загрузки изображений
-        listing_ids = [r["listing_id"] for r in listings_rows]
+    # Собираем listing_ids для загрузки изображений
+    listing_ids = [r["listing_id"] for r in listings_rows]
 
-        # Загружаем изображения
-        images_query = """
-            SELECT
-                listing_id,
-                image_order,
-                image_data,
-                image_hash
+    # ВАЖНО: 147 MB изображений — требуется соединение БЕЗ таймаута
+    # Pool имеет command_timeout=60s, что недостаточно для ~500 KB/s соединения
+    logger.info(f"Загрузка изображений для {len(listing_ids)} объявлений (~147 MB)...")
+    logger.info("  Это займёт несколько минут из-за объёма данных...")
+
+    # Создаём отдельное соединение без таймаута для изображений
+    images_conn = await asyncpg.connect(
+        **DB_CONFIG,
+        command_timeout=None,  # Без таймаута!
+    )
+
+    try:
+        images_rows = await images_conn.fetch(
+            """
+            SELECT listing_id, image_order, image_data, image_hash
             FROM image_scraper.images
             WHERE listing_id = ANY($1)
             ORDER BY listing_id, image_order
-        """
-        images_rows = await conn.fetch(images_query, listing_ids)
+            """,
+            listing_ids,
+        )
+    finally:
+        await images_conn.close()
 
-        logger.info(f"Загружено {len(images_rows)} изображений из БД")
+    logger.info(f"Загружено {len(images_rows)} изображений из БД")
 
-        # Группируем изображения по listing_id
-        images_by_listing: Dict[int, List[Image]] = {}
-        for row in images_rows:
-            lid = row["listing_id"]
-            if lid not in images_by_listing:
-                images_by_listing[lid] = []
-            images_by_listing[lid].append(Image(
-                image_order=row["image_order"],
-                image_data=bytes(row["image_data"]),
-                image_hash=row["image_hash"],
-            ))
+    # Группируем изображения по listing_id
+    images_by_listing: Dict[int, List[Image]] = {}
+    for row in images_rows:
+        lid = row["listing_id"]
+        if lid not in images_by_listing:
+            images_by_listing[lid] = []
+        images_by_listing[lid].append(Image(
+            image_order=row["image_order"],
+            image_data=bytes(row["image_data"]),
+            image_hash=row["image_hash"],
+        ))
 
-        # Группируем по артикулам
-        articles: Dict[str, ArticleResult] = {}
+    # Группируем по артикулам
+    articles: Dict[str, ArticleResult] = {}
 
-        for row in listings_rows:
-            art = row["articulum"]
-            if art not in articles:
-                articles[art] = ArticleResult(
-                    articulum=art,
-                    listings=[],
-                    from_cache=0,
-                    newly_parsed=0,
-                )
-
-            listing = Listing(
-                avito_item_id=row["avito_item_id"],
-                articulum=row["articulum"],
-                title=row["title"] or "",
-                description=row["description"] or "",
-                price=row["price"] or 0,
-                seller_name=row["seller_name"] or "",
-                characteristics=row["characteristics"] or {},
-                images=images_by_listing.get(row["listing_id"], []),
+    for row in listings_rows:
+        art = row["articulum"]
+        if art not in articles:
+            articles[art] = ArticleResult(
+                articulum=art,
+                listings=[],
+                from_cache=0,
+                newly_parsed=0,
             )
 
-            articles[art].listings.append(listing)
-            articles[art].from_cache += 1
+        listing = Listing(
+            avito_item_id=row["avito_item_id"],
+            articulum=row["articulum"],
+            title=row["title"] or "",
+            description=row["description"] or "",
+            price=row["price"] or 0,
+            seller_name=row["seller_name"] or "",
+            characteristics=parse_characteristics(row["characteristics"]),
+            images=images_by_listing.get(row["listing_id"], []),
+        )
 
-        return articles
+        articles[art].listings.append(listing)
+        articles[art].from_cache += 1
 
-    finally:
-        await conn.close()
+    return articles
 
 
-def result_to_dict(result: ClassificationResult) -> Dict[str, Any]:
-    """Конвертирует результат в сериализуемый словарь."""
+def save_reference_photos(smart_article: str, reference_photos: List[bytes], timestamp: str) -> List[Dict]:
+    """
+    Сохраняет reference photos как файлы и возвращает метаданные.
+
+    Returns:
+        List of metadata dicts with file paths and sizes
+    """
+    if not reference_photos:
+        return []
+
+    # Создаём папку для артикула
+    article_dir = PHOTOS_DIR / f"{smart_article}_{timestamp}"
+    article_dir.mkdir(exist_ok=True)
+
+    meta = []
+    for i, photo_bytes in enumerate(reference_photos, 1):
+        filename = f"ref_photo_{i}.jpg"
+        filepath = article_dir / filename
+
+        # Сохраняем файл
+        with open(filepath, "wb") as f:
+            f.write(photo_bytes)
+
+        meta.append({
+            "index": i,
+            "filename": filename,
+            "filepath": str(filepath),
+            "size_bytes": len(photo_bytes),
+            "size_kb": round(len(photo_bytes) / 1024, 2),
+            "is_likely_uncompressed": len(photo_bytes) > 50000,  # >50KB = вероятно несжатое
+        })
+
+        logger.info(f"Saved reference photo: {filepath} ({len(photo_bytes)} bytes)")
+
+    return meta
+
+
+def determine_filter_type(detail, keyword_rejected: Dict[str, str], no_photos_ids: List[str]) -> str:
+    """Определяет тип фильтра для объявления."""
+    item_id = detail.avito_item_id
+
+    if item_id in no_photos_ids:
+        return "no_photo"
+
+    if item_id in keyword_rejected:
+        return "keyword"
+
+    if detail.duplicate_of or detail.original_id:
+        return "duplicate"
+
+    return "model"  # Решение модели
+
+
+def result_to_dict(result: ClassificationResult, timestamp: str) -> Dict[str, Any]:
+    """Конвертирует результат в ПОДРОБНЫЙ сериализуемый словарь."""
     data: Dict[str, Any] = {
         "smart_article": result.smart_article,
         "success": result.success,
@@ -231,44 +357,140 @@ def result_to_dict(result: ClassificationResult) -> Dict[str, Any]:
         "timestamp": datetime.now().isoformat(),
     }
 
+    # ═══════════════════════════════════════════════════════════════════
+    # PREPARED DATA (подробно)
+    # ═══════════════════════════════════════════════════════════════════
     if result.prepared_data:
         pd = result.prepared_data
+
+        # Базовая статистика
         data["prepared"] = {
-            "listings_count": len(pd.listings_for_model),
+            "listings_for_model_count": len(pd.listings_for_model),
             "total_images": pd.total_images,
-            "hash_duplicates": len(pd.dedup_map.duplicates),
-            "no_photos_count": len(pd.listings_no_photos),
         }
 
+        # Объявления без фото (полный список ID)
+        data["prepared"]["no_photos"] = {
+            "count": len(pd.listings_no_photos),
+            "ids": pd.listings_no_photos,
+        }
+
+        # Хеш-дубликаты (полный маппинг)
+        data["prepared"]["hash_duplicates"] = {
+            "count": len(pd.dedup_map.duplicates),
+            "mapping": pd.dedup_map.duplicates,  # {duplicate_id: original_id}
+            "total_before_dedup": pd.dedup_map.total_before,
+            "total_after_dedup": pd.dedup_map.total_after,
+        }
+
+        # Keyword rejected (если есть)
+        keyword_rejected = getattr(pd, 'keyword_rejected', {})
+        keyword_rejected_listings = getattr(pd, 'keyword_rejected_listings', [])
+
+        data["prepared"]["keyword_rejected"] = {
+            "count": len(keyword_rejected),
+            "details": [
+                {
+                    "avito_item_id": listing.avito_item_id,
+                    "reason": keyword_rejected.get(listing.avito_item_id, "unknown"),
+                    "title": listing.title[:100] if listing.title else "",
+                    "price": listing.price,
+                }
+                for listing in keyword_rejected_listings
+            ],
+        }
+
+        # Original images info (для проверки сжатия)
+        original_images = getattr(pd, 'original_images', {})
+        if original_images:
+            data["prepared"]["original_images_info"] = {
+                "count": len(original_images),
+                "total_size_bytes": sum(len(b) for b in original_images.values()),
+                "samples": [
+                    {
+                        "key": f"{k[0]}:{k[1]}",
+                        "size_bytes": len(v),
+                        "size_kb": round(len(v) / 1024, 2),
+                    }
+                    for k, v in list(original_images.items())[:5]  # Первые 5 для примера
+                ],
+            }
+
+    # ═══════════════════════════════════════════════════════════════════
+    # CLASSIFICATION RESULT (подробно)
+    # ═══════════════════════════════════════════════════════════════════
     if result.agent1_result:
         ar = result.agent1_result
+        pd = result.prepared_data
+
+        # Получаем keyword_rejected и no_photos для определения filter_type
+        keyword_rejected = getattr(pd, 'keyword_rejected', {}) if pd else {}
+        no_photos_ids = pd.listings_no_photos if pd else []
+
+        # Базовая статистика
         data["classification"] = {
             "avito_count": ar.avito_count,
             "original_count": ar.original_count,
             "duplicate_groups_count": ar.duplicate_groups_count,
             "min_price_rub": ar.min_price_rub,
             "min_price_usd": float(ar.min_price_usd) if ar.min_price_usd else None,
-            "reference_photos_count": len(ar.reference_photos),
-            "details": [
-                {
-                    "avito_item_id": d.avito_item_id,
-                    "is_original": d.is_original,
-                    "is_new": d.is_new,
-                    "reason": d.reason,
-                    "duplicate_of": d.duplicate_of,
-                    "price": d.price,
-                    "seller_name": d.seller_name,
-                }
-                for d in ar.details
-            ],
-            "duplicate_groups": [
-                {
-                    "original_id": dg.original_id,
-                    "duplicate_ids": dg.duplicate_ids,
-                    "source": dg.source,
-                }
-                for dg in ar.duplicate_groups
-            ],
+            "insufficient_originals": ar.original_count < 5,
+        }
+
+        # Reference photos — сохраняем как файлы и метаданные
+        ref_photos_meta = save_reference_photos(
+            result.smart_article,
+            ar.reference_photos,
+            timestamp
+        )
+        data["classification"]["reference_photos"] = {
+            "count": len(ar.reference_photos),
+            "total_size_bytes": sum(len(p) for p in ar.reference_photos),
+            "files": ref_photos_meta,
+        }
+
+        # Детали по КАЖДОМУ объявлению (с filter_type)
+        data["classification"]["details"] = [
+            {
+                "avito_item_id": d.avito_item_id,
+                "is_original": d.is_original,
+                "is_new": d.is_new,
+                "reason": d.reason,
+                "filter_type": determine_filter_type(d, keyword_rejected, no_photos_ids),
+                "duplicate_of": d.duplicate_of,
+                "original_id": d.original_id,
+                "price": d.price,
+                "seller_name": d.seller_name,
+            }
+            for d in ar.details
+        ]
+
+        # Группы дубликатов
+        data["classification"]["duplicate_groups"] = [
+            {
+                "original_id": dg.original_id,
+                "duplicate_ids": dg.duplicate_ids,
+                "source": dg.source,
+                "group_size": 1 + len(dg.duplicate_ids),
+            }
+            for dg in ar.duplicate_groups
+        ]
+
+        # Статистика по filter_type
+        filter_stats = {}
+        for d in ar.details:
+            ft = determine_filter_type(d, keyword_rejected, no_photos_ids)
+            filter_stats[ft] = filter_stats.get(ft, 0) + 1
+        data["classification"]["filter_type_stats"] = filter_stats
+
+        # Статистика по is_original
+        originals = [d for d in ar.details if d.is_original]
+        fakes = [d for d in ar.details if not d.is_original]
+        data["classification"]["originals_vs_fakes"] = {
+            "originals_count": len(originals),
+            "fakes_count": len(fakes),
+            "originals_ids": [d.avito_item_id for d in originals],
+            "fakes_ids": [d.avito_item_id for d in fakes],
         }
 
     return data
@@ -288,6 +510,23 @@ def save_results_json(results: Dict[str, ClassificationResult], articulum: Optio
 
     filepath = RESULTS_DIR / filename
 
+    # Общая статистика
+    total_originals = 0
+    total_fakes = 0
+    total_no_photos = 0
+    total_keyword_rejected = 0
+    total_hash_duplicates = 0
+
+    for r in results.values():
+        if r.agent1_result:
+            total_originals += r.agent1_result.original_count
+            total_fakes += r.agent1_result.avito_count - r.agent1_result.original_count
+        if r.prepared_data:
+            total_no_photos += len(r.prepared_data.listings_no_photos)
+            total_hash_duplicates += len(r.prepared_data.dedup_map.duplicates)
+            kw_rejected = getattr(r.prepared_data, 'keyword_rejected', {})
+            total_keyword_rejected += len(kw_rejected)
+
     # Собираем данные
     output = {
         "run_info": {
@@ -300,8 +539,15 @@ def save_results_json(results: Dict[str, ClassificationResult], articulum: Optio
             "error_count": sum(1 for r in results.values() if r.error),
             "fatal": any(r.is_fatal for r in results.values()),
         },
+        "aggregate_stats": {
+            "total_originals": total_originals,
+            "total_fakes": total_fakes,
+            "total_no_photos": total_no_photos,
+            "total_keyword_rejected": total_keyword_rejected,
+            "total_hash_duplicates": total_hash_duplicates,
+        },
         "results": {
-            smart_article: result_to_dict(result)
+            smart_article: result_to_dict(result, timestamp)
             for smart_article, result in results.items()
         },
     }
@@ -315,15 +561,15 @@ def save_results_json(results: Dict[str, ClassificationResult], articulum: Optio
 
 
 def print_result(result: ClassificationResult) -> None:
-    """Выводит результат классификации."""
+    """Выводит ПОДРОБНЫЙ результат классификации."""
     status = "✅ SUCCESS" if result.success else "❌ REJECT" if result.reject_reason else "💀 ERROR"
 
-    print(f"\n{'='*60}")
+    print(f"\n{'='*70}")
     print(f"Артикул: {result.smart_article}")
     print(f"Статус: {status}")
 
     if result.reject_reason:
-        print(f"Причина: {result.reject_reason}")
+        print(f"Причина отклонения: {result.reject_reason}")
 
     if result.error:
         print(f"Ошибка: {result.error}")
@@ -332,33 +578,67 @@ def print_result(result: ClassificationResult) -> None:
 
     if result.prepared_data:
         pd = result.prepared_data
-        print(f"Подготовлено: {len(pd.listings_for_model)} объявлений, {pd.total_images} фото")
-        print(f"Хеш-дубликатов: {len(pd.dedup_map.duplicates)}")
-        print(f"Без фото: {len(pd.listings_no_photos)}")
+        print(f"\n📦 ПОДГОТОВКА:")
+        print(f"   Объявлений для модели: {len(pd.listings_for_model)}")
+        print(f"   Всего фото: {pd.total_images}")
+        print(f"   Хеш-дубликатов: {len(pd.dedup_map.duplicates)}")
+        print(f"   Без фото: {len(pd.listings_no_photos)}")
+
+        # Keyword rejected
+        kw_rejected = getattr(pd, 'keyword_rejected', {})
+        if kw_rejected:
+            print(f"   Keyword rejected: {len(kw_rejected)}")
+            for item_id, reason in list(kw_rejected.items())[:3]:
+                print(f"      • {item_id}: {reason}")
+
+        # Хеш-дубликаты (первые 3)
+        if pd.dedup_map.duplicates:
+            print(f"   Хеш-дубликаты (первые 3):")
+            for dup_id, orig_id in list(pd.dedup_map.duplicates.items())[:3]:
+                print(f"      • {dup_id} -> {orig_id}")
 
     if result.agent1_result:
         ar = result.agent1_result
-        print(f"\n📊 Результаты классификации:")
-        print(f"   avito_count: {ar.avito_count}")
-        print(f"   original_count: {ar.original_count}")
-        print(f"   duplicate_groups: {ar.duplicate_groups_count}")
-        print(f"   min_price_rub: {ar.min_price_rub}")
-        print(f"   min_price_usd: {ar.min_price_usd}")
-        print(f"   reference_photos: {len(ar.reference_photos)}")
+        print(f"\n📊 КЛАССИФИКАЦИЯ:")
+        print(f"   Всего объявлений (avito_count): {ar.avito_count}")
+        print(f"   Уникальных оригиналов: {ar.original_count}")
+        print(f"   Групп дубликатов: {ar.duplicate_groups_count}")
+        print(f"   Мин. цена RUB: {ar.min_price_rub}")
+        print(f"   Мин. цена USD: {ar.min_price_usd}")
+        print(f"   Reference photos: {len(ar.reference_photos)}")
 
+        if ar.reference_photos:
+            print(f"   Reference photos sizes:")
+            for i, photo in enumerate(ar.reference_photos, 1):
+                size_kb = len(photo) / 1024
+                status = "✅ НЕСЖАТОЕ" if len(photo) > 50000 else "⚠️ возможно сжатое"
+                print(f"      • Фото {i}: {len(photo)} bytes ({size_kb:.1f} KB) — {status}")
+
+        # Статистика по типам
         if ar.details:
-            print(f"\n📋 Детали ({len(ar.details)} объявлений):")
-            for d in ar.details[:5]:  # Первые 5
-                orig = "OEM" if d.is_original else "FAKE"
+            originals = [d for d in ar.details if d.is_original]
+            fakes = [d for d in ar.details if not d.is_original]
+            print(f"\n📋 ДЕТАЛИ ({len(ar.details)} объявлений):")
+            print(f"   OEM оригиналов: {len(originals)}")
+            print(f"   Подделок/б/у: {len(fakes)}")
+
+            # Показываем все объявления
+            print(f"\n   Все объявления:")
+            for d in ar.details:
+                orig = "🟢 OEM" if d.is_original else "🔴 FAKE"
                 new = "NEW" if d.is_new else "USED"
-                print(f"   {d.avito_item_id}: {orig}/{new} — {d.reason[:50]}...")
+                dup_info = f" [dup of {d.original_id}]" if d.original_id else ""
+                reason_short = d.reason[:60] + "..." if len(d.reason) > 60 else d.reason
+                print(f"      {d.avito_item_id}: {orig}/{new}{dup_info}")
+                print(f"         Цена: {d.price} RUB | Продавец: {d.seller_name[:30] if d.seller_name else 'N/A'}")
+                print(f"         Причина: {reason_short}")
 
 
 async def interactive_mode() -> tuple[Optional[str], Optional[int]]:
     """Интерактивный режим — спрашивает параметры у пользователя."""
-    print("\n" + "="*60)
-    print("🧪 RUNNER: Agent 1 (tasks 2.1-2.18)")
-    print("="*60)
+    print("\n" + "="*70)
+    print("🧪 RUNNER: Agent 1 (tasks 2.1-2.18) — ПОДРОБНЫЙ ВЫВОД")
+    print("="*70)
 
     # Показываем статистику
     stats = await get_total_stats()
@@ -367,18 +647,18 @@ async def interactive_mode() -> tuple[Optional[str], Optional[int]]:
     print(f"   Изображений: {stats['total_images']}")
     print(f"   Артикулов: {stats['unique_articuls']}")
 
-    # Показываем топ артикулов
+    # Показываем ВСЕ артикулы
     articuls = await get_available_articuls()
-    print(f"\n📦 Топ артикулов:")
-    for i, a in enumerate(articuls[:10], 1):
-        print(f"   {i}. {a['articulum']}: {a['count']} объявлений")
+    print(f"\n📦 Все артикулы ({len(articuls)}):")
+    for i, a in enumerate(articuls, 1):
+        print(f"   {i:>2}. {a['articulum']:<20} : {a['count']} объявлений")
 
     # Спрашиваем режим
     print("\n🔧 Выберите режим:")
-    print("   1-10) Один артикул (номер из списка выше)")
-    print("   N) Число артикулов (например: 3 = первые 3 артикула)")
-    print("   all) Все артикулы")
-    print("   q) Выход")
+    print("   1-N)  Один артикул (номер из списка выше)")
+    print("   N)    Первые N артикулов (например: 5)")
+    print("   all)  Все артикулы")
+    print("   q)    Выход")
     print("\n   Также можно ввести название артикула напрямую")
 
     choice = input("\n> ").strip().lower()
@@ -391,8 +671,8 @@ async def interactive_mode() -> tuple[Optional[str], Optional[int]]:
 
     if choice.isdigit():
         num = int(choice)
-        if 1 <= num <= 10 and num <= len(articuls):
-            # Выбор артикула по номеру из топ-10
+        if 1 <= num <= len(articuls):
+            # Выбор артикула по номеру
             return articuls[num - 1]["articulum"], None
         else:
             # Количество артикулов (например: 15 = первые 15 артикулов)
@@ -469,10 +749,13 @@ async def run_test(articulum: Optional[str], limit: Optional[int]) -> None:
         json_path = save_results_json(results, articulum, limit)
         print(f"\n💾 Результаты сохранены: {json_path}")
 
+        # Показываем путь к reference photos
+        print(f"📸 Reference photos: {PHOTOS_DIR}")
+
 
 async def main():
     """Главная функция."""
-    parser = argparse.ArgumentParser(description="Agent 1 Runner")
+    parser = argparse.ArgumentParser(description="Agent 1 Runner (подробный вывод)")
     parser.add_argument("--count", type=str, help="Количество АРТИКУЛОВ (число или 'all')")
     parser.add_argument("--articulum", type=str, help="Конкретный артикул")
     parser.add_argument("--interactive", "-i", action="store_true", help="Интерактивный режим")
@@ -495,15 +778,18 @@ async def main():
 
         await run_test(articulum, limit)
 
-        print("\n" + "="*60)
+        print("\n" + "="*70)
         print("✅ RUNNER ЗАВЕРШЁН")
-        print("="*60)
+        print("="*70)
 
     except KeyboardInterrupt:
         print("\n\n⚠️  Прервано пользователем")
     except Exception as e:
         logger.exception(f"❌ ОШИБКА: {e}")
         sys.exit(1)
+    finally:
+        # Закрываем connection pool
+        await close_db_pool()
 
 
 if __name__ == "__main__":
