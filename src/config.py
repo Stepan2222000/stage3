@@ -200,9 +200,19 @@ AGENT1_MAX_REFERENCE_PHOTOS: int = 10
 AGENT1_MIN_ORIGINAL_COUNT: int = 5  # Минимум оригиналов для успешной проверки
 
 # SiliconFlow API
-SILICONFLOW_API_KEY: str = ""  # Заполняется из env или .env файла
+SILICONFLOW_API_KEY: str = "sk-paljmneusopleipsghpxanftbbzedzmonaffnbalnqoujfme"
 SILICONFLOW_BASE_URL: str = "https://api.siliconflow.com/v1"
 AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-7B-Instruct"
+
+# Параметры модели
+AGENT1_TEMPERATURE: float = 0.2
+AGENT1_MAX_TOKENS: int = 4096  # Лимит модели 32768, оставляем место для промпта
+AGENT1_TOP_P: float = 0.9
+AGENT1_TIMEOUT: int = 300  # секунды
+
+# Сжатие изображений перед отправкой в API
+AGENT1_IMAGE_MAX_SIZE: int = 400  # Максимальный размер стороны (пиксели)
+AGENT1_IMAGE_QUALITY: int = 85    # Качество JPEG (1-100)
 
 # Retry политика
 AGENT1_RETRY_COUNT: int = 3

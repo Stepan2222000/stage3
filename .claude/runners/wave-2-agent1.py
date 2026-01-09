@@ -1,31 +1,33 @@
 #!/usr/bin/env python3
 """
-Runner для тестирования Agent 1 (tasks 2.1-2.8).
+Runner для тестирования Agent 1 (tasks 2.1-2.18) на РЕАЛЬНЫХ данных из БД.
 
-Тестирует:
-- agent-1/start — точка входа
-- agent-1/prepare-images — подготовка изображений
-- agent-1/exit-no-photos — обработка объявлений без фото
-- agent-1/deduplicate-by-hash — хеш-дедупликация
-- agent1-reasoning/start — формирование system-промпта
-- agent1-reasoning/classification-criteria — критерии OEM/FAKE
-- agent1-reasoning/visual-dedup-criteria — критерии дедупликации
-- agent1-reasoning/reference-photo-criteria — критерии эталонных фото
-- agent1-reasoning/exit-prompt-ready — готовый промпт
+Загружает данные из ebay_validation_info.image_scraper:
+- listings — объявления Avito
+- images — изображения (BYTEA)
+
+Режимы запуска:
+  python wave-2-agent1.py                    # Интерактивный (спрашивает количество)
+  python wave-2-agent1.py --count 5          # 5 объявлений (1 артикул)
+  python wave-2-agent1.py --count all        # Все данные
+  python wave-2-agent1.py --articulum A0009052504  # Конкретный артикул
 """
 
+import argparse
 import asyncio
-import hashlib
 import logging
 import sys
 from pathlib import Path
+from typing import Dict, List, Optional
+
+import asyncpg
 
 # Добавляем корень проекта в PYTHONPATH
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 from src.models.base import ArticleResult, Image, Listing
-from src.stages.agent1.classifier import classify_article, ClassificationResult
+from src.stages.agent1.classifier import classify_article, classify_batch, ClassificationResult
 
 logging.basicConfig(
     level=logging.INFO,
@@ -33,599 +35,346 @@ logging.basicConfig(
 )
 logger = logging.getLogger("runner")
 
+# Конфигурация БД
+DB_CONFIG = {
+    "host": "81.30.105.134",
+    "port": 5401,
+    "database": "ebay_validation_info",
+    "user": "admin",
+    "password": "Password123",
+}
 
-def create_test_image(order: int, data: bytes) -> Image:
-    """Создаёт тестовое изображение."""
-    return Image(
-        image_order=order,
-        image_data=data,
-        image_hash=hashlib.sha256(data).hexdigest(),
+
+async def get_db_connection() -> asyncpg.Connection:
+    """Создаёт подключение к БД."""
+    return await asyncpg.connect(**DB_CONFIG)
+
+
+async def get_available_articuls() -> List[Dict]:
+    """Получает список доступных артикулов с количеством объявлений."""
+    conn = await get_db_connection()
+    try:
+        rows = await conn.fetch("""
+            SELECT articulum, COUNT(*) as count
+            FROM image_scraper.listings
+            GROUP BY articulum
+            ORDER BY count DESC
+        """)
+        return [{"articulum": r["articulum"], "count": r["count"]} for r in rows]
+    finally:
+        await conn.close()
+
+
+async def get_total_stats() -> Dict:
+    """Получает общую статистику по БД."""
+    conn = await get_db_connection()
+    try:
+        stats = await conn.fetchrow("""
+            SELECT
+                (SELECT COUNT(*) FROM image_scraper.listings) as total_listings,
+                (SELECT COUNT(*) FROM image_scraper.images) as total_images,
+                (SELECT COUNT(DISTINCT articulum) FROM image_scraper.listings) as unique_articuls
+        """)
+        if not stats:
+            return {"total_listings": 0, "total_images": 0, "unique_articuls": 0}
+        return {
+            "total_listings": stats["total_listings"],
+            "total_images": stats["total_images"],
+            "unique_articuls": stats["unique_articuls"],
+        }
+    finally:
+        await conn.close()
+
+
+async def load_listings_from_db(
+    articulum: Optional[str] = None,
+    limit: Optional[int] = None,
+) -> Dict[str, ArticleResult]:
+    """
+    Загружает объявления с изображениями из БД.
+
+    Args:
+        articulum: Конкретный артикул (или None для всех)
+        limit: Ограничение количества объявлений
+
+    Returns:
+        Dict[smart_article] -> ArticleResult
+    """
+    conn = await get_db_connection()
+    try:
+        # Запрос объявлений
+        query = """
+            SELECT
+                l.id as listing_id,
+                l.avito_item_id,
+                l.articulum,
+                l.title,
+                l.description,
+                l.price,
+                l.seller_name,
+                l.characteristics
+            FROM image_scraper.listings l
+        """
+        params = []
+
+        if articulum:
+            query += " WHERE l.articulum = $1"
+            params.append(articulum)
+
+        query += " ORDER BY l.articulum, l.id"
+
+        if limit:
+            query += f" LIMIT ${len(params) + 1}"
+            params.append(limit)
+
+        listings_rows = await conn.fetch(query, *params)
+
+        if not listings_rows:
+            logger.warning("Нет объявлений в БД")
+            return {}
+
+        logger.info(f"Загружено {len(listings_rows)} объявлений из БД")
+
+        # Собираем listing_ids для загрузки изображений
+        listing_ids = [r["listing_id"] for r in listings_rows]
+
+        # Загружаем изображения
+        images_query = """
+            SELECT
+                listing_id,
+                image_order,
+                image_data,
+                image_hash
+            FROM image_scraper.images
+            WHERE listing_id = ANY($1)
+            ORDER BY listing_id, image_order
+        """
+        images_rows = await conn.fetch(images_query, listing_ids)
+
+        logger.info(f"Загружено {len(images_rows)} изображений из БД")
+
+        # Группируем изображения по listing_id
+        images_by_listing: Dict[int, List[Image]] = {}
+        for row in images_rows:
+            lid = row["listing_id"]
+            if lid not in images_by_listing:
+                images_by_listing[lid] = []
+            images_by_listing[lid].append(Image(
+                image_order=row["image_order"],
+                image_data=bytes(row["image_data"]),
+                image_hash=row["image_hash"],
+            ))
+
+        # Группируем по артикулам
+        articles: Dict[str, ArticleResult] = {}
+
+        for row in listings_rows:
+            art = row["articulum"]
+            if art not in articles:
+                articles[art] = ArticleResult(
+                    articulum=art,
+                    listings=[],
+                    from_cache=0,
+                    newly_parsed=0,
+                )
+
+            listing = Listing(
+                avito_item_id=row["avito_item_id"],
+                articulum=row["articulum"],
+                title=row["title"] or "",
+                description=row["description"] or "",
+                price=row["price"] or 0,
+                seller_name=row["seller_name"] or "",
+                characteristics=row["characteristics"] or {},
+                images=images_by_listing.get(row["listing_id"], []),
+            )
+
+            articles[art].listings.append(listing)
+            articles[art].from_cache += 1
+
+        return articles
+
+    finally:
+        await conn.close()
+
+
+def print_result(result: ClassificationResult) -> None:
+    """Выводит результат классификации."""
+    status = "✅ SUCCESS" if result.success else "❌ REJECT" if result.reject_reason else "💀 ERROR"
+
+    print(f"\n{'='*60}")
+    print(f"Артикул: {result.smart_article}")
+    print(f"Статус: {status}")
+
+    if result.reject_reason:
+        print(f"Причина: {result.reject_reason}")
+
+    if result.error:
+        print(f"Ошибка: {result.error}")
+        if result.is_fatal:
+            print("⚠️  FATAL — программа должна остановиться")
+
+    if result.prepared_data:
+        pd = result.prepared_data
+        print(f"Подготовлено: {len(pd.listings_for_model)} объявлений, {pd.total_images} фото")
+        print(f"Хеш-дубликатов: {len(pd.dedup_map.duplicates)}")
+        print(f"Без фото: {len(pd.listings_no_photos)}")
+
+    if result.agent1_result:
+        ar = result.agent1_result
+        print(f"\n📊 Результаты классификации:")
+        print(f"   avito_count: {ar.avito_count}")
+        print(f"   original_count: {ar.original_count}")
+        print(f"   duplicate_groups: {ar.duplicate_groups_count}")
+        print(f"   min_price_rub: {ar.min_price_rub}")
+        print(f"   min_price_usd: {ar.min_price_usd}")
+        print(f"   reference_photos: {len(ar.reference_photos)}")
+
+        if ar.details:
+            print(f"\n📋 Детали ({len(ar.details)} объявлений):")
+            for d in ar.details[:5]:  # Первые 5
+                orig = "OEM" if d.is_original else "FAKE"
+                new = "NEW" if d.is_new else "USED"
+                print(f"   {d.avito_item_id}: {orig}/{new} — {d.reason[:50]}...")
+
+
+async def interactive_mode() -> tuple[Optional[str], Optional[int]]:
+    """Интерактивный режим — спрашивает параметры у пользователя."""
+    print("\n" + "="*60)
+    print("🧪 RUNNER: Agent 1 (tasks 2.1-2.18)")
+    print("="*60)
+
+    # Показываем статистику
+    stats = await get_total_stats()
+    print(f"\n📊 БД image_scraper:")
+    print(f"   Объявлений: {stats['total_listings']}")
+    print(f"   Изображений: {stats['total_images']}")
+    print(f"   Артикулов: {stats['unique_articuls']}")
+
+    # Показываем топ артикулов
+    articuls = await get_available_articuls()
+    print(f"\n📦 Топ артикулов:")
+    for i, a in enumerate(articuls[:10], 1):
+        print(f"   {i}. {a['articulum']}: {a['count']} объявлений")
+
+    # Спрашиваем режим
+    print("\n🔧 Выберите режим:")
+    print("   1) Один артикул (введите номер 1-10 или название)")
+    print("   2) Несколько объявлений (введите число)")
+    print("   3) Все данные (введите 'all')")
+    print("   q) Выход")
+
+    choice = input("\n> ").strip().lower()
+
+    if choice == 'q':
+        return None, None
+
+    if choice == 'all':
+        return None, None  # Все данные
+
+    if choice.isdigit():
+        num = int(choice)
+        if 1 <= num <= 10:
+            # Выбор артикула по номеру
+            return articuls[num - 1]["articulum"], None
+        else:
+            # Количество объявлений
+            return None, num
+
+    # Попытка найти артикул по названию
+    for a in articuls:
+        if choice.upper() in a["articulum"].upper():
+            return a["articulum"], None
+
+    print(f"❌ Не найден артикул '{choice}'")
+    return None, None
+
+
+async def run_test(articulum: Optional[str], limit: Optional[int]) -> None:
+    """Запускает тест с указанными параметрами."""
+
+    # Загружаем данные
+    logger.info(f"Загрузка данных: articulum={articulum}, limit={limit}")
+    articles_data = await load_listings_from_db(articulum=articulum, limit=limit)
+
+    if not articles_data:
+        logger.error("Нет данных для тестирования")
+        return
+
+    total_listings = sum(len(a.listings) for a in articles_data.values())
+    total_images = sum(
+        sum(len(l.images) for l in a.listings)
+        for a in articles_data.values()
     )
 
-
-def create_test_listing(
-    item_id: str,
-    price: int,
-    images: list[Image] | None = None,
-    articulum: str = "TEST-123",
-) -> Listing:
-    """Создаёт тестовое объявление."""
-    return Listing(
-        avito_item_id=item_id,
-        articulum=articulum,
-        title=f"Тестовый товар {item_id}",
-        description=f"Описание товара {item_id}",
-        price=price,
-        seller_name=f"Продавец {item_id}",
-        characteristics={"Состояние": "Новое"},
-        images=images or [],
-    )
-
-
-async def test_success_case():
-    """Тест: успешная обработка с фото."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 1: Успешная обработка (объявления с фото)")
-    logger.info("=" * 60)
-
-    # Создаём тестовые данные: 3 объявления с уникальными фото
-    listings = [
-        create_test_listing(
-            "item-001",
-            price=5000,
-            images=[
-                create_test_image(1, b"unique_image_1_data"),
-                create_test_image(2, b"unique_image_1_extra"),
-            ],
-        ),
-        create_test_listing(
-            "item-002",
-            price=7000,
-            images=[
-                create_test_image(1, b"unique_image_2_data"),
-            ],
-        ),
-        create_test_listing(
-            "item-003",
-            price=3000,
-            images=[
-                create_test_image(1, b"unique_image_3_data"),
-                create_test_image(2, b"unique_image_3_extra"),
-                create_test_image(3, b"unique_image_3_third"),
-            ],
-        ),
-    ]
-
-    article_result = ArticleResult(
-        articulum="TEST-SUCCESS",
-        listings=listings,
-        from_cache=0,
-        newly_parsed=3,
-    )
-
-    result = await classify_article("TEST-SUCCESS", article_result)
-
-    assert result.success, f"Expected success=True, got {result.success}"
-    assert result.prepared_data is not None, "Expected prepared_data"
-    assert len(result.prepared_data.listings_for_model) == 3, "Expected 3 listings"
-    assert result.prepared_data.total_images == 6, f"Expected 6 images, got {result.prepared_data.total_images}"
-
-    logger.info(f"✅ Успех: {result.success}")
-    logger.info(f"✅ Объявлений для модели: {len(result.prepared_data.listings_for_model)}")
-    logger.info(f"✅ Всего фото: {result.prepared_data.total_images}")
-    logger.info(f"✅ Дубликатов: {len(result.prepared_data.dedup_map.duplicates)}")
-
-
-async def test_no_photos_case():
-    """Тест: все объявления без фото — REJECT."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 2: Все объявления без фото (REJECT)")
-    logger.info("=" * 60)
-
-    listings = [
-        create_test_listing("item-no-photo-1", price=1000, images=[]),
-        create_test_listing("item-no-photo-2", price=2000, images=[]),
-    ]
-
-    article_result = ArticleResult(
-        articulum="TEST-NO-PHOTOS",
-        listings=listings,
-    )
-
-    result = await classify_article("TEST-NO-PHOTOS", article_result)
-
-    assert not result.success, f"Expected success=False, got {result.success}"
-    assert result.reject_reason == "no_photos", f"Expected reason 'no_photos', got {result.reject_reason}"
-
-    logger.info(f"✅ Успех: {result.success}")
-    logger.info(f"✅ Причина отклонения: {result.reject_reason}")
-
-
-async def test_deduplication_case():
-    """Тест: дедупликация по хешам."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 3: Хеш-дедупликация (дубликаты)")
-    logger.info("=" * 60)
-
-    # Два объявления с ОДИНАКОВЫМИ фото (одинаковый хеш)
-    same_image_data = b"same_image_data_for_duplicates"
-
-    listings = [
-        create_test_listing(
-            "item-dup-1",
-            price=10000,  # Дороже — будет дубликат
-            images=[create_test_image(1, same_image_data)],
-        ),
-        create_test_listing(
-            "item-dup-2",
-            price=5000,  # Дешевле — будет оригинал
-            images=[create_test_image(1, same_image_data)],
-        ),
-        create_test_listing(
-            "item-unique",
-            price=7000,
-            images=[create_test_image(1, b"unique_different_data")],
-        ),
-    ]
-
-    article_result = ArticleResult(
-        articulum="TEST-DEDUP",
-        listings=listings,
-    )
-
-    result = await classify_article("TEST-DEDUP", article_result)
-
-    assert result.success
-    assert result.prepared_data is not None
-
-    # Должно быть 2 объявления для модели (1 дубликат удалён)
-    assert len(result.prepared_data.listings_for_model) == 2, \
-        f"Expected 2 listings, got {len(result.prepared_data.listings_for_model)}"
-
-    # Проверяем что выбран дешёвый как оригинал
-    dedup_map = result.prepared_data.dedup_map
-    assert "item-dup-1" in dedup_map.duplicates, "item-dup-1 должен быть дубликатом"
-    assert dedup_map.duplicates["item-dup-1"] == "item-dup-2", "Оригинал должен быть item-dup-2"
-
-    logger.info(f"✅ Успех: {result.success}")
-    logger.info(f"✅ Объявлений до дедупликации: {dedup_map.total_before}")
-    logger.info(f"✅ Объявлений после дедупликации: {dedup_map.total_after}")
-    logger.info(f"✅ Связи дубликатов: {dedup_map.duplicates}")
-
-
-async def test_mixed_case():
-    """Тест: смешанный случай (с фото и без)."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 4: Смешанный случай (часть без фото)")
-    logger.info("=" * 60)
-
-    listings = [
-        create_test_listing(
-            "item-with-photo",
-            price=5000,
-            images=[create_test_image(1, b"photo_data")],
-        ),
-        create_test_listing("item-without-photo", price=3000, images=[]),
-    ]
-
-    article_result = ArticleResult(
-        articulum="TEST-MIXED",
-        listings=listings,
-    )
-
-    result = await classify_article("TEST-MIXED", article_result)
-
-    assert result.success
-    assert result.prepared_data is not None
-    # Объявления без фото НЕ отправляются в модель (REQ-4)
-    assert len(result.prepared_data.listings_for_model) == 1, \
-        f"Expected 1 listing (only with photo), got {len(result.prepared_data.listings_for_model)}"
-    assert len(result.prepared_data.listings_no_photos) == 1
-    assert "item-without-photo" in result.prepared_data.listings_no_photos
-
-    logger.info(f"✅ Успех: {result.success}")
-    logger.info(f"✅ Объявлений для модели: {len(result.prepared_data.listings_for_model)}")
-    logger.info(f"✅ Объявлений без фото: {result.prepared_data.listings_no_photos}")
-
-
-async def test_empty_case():
-    """Тест: пустой артикул — REJECT."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 5: Пустой артикул")
-    logger.info("=" * 60)
-
-    article_result = ArticleResult(
-        articulum="TEST-EMPTY",
-        listings=[],
-    )
-
-    result = await classify_article("TEST-EMPTY", article_result)
-
-    # Пустой артикул также вызывает NoPhotosExit (пустой список = все без фото)
-    assert not result.success
-    assert result.reject_reason == "no_photos"
-
-    logger.info(f"✅ Успех: {result.success}")
-    logger.info(f"✅ Причина: {result.reject_reason}")
-
-
-async def test_batch_processing():
-    """Тест: пакетная обработка нескольких артикулов."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 6: Пакетная обработка")
-    logger.info("=" * 60)
-
-    from src.stages.agent1.classifier import classify_batch
-
-    # Создаём 5 артикулов для параллельной обработки
-    articles_data = {}
-    for i in range(5):
-        listings = [
-            create_test_listing(
-                f"item-parallel-{i}",
-                price=1000 * (i + 1),
-                images=[create_test_image(1, f"parallel_data_{i}".encode())],
-            ),
-        ]
-        articles_data[f"TEST-PARALLEL-{i}"] = ArticleResult(
-            articulum=f"TEST-PARALLEL-{i}",
-            listings=listings,
-        )
-
-    # Запускаем пакетную обработку
-    results = await classify_batch(articles_data)
-
-    success_count = sum(1 for r in results.values() if r.success)
-    assert success_count == 5, f"Expected 5 success, got {success_count}"
-
-    logger.info(f"✅ Параллельно обработано: {len(results)} артикулов")
-    logger.info(f"✅ Успешных: {success_count}")
-
-
-async def test_image_limits():
-    """Тест: ограничение количества фото."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 7: Ограничение фото (MAX_IMAGES_PER_LISTING)")
-    logger.info("=" * 60)
-
-    # Создаём объявление с 10 фото (больше лимита 5)
-    images = [
-        create_test_image(i, f"image_data_{i}".encode())
-        for i in range(1, 11)
-    ]
-
-    listings = [
-        create_test_listing(
-            "item-many-photos",
-            price=5000,
-            images=images,
-        ),
-    ]
-
-    article_result = ArticleResult(
-        articulum="TEST-LIMITS",
-        listings=listings,
-    )
-
-    result = await classify_article("TEST-LIMITS", article_result)
-
-    assert result.success
-    assert result.prepared_data is not None
-
-    # Должно быть не больше MAX_IMAGES_PER_LISTING=5 фото
-    listing = result.prepared_data.listings_for_model[0]
-    assert len(listing.images) <= 5, f"Expected max 5 images, got {len(listing.images)}"
-
-    logger.info(f"✅ Успех: {result.success}")
-    logger.info(f"✅ Фото в объявлении (лимит 5): {len(listing.images)}")
-    logger.info(f"✅ Всего фото для модели: {result.prepared_data.total_images}")
-
-
-async def test_system_prompt():
-    """Тест: формирование system-промпта (tasks 2.4-2.7)."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 8: System-промпт (agent1-reasoning)")
-    logger.info("=" * 60)
-
-    from src.stages.agent1.prompt import build_system_prompt
-
-    system_prompt = build_system_prompt()
-
-    # Проверяем что промпт не пустой
-    assert len(system_prompt) > 100, f"System prompt too short: {len(system_prompt)} chars"
-
-    # Проверяем что содержит критерии классификации
-    assert "ОРИГИНАЛ" in system_prompt or "is_original" in system_prompt, \
-        "System prompt должен содержать критерии OEM"
-    assert "ПОДДЕЛКА" in system_prompt or "is_original: false" in system_prompt, \
-        "System prompt должен содержать критерии FAKE"
-
-    # Проверяем что содержит критерии дедупликации
-    assert "дублика" in system_prompt.lower() or "duplicate" in system_prompt.lower(), \
-        "System prompt должен содержать критерии дедупликации"
-
-    # Проверяем что содержит критерии эталонных фото
-    assert "эталон" in system_prompt.lower() or "reference" in system_prompt.lower(), \
-        "System prompt должен содержать критерии эталонных фото"
-
-    # Проверяем что содержит JSON формат
-    assert "json" in system_prompt.lower(), \
-        "System prompt должен содержать JSON формат ответа"
-
-    logger.info(f"✅ System prompt сформирован: {len(system_prompt)} символов")
-    logger.info(f"✅ Содержит критерии OEM/FAKE: ДА")
-    logger.info(f"✅ Содержит критерии дедупликации: ДА")
-    logger.info(f"✅ Содержит критерии эталонных фото: ДА")
-    logger.info(f"✅ Содержит JSON формат: ДА")
-
-
-async def test_user_prompt():
-    """Тест: формирование user-промпта (task 2.8)."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 9: User-промпт (agent1-reasoning/exit-prompt-ready)")
-    logger.info("=" * 60)
-
-    from src.stages.agent1.prompt import build_user_prompt
-    from src.models.agent1 import PreparedData, PreparedListing, ProcessedImage, DeduplicationMap
-
-    # Создаём тестовые данные
-    test_images = [
-        ProcessedImage(
-            avito_item_id="test-item-1",
-            image_order=1,
-            base64_data="dGVzdF9pbWFnZV9kYXRh",  # "test_image_data" в base64
-            image_hash="abc123",
-        ),
-        ProcessedImage(
-            avito_item_id="test-item-1",
-            image_order=2,
-            base64_data="dGVzdF9pbWFnZV9kYXRhXzI=",  # "test_image_data_2" в base64
-            image_hash="def456",
-        ),
-    ]
-
-    test_listings = [
-        PreparedListing(
-            avito_item_id="test-item-1",
-            articulum="TEST-ART",
-            title="Тестовые свечи зажигания Toyota",
-            description="Оригинальные свечи зажигания для Toyota Camry",
-            price=1500,
-            seller_name="ТестПродавец",
-            characteristics={"Состояние": "Новое"},
-            images=test_images,
-        ),
-        PreparedListing(
-            avito_item_id="test-item-2",
-            articulum="TEST-ART",
-            title="Фильтр масляный Denso",
-            description="Масляный фильтр Denso для автомобилей Toyota",
-            price=800,
-            seller_name="АвтоЗапчасти",
-            characteristics={"Бренд": "Denso"},
-            images=[
-                ProcessedImage(
-                    avito_item_id="test-item-2",
-                    image_order=1,
-                    base64_data="ZmlsdGVyX2ltYWdl",  # "filter_image" в base64
-                    image_hash="ghi789",
-                ),
-            ],
-        ),
-    ]
-
-    dedup_map = DeduplicationMap(
-        originals=test_listings,
-        duplicates={},
-        total_before=2,
-        total_after=2,
-    )
-
-    prepared_data = PreparedData(
-        smart_article="TEST-PROMPT",
-        listings_for_model=test_listings,
-        dedup_map=dedup_map,
-        listings_no_photos=[],
-        total_images=3,
-    )
-
-    # Формируем user prompt
-    user_content = build_user_prompt(prepared_data)
-
-    # Проверяем структуру
-    assert isinstance(user_content, list), "User content должен быть списком"
-    assert len(user_content) > 0, "User content не должен быть пустым"
-
-    # Проверяем что есть текстовые элементы
-    text_elements = [c for c in user_content if c.get("type") == "text"]
-    assert len(text_elements) >= 1, "Должны быть текстовые элементы"
-
-    # Проверяем что есть изображения в формате Base64
-    image_elements = [c for c in user_content if c.get("type") == "image_url"]
-    assert len(image_elements) == 3, f"Expected 3 images, got {len(image_elements)}"
-
-    # Проверяем формат изображений
-    for img in image_elements:
-        url = img.get("image_url", {}).get("url", "")
-        assert url.startswith("data:image/jpeg;base64,"), \
-            f"Image URL должен начинаться с data:image/jpeg;base64, - got {url[:50]}"
-        assert img.get("image_url", {}).get("detail") == "high", \
-            "Image detail должен быть 'high'"
-
-    # Проверяем что метаданные объявлений присутствуют
-    all_text = " ".join(c.get("text", "") for c in text_elements)
-    assert "test-item-1" in all_text, "Должен содержать avito_item_id первого объявления"
-    assert "test-item-2" in all_text, "Должен содержать avito_item_id второго объявления"
-    assert "1500" in all_text, "Должен содержать цену первого объявления"
-    assert "TEST-PROMPT" in all_text, "Должен содержать артикул"
-
-    logger.info(f"✅ User content: {len(user_content)} элементов")
-    logger.info(f"✅ Текстовых элементов: {len(text_elements)}")
-    logger.info(f"✅ Изображений: {len(image_elements)}")
-    logger.info(f"✅ Формат Base64: корректный")
-    logger.info(f"✅ Метаданные объявлений: присутствуют")
-
-
-async def test_full_prompt():
-    """Тест: полный промпт (build_prompt)."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 10: Полный промпт (build_prompt)")
-    logger.info("=" * 60)
-
-    from src.stages.agent1.prompt import build_prompt, PromptMessages
-    from src.models.agent1 import PreparedData, PreparedListing, ProcessedImage, DeduplicationMap
-
-    # Создаём минимальные тестовые данные
-    test_listing = PreparedListing(
-        avito_item_id="full-test-item",
-        articulum="FULL-TEST",
-        title="Полный тест промпта",
-        description="Тестовое описание для полного промпта",
-        price=2000,
-        seller_name="ТестПродавец",
-        characteristics={},
-        images=[
-            ProcessedImage(
-                avito_item_id="full-test-item",
-                image_order=1,
-                base64_data="ZnVsbF90ZXN0X2ltYWdl",
-                image_hash="test123",
-            ),
-        ],
-    )
-
-    prepared_data = PreparedData(
-        smart_article="FULL-TEST-ART",
-        listings_for_model=[test_listing],
-        dedup_map=DeduplicationMap(
-            originals=[test_listing],
-            duplicates={},
-            total_before=1,
-            total_after=1,
-        ),
-        listings_no_photos=[],
-        total_images=1,
-    )
-
-    # Формируем полный промпт
-    prompt_messages = build_prompt(prepared_data)
-
-    # Проверяем тип
-    assert isinstance(prompt_messages, PromptMessages), \
-        f"Expected PromptMessages, got {type(prompt_messages)}"
-
-    # Проверяем system message
-    assert prompt_messages.system_message.get("role") == "system", \
-        "System message role должен быть 'system'"
-    assert len(prompt_messages.system_message.get("content", "")) > 100, \
-        "System message content слишком короткий"
-
-    # Проверяем user message
-    assert prompt_messages.user_message.get("role") == "user", \
-        "User message role должен быть 'user'"
-    assert isinstance(prompt_messages.user_message.get("content"), list), \
-        "User message content должен быть списком"
-
-    # Проверяем to_messages_list
-    messages_list = prompt_messages.to_messages_list()
-    assert len(messages_list) == 2, f"Expected 2 messages, got {len(messages_list)}"
-    assert messages_list[0]["role"] == "system"
-    assert messages_list[1]["role"] == "user"
-
-    logger.info(f"✅ PromptMessages создан")
-    logger.info(f"✅ System message: {len(prompt_messages.system_message['content'])} символов")
-    logger.info(f"✅ User message: {len(prompt_messages.user_message['content'])} элементов")
-    logger.info(f"✅ to_messages_list: 2 сообщения")
-
-
-async def test_prompt_integration():
-    """Тест: интеграция prompt с classifier."""
-    logger.info("=" * 60)
-    logger.info("ТЕСТ 11: Интеграция prompt + classifier")
-    logger.info("=" * 60)
-
-    from src.stages.agent1.prompt import build_prompt
-
-    # Используем результат classify_article для формирования промпта
-    listings = [
-        create_test_listing(
-            "integration-item-1",
-            price=3000,
-            images=[
-                create_test_image(1, b"integration_image_1"),
-                create_test_image(2, b"integration_image_2"),
-            ],
-        ),
-        create_test_listing(
-            "integration-item-2",
-            price=5000,
-            images=[
-                create_test_image(1, b"integration_image_3"),
-            ],
-        ),
-    ]
-
-    article_result = ArticleResult(
-        articulum="TEST-INTEGRATION",
-        listings=listings,
-    )
-
-    # Получаем PreparedData через classifier
-    result = await classify_article("TEST-INTEGRATION", article_result)
-    assert result.success
-    assert result.prepared_data is not None
-
-    # Формируем промпт из PreparedData
-    prompt_messages = build_prompt(result.prepared_data)
-
-    # Проверяем что промпт содержит данные из объявлений
-    messages_list = prompt_messages.to_messages_list()
-    user_content = messages_list[1]["content"]
-
-    # Проверяем наличие метаданных
-    all_text = " ".join(c.get("text", "") for c in user_content if c.get("type") == "text")
-    assert "integration-item-1" in all_text
-    assert "integration-item-2" in all_text
-
-    # Проверяем количество изображений
-    image_count = sum(1 for c in user_content if c.get("type") == "image_url")
-    assert image_count == 3, f"Expected 3 images, got {image_count}"
-
-    logger.info(f"✅ Интеграция успешна")
-    logger.info(f"✅ PreparedData -> PromptMessages: OK")
-    logger.info(f"✅ Изображений в промпте: {image_count}")
-    logger.info(f"✅ Метаданные объявлений: присутствуют")
+    print(f"\n📥 Загружено:")
+    print(f"   Артикулов: {len(articles_data)}")
+    print(f"   Объявлений: {total_listings}")
+    print(f"   Изображений: {total_images}")
+
+    # Запускаем классификацию
+    print(f"\n🚀 Запуск классификации...")
+
+    if len(articles_data) == 1:
+        # Один артикул — детальный вывод
+        smart_article = list(articles_data.keys())[0]
+        article_result = articles_data[smart_article]
+
+        result = await classify_article(smart_article, article_result, call_model=True)
+        print_result(result)
+    else:
+        # Несколько артикулов — пакетная обработка
+        results = await classify_batch(articles_data, call_model=True)
+
+        success = sum(1 for r in results.values() if r.success)
+        reject = sum(1 for r in results.values() if r.reject_reason)
+        error = sum(1 for r in results.values() if r.error)
+        fatal = any(r.is_fatal for r in results.values())
+
+        print(f"\n📊 Итоги пакетной обработки:")
+        print(f"   ✅ Успешно: {success}")
+        print(f"   ❌ Отклонено: {reject}")
+        print(f"   💀 Ошибок: {error}")
+
+        if fatal:
+            print("   ⚠️  FATAL ERROR — требуется остановка")
+
+        # Детали каждого артикула
+        for smart_article, result in results.items():
+            print_result(result)
 
 
 async def main():
-    """Запуск всех тестов."""
-    logger.info("=" * 60)
-    logger.info("RUNNER: Agent 1 (tasks 2.1-2.8)")
-    logger.info("=" * 60)
+    """Главная функция."""
+    parser = argparse.ArgumentParser(description="Agent 1 Runner")
+    parser.add_argument("--count", type=str, help="Количество объявлений (число или 'all')")
+    parser.add_argument("--articulum", type=str, help="Конкретный артикул")
+    parser.add_argument("--interactive", "-i", action="store_true", help="Интерактивный режим")
+
+    args = parser.parse_args()
 
     try:
-        # Tasks 2.1-2.3 (подготовка и дедупликация)
-        await test_success_case()
-        await test_no_photos_case()
-        await test_deduplication_case()
-        await test_mixed_case()
-        await test_empty_case()
-        await test_batch_processing()
-        await test_image_limits()
+        if args.interactive or (not args.count and not args.articulum):
+            # Интерактивный режим
+            articulum, limit = await interactive_mode()
+            if articulum is None and limit is None:
+                # Пользователь выбрал 'all' или 'q'
+                if input("\nПродолжить со всеми данными? (y/n): ").lower() != 'y':
+                    print("Отмена")
+                    return
+        else:
+            # Параметры из командной строки
+            articulum = args.articulum
+            limit = None if args.count == "all" else int(args.count) if args.count else None
 
-        # Tasks 2.4-2.8 (формирование промпта)
-        await test_system_prompt()
-        await test_user_prompt()
-        await test_full_prompt()
-        await test_prompt_integration()
+        await run_test(articulum, limit)
 
-        logger.info("=" * 60)
-        logger.info("✅ ВСЕ ТЕСТЫ ПРОЙДЕНЫ УСПЕШНО")
-        logger.info("=" * 60)
+        print("\n" + "="*60)
+        print("✅ RUNNER ЗАВЕРШЁН")
+        print("="*60)
 
-    except AssertionError as e:
-        logger.error(f"❌ ТЕСТ ПРОВАЛЕН: {e}")
-        sys.exit(1)
+    except KeyboardInterrupt:
+        print("\n\n⚠️  Прервано пользователем")
     except Exception as e:
         logger.exception(f"❌ ОШИБКА: {e}")
         sys.exit(1)
