@@ -190,8 +190,8 @@ AGENT1_SEMAPHORE: int = 3
 # Лимиты на вызов модели
 # Лимит модели 32768 токенов. 1 фото ≈ 400 токенов после сжатия.
 # SiliconFlow имеет серверный таймаут ~60 сек, поэтому ограничиваем размер
-AGENT1_MAX_IMAGES_PER_CALL: int = 10     # Максимум фото за один вызов
-AGENT1_MAX_LISTINGS_PER_CALL: int = 10   # Максимум объявлений за вызов
+AGENT1_MAX_IMAGES_PER_CALL: int = 30     # Максимум фото за один вызов
+AGENT1_MAX_LISTINGS_PER_CALL: int = 30   # Максимум объявлений за вызов
 AGENT1_MAX_IMAGES_PER_LISTING: int = 3   # Максимум фото от одного объявления
 
 # Эталонные фото (для 2.14)
