@@ -7,18 +7,23 @@ Runner для тестирования Agent 1 (tasks 2.1-2.18) на РЕАЛЬ�
 - images — изображения (BYTEA)
 
 Режимы запуска:
-  python wave-2-agent1.py                    # Интерактивный (спрашивает количество)
-  python wave-2-agent1.py --count 5          # 5 объявлений (1 артикул)
-  python wave-2-agent1.py --count all        # Все данные
-  python wave-2-agent1.py --articulum A0009052504  # Конкретный артикул
+  python wave-2-agent1.py                         # Интерактивный режим
+  python wave-2-agent1.py --count 3               # 3 артикула (со ВСЕМИ объявлениями)
+  python wave-2-agent1.py --count all             # Все артикулы
+  python wave-2-agent1.py --articulum A0009052504 # Конкретный артикул
+
+ВАЖНО: --count это количество АРТИКУЛОВ, не объявлений!
+Agent 1 работает с артикулами, каждый артикул содержит все свои объявления.
 """
 
 import argparse
 import asyncio
+import json
 import logging
 import sys
+from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import asyncpg
 
@@ -28,6 +33,10 @@ sys.path.insert(0, str(project_root))
 
 from src.models.base import ArticleResult, Image, Listing
 from src.stages.agent1.classifier import classify_article, classify_batch, ClassificationResult
+
+# Директория для результатов
+RESULTS_DIR = project_root / "results"
+RESULTS_DIR.mkdir(exist_ok=True)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -88,20 +97,34 @@ async def get_total_stats() -> Dict:
 
 async def load_listings_from_db(
     articulum: Optional[str] = None,
-    limit: Optional[int] = None,
+    articles_limit: Optional[int] = None,
 ) -> Dict[str, ArticleResult]:
     """
     Загружает объявления с изображениями из БД.
 
     Args:
         articulum: Конкретный артикул (или None для всех)
-        limit: Ограничение количества объявлений
+        articles_limit: Ограничение количества АРТИКУЛОВ (не объявлений!)
 
     Returns:
         Dict[smart_article] -> ArticleResult
     """
     conn = await get_db_connection()
     try:
+        # Если нужно ограничить количество артикулов — сначала получаем их список
+        target_articuls: Optional[List[str]] = None
+        if articles_limit and not articulum:
+            articuls_query = """
+                SELECT articulum, COUNT(*) as cnt
+                FROM image_scraper.listings
+                GROUP BY articulum
+                ORDER BY cnt DESC
+                LIMIT $1
+            """
+            articuls_rows = await conn.fetch(articuls_query, articles_limit)
+            target_articuls = [r["articulum"] for r in articuls_rows]
+            logger.info(f"Выбрано {len(target_articuls)} артикулов: {target_articuls}")
+
         # Запрос объявлений
         query = """
             SELECT
@@ -120,12 +143,11 @@ async def load_listings_from_db(
         if articulum:
             query += " WHERE l.articulum = $1"
             params.append(articulum)
+        elif target_articuls:
+            query += " WHERE l.articulum = ANY($1)"
+            params.append(target_articuls)
 
         query += " ORDER BY l.articulum, l.id"
-
-        if limit:
-            query += f" LIMIT ${len(params) + 1}"
-            params.append(limit)
 
         listings_rows = await conn.fetch(query, *params)
 
@@ -198,6 +220,100 @@ async def load_listings_from_db(
         await conn.close()
 
 
+def result_to_dict(result: ClassificationResult) -> Dict[str, Any]:
+    """Конвертирует результат в сериализуемый словарь."""
+    data: Dict[str, Any] = {
+        "smart_article": result.smart_article,
+        "success": result.success,
+        "reject_reason": result.reject_reason,
+        "error": result.error,
+        "is_fatal": result.is_fatal,
+        "timestamp": datetime.now().isoformat(),
+    }
+
+    if result.prepared_data:
+        pd = result.prepared_data
+        data["prepared"] = {
+            "listings_count": len(pd.listings_for_model),
+            "total_images": pd.total_images,
+            "hash_duplicates": len(pd.dedup_map.duplicates),
+            "no_photos_count": len(pd.listings_no_photos),
+        }
+
+    if result.agent1_result:
+        ar = result.agent1_result
+        data["classification"] = {
+            "avito_count": ar.avito_count,
+            "original_count": ar.original_count,
+            "duplicate_groups_count": ar.duplicate_groups_count,
+            "min_price_rub": ar.min_price_rub,
+            "min_price_usd": float(ar.min_price_usd) if ar.min_price_usd else None,
+            "reference_photos_count": len(ar.reference_photos),
+            "details": [
+                {
+                    "avito_item_id": d.avito_item_id,
+                    "is_original": d.is_original,
+                    "is_new": d.is_new,
+                    "reason": d.reason,
+                    "duplicate_of": d.duplicate_of,
+                    "price": d.price,
+                    "seller_name": d.seller_name,
+                }
+                for d in ar.details
+            ],
+            "duplicate_groups": [
+                {
+                    "original_id": dg.original_id,
+                    "duplicate_ids": dg.duplicate_ids,
+                    "source": dg.source,
+                }
+                for dg in ar.duplicate_groups
+            ],
+        }
+
+    return data
+
+
+def save_results_json(results: Dict[str, ClassificationResult], articulum: Optional[str], limit: Optional[int]) -> Path:
+    """Сохраняет результаты в JSON файл."""
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    # Формируем имя файла
+    if articulum:
+        filename = f"agent1_{articulum}_{timestamp}.json"
+    elif limit:
+        filename = f"agent1_limit{limit}_{timestamp}.json"
+    else:
+        filename = f"agent1_all_{timestamp}.json"
+
+    filepath = RESULTS_DIR / filename
+
+    # Собираем данные
+    output = {
+        "run_info": {
+            "timestamp": datetime.now().isoformat(),
+            "articulum_filter": articulum,
+            "limit": limit,
+            "total_articles": len(results),
+            "success_count": sum(1 for r in results.values() if r.success),
+            "reject_count": sum(1 for r in results.values() if r.reject_reason),
+            "error_count": sum(1 for r in results.values() if r.error),
+            "fatal": any(r.is_fatal for r in results.values()),
+        },
+        "results": {
+            smart_article: result_to_dict(result)
+            for smart_article, result in results.items()
+        },
+    }
+
+    # Сохраняем
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+
+    logger.info(f"Результаты сохранены: {filepath}")
+    return filepath
+
+
 def print_result(result: ClassificationResult) -> None:
     """Выводит результат классификации."""
     status = "✅ SUCCESS" if result.success else "❌ REJECT" if result.reject_reason else "💀 ERROR"
@@ -259,10 +375,11 @@ async def interactive_mode() -> tuple[Optional[str], Optional[int]]:
 
     # Спрашиваем режим
     print("\n🔧 Выберите режим:")
-    print("   1) Один артикул (введите номер 1-10 или название)")
-    print("   2) Несколько объявлений (введите число)")
-    print("   3) Все данные (введите 'all')")
+    print("   1-10) Один артикул (номер из списка выше)")
+    print("   N) Число артикулов (например: 3 = первые 3 артикула)")
+    print("   all) Все артикулы")
     print("   q) Выход")
+    print("\n   Также можно ввести название артикула напрямую")
 
     choice = input("\n> ").strip().lower()
 
@@ -274,11 +391,11 @@ async def interactive_mode() -> tuple[Optional[str], Optional[int]]:
 
     if choice.isdigit():
         num = int(choice)
-        if 1 <= num <= 10:
-            # Выбор артикула по номеру
+        if 1 <= num <= 10 and num <= len(articuls):
+            # Выбор артикула по номеру из топ-10
             return articuls[num - 1]["articulum"], None
         else:
-            # Количество объявлений
+            # Количество артикулов (например: 15 = первые 15 артикулов)
             return None, num
 
     # Попытка найти артикул по названию
@@ -294,8 +411,8 @@ async def run_test(articulum: Optional[str], limit: Optional[int]) -> None:
     """Запускает тест с указанными параметрами."""
 
     # Загружаем данные
-    logger.info(f"Загрузка данных: articulum={articulum}, limit={limit}")
-    articles_data = await load_listings_from_db(articulum=articulum, limit=limit)
+    logger.info(f"Загрузка данных: articulum={articulum}, articles_limit={limit}")
+    articles_data = await load_listings_from_db(articulum=articulum, articles_limit=limit)
 
     if not articles_data:
         logger.error("Нет данных для тестирования")
@@ -322,6 +439,11 @@ async def run_test(articulum: Optional[str], limit: Optional[int]) -> None:
 
         result = await classify_article(smart_article, article_result, call_model=True)
         print_result(result)
+
+        # Сохраняем в JSON
+        results_dict = {smart_article: result}
+        json_path = save_results_json(results_dict, articulum, limit)
+        print(f"\n💾 Результаты сохранены: {json_path}")
     else:
         # Несколько артикулов — пакетная обработка
         results = await classify_batch(articles_data, call_model=True)
@@ -343,11 +465,15 @@ async def run_test(articulum: Optional[str], limit: Optional[int]) -> None:
         for smart_article, result in results.items():
             print_result(result)
 
+        # Сохраняем в JSON
+        json_path = save_results_json(results, articulum, limit)
+        print(f"\n💾 Результаты сохранены: {json_path}")
+
 
 async def main():
     """Главная функция."""
     parser = argparse.ArgumentParser(description="Agent 1 Runner")
-    parser.add_argument("--count", type=str, help="Количество объявлений (число или 'all')")
+    parser.add_argument("--count", type=str, help="Количество АРТИКУЛОВ (число или 'all')")
     parser.add_argument("--articulum", type=str, help="Конкретный артикул")
     parser.add_argument("--interactive", "-i", action="store_true", help="Интерактивный режим")
 

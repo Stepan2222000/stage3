@@ -38,6 +38,14 @@ class ModelListingResult(BaseModel):
             raise ValueError("Поле не может быть пустым")
         return v.strip()
 
+    @field_validator("is_new", mode="before")
+    @classmethod
+    def coerce_is_new(cls, v) -> bool:
+        """Конвертирует null/None в False для консервативной оценки."""
+        if v is None:
+            return False  # Консервативно: если не определено — считаем б/у
+        return bool(v)
+
 
 class ModelReferencePhoto(BaseModel):
     """Эталонное фото из ответа модели.

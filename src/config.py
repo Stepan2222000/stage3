@@ -188,9 +188,11 @@ MAX_LISTINGS_PER_ARTICULUM: int = 15
 AGENT1_SEMAPHORE: int = 3
 
 # Лимиты на вызов модели
-AGENT1_MAX_IMAGES_PER_CALL: int = 100    # Максимум фото за один вызов
-AGENT1_MAX_LISTINGS_PER_CALL: int = 200  # Максимум объявлений за вызов
-AGENT1_MAX_IMAGES_PER_LISTING: int = 5   # Максимум фото от одного объявления
+# Лимит модели 32768 токенов. 1 фото ≈ 400 токенов после сжатия.
+# 50 фото × 400 = 20000 токенов + текст + system prompt ≈ 27000 токенов
+AGENT1_MAX_IMAGES_PER_CALL: int = 30     # Максимум фото за один вызов
+AGENT1_MAX_LISTINGS_PER_CALL: int = 30   # Максимум объявлений за вызов
+AGENT1_MAX_IMAGES_PER_LISTING: int = 3   # Максимум фото от одного объявления
 
 # Эталонные фото (для 2.14)
 AGENT1_MIN_REFERENCE_PHOTOS: int = 1
@@ -206,7 +208,7 @@ AGENT1_MODEL: str = "Qwen/Qwen2.5-VL-7B-Instruct"
 
 # Параметры модели
 AGENT1_TEMPERATURE: float = 0.2
-AGENT1_MAX_TOKENS: int = 4096  # Лимит модели 32768, оставляем место для промпта
+AGENT1_MAX_TOKENS: int = 10000  # Лимит модели 32768, оставляем место для промпта
 AGENT1_TOP_P: float = 0.9
 AGENT1_TIMEOUT: int = 300  # секунды
 
@@ -215,7 +217,7 @@ AGENT1_IMAGE_MAX_SIZE: int = 400  # Максимальный размер сто
 AGENT1_IMAGE_QUALITY: int = 85    # Качество JPEG (1-100)
 
 # Retry политика
-AGENT1_RETRY_COUNT: int = 3
+AGENT1_RETRY_COUNT: int = 0
 AGENT1_RETRY_BASE_DELAY: float = 5.0  # секунды
 AGENT1_DB_RETRY_COUNT: int = 3
 AGENT1_DB_RETRY_BASE_DELAY: float = 1.0  # секунды
