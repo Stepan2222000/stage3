@@ -451,14 +451,18 @@ algorithms:
         description: |
           Определение что именно искать в Web Search.
 
-          Источник данных: parts_info (Smart таблица).
-          Данные загружены при группировке по smart_article.
+          Источник данных:
+          - parts_info (Smart таблица) — для веса
+          - web_search_results (БД) — для цены
 
-          Проверяем наличие weight/volume:
+          Проверяем наличие данных:
+          - Если min_price_usa уже есть в БД — search_price = false
+          - Если min_price_usa отсутствует — search_price = true
           - Если weight есть в Smart — search_weight = false
           - Если weight отсутствует — search_weight = true
 
-          Цену ищем ВСЕГДА (min_price_usa — ключевой параметр).
+          TTL данных: ВЕЧНЫЙ (не обновляется автоматически).
+          Повторный поиск НЕ выполняется если данные уже есть.
 
           Приоритет данных (для Agent 2):
           1. Smart таблица — НЕ переопределяется
@@ -466,8 +470,8 @@ algorithms:
           3. Нет данных — Agent 2 определяет визуально
 
           Формируемые флаги:
-          - search_price: true (всегда)
-          - search_weight: bool
+          - search_price: bool (ранее не искали)
+          - search_weight: bool (ранее не искали)
         flow:
           - process-stage-web-search
 
@@ -2522,13 +2526,20 @@ algorithms:
 
           Входные параметры от Orchestrator:
           - smart_article: идентификатор артикула
+          - search_price: bool — нужно ли искать цену
           - search_weight: bool — нужно ли искать вес
 
-          Цену ищем ВСЕГДА (min_price_usa критичен для экономики).
+          Модуль выполняет только те поиски, которые запросил Orchestrator.
+          Orchestrator определяет флаги на основе наличия данных в БД.
 
           Защита от дублирования:
           - Lock в памяти (asyncio.Lock с context manager)
           - Гарантирует release при любом выходе из блока
+
+          Граничные случаи Lock:
+          - Lock timeout (300 сек) — skip артикул с ошибкой "lock_timeout"
+          - После release — удалить lock из dict (`del locks[article]`)
+          - Lock не переиспользуется между вызовами
         docs:
           - web-search-config
         flow:
@@ -2542,12 +2553,29 @@ algorithms:
         description: |
           Параллельный запуск поисковых запросов через asyncio.gather.
 
-          Запускаем одновременно:
-          - search-price-serper (ВСЕГДА)
-          - search-weight-serper (только если search_weight = true)
+          Запускаем одновременно (только если флаг = true):
+          - search-price-serper (если search_price = true)
+          - search-weight-serper (если search_weight = true)
 
           Важно: return_exceptions=True — независимая обработка ошибок.
-          Ошибка поиска цены НЕ блокирует поиск веса и наоборот.
+
+          Граничные случаи:
+          - Оба флага = false: Warning + early exit (аномалия,
+            Orchestrator не должен вызывать модуль без цели)
+
+          Обработка ошибок asyncio.gather:
+          - RETRYABLE (429, 500, 502, 503, 504, timeout, network):
+            - Retry весь run-searches с exponential backoff
+            - max_retries = 5
+          - FATAL (400, 401, 403):
+            - FAIL артикул немедленно, статус "error"
+          - Смешанный результат (один OK, один exception):
+            - Использовать успешный результат
+            - Логировать failed поиск
+
+          Важно: "error" ≠ "not_found".
+          Error = не смогли выполнить поиск.
+          Not_found = поиск выполнен, результатов нет.
 
           Результат: объединённые URL из обоих поисков для скрейпинга.
 
@@ -2564,7 +2592,12 @@ algorithms:
         description: |
           Запрос к Serper.dev для поиска цены OEM в США.
 
-          Запрос: '"{article}" OEM price buy in usa'
+          Вызывается ТОЛЬКО если search_price = true
+          (Orchestrator определил что цена ранее не искалась).
+
+          Подготовка запроса:
+          - Нормализация артикула (удаление спецсимволов)
+          - Запрос: '"{article}" OEM price buy in usa'
 
           Параметры Serper API (в конфиге):
           - num: 10 (количество результатов)
@@ -2572,10 +2605,22 @@ algorithms:
           - hl: "en" (язык)
           - Пагинация: НЕТ (одна страница)
 
+          Exponential Backoff при rate limit:
+          - initial_delay = 1 сек
+          - max_delay = 30 сек
+          - multiplier = 2 (1→2→4→8→16→30)
+          - max_retries = 5
+          - Общее время ~1 минута
+
           Граничные случаи:
           - 0 результатов — успех, пустой список URL (retry НЕ делаем)
-          - Rate limit — exponential backoff до исчерпания
+          - Меньше num результатов — принять как есть, логировать в stats
           - Retry исчерпан — пустой список URL, продолжаем
+
+          Сохранять из ответа Serper:
+          - link (URL)
+          - title (заголовок)
+          - snippet (описание)
 
           Результат: список URL для скрейпинга цен.
 
@@ -2596,14 +2641,17 @@ algorithms:
           Вызывается ТОЛЬКО если search_weight = true
           (Orchestrator определил что вес неизвестен в Smart таблице).
 
-          Запрос: '"{article}" weight kg'
-          Примечание: "kg" в запросе для получения метрических единиц.
+          Подготовка запроса:
+          - Нормализация артикула (удаление спецсимволов)
+          - Запрос: '"{article}" weight' (БЕЗ "kg"!)
+          - Причина: "kg" отсекает источники с lb/oz
+          - Конвертация lb→kg на этапе extract-validate-data
 
-          Параметры: аналогично search-price-serper (в конфиге).
+          Параметры и Backoff: аналогично search-price-serper (в конфиге).
 
           Граничные случаи:
           - 0 результатов — успех, пустой список
-          - Ошибка — повторные попытки до лимита
+          - Меньше num результатов — принять как есть, логировать
           - Retry исчерпан — пустой список URL
 
           Результат: список URL для скрейпинга веса.
@@ -2626,14 +2674,19 @@ algorithms:
           1. Дедупликация по домену + path (query string игнорируется)
              - Query params часто содержат tracking
              - Path определяет товар
-          2. Приоритетные домены ПЕРВЫМИ (в конфиге):
-             - rockauto.com, amazon.com, partzilla.com, boats.net
-          3. Ограничение: SCRAPFLY_MAX_PAGES = 5 страниц
+          2. Приоритетные домены ПЕРВЫМИ (порядок по списку в конфиге):
+             - rockauto.com > amazon.com > partzilla.com > boats.net
+          3. Остальные URL — по позиции в выдаче Serper (релевантность Google)
+          4. Ограничение: SCRAPFLY_MAX_PAGES = 5 страниц
 
-          Оптимизация при дубликатах URL:
-          - URL пришёл из price и weight поисков
-          - Один вызов Scrapfly с комбинированным промптом
-          - Экономит credits, извлекает ОБА результата
+          Промпты для Scrapfly — ДВА ОТДЕЛЬНЫХ (НЕ комбинированный!):
+          - Один промпт для цены
+          - Отдельный промпт для веса
+          - Причина: качество извлечения > экономия credits
+
+          Если URL дублируется (из price и weight поисков):
+          - Два вызова Scrapfly с разными промптами
+          - НЕ один комбинированный вызов
 
           Важно:
           - ВСЕГДА скрейпим SCRAPFLY_MAX_PAGES страниц
@@ -3361,8 +3414,14 @@ docs:
       - SERPER_NUM_RESULTS = 10 (результатов на запрос)
       - SERPER_GL = "us" (страна)
       - SERPER_HL = "en" (язык)
-      - SERPER_RETRY_COUNT = 3
-      - SERPER_RETRY_DELAY = 2.0 сек
+
+      SERPER BACKOFF (exponential backoff при rate limit):
+      - SERPER_BACKOFF_INITIAL = 1.0 сек (начальная задержка)
+      - SERPER_BACKOFF_MAX = 30.0 сек (максимальная задержка)
+      - SERPER_BACKOFF_MULTIPLIER = 2 (1→2→4→8→16→30)
+      - SERPER_MAX_RETRIES = 5 (максимум попыток)
+      - SERPER_RETRYABLE_CODES = [429, 500, 502, 503, 504]
+      - SERPER_FATAL_CODES = [400, 401, 403]
 
       SCRAPFLY (семафор на API-запросы):
       - SCRAPFLY_API_KEY: ключ API
@@ -3398,16 +3457,26 @@ docs:
       - hl: "en" (язык английский)
       - num: 10 (количество результатов)
 
+      ПОДГОТОВКА ЗАПРОСА:
+      - Нормализация артикула (удаление спецсимволов)
+
       ФОРМАТ ЗАПРОСА (цена):
       q = '"{article}" OEM price buy in usa'
 
       ФОРМАТ ЗАПРОСА (вес):
-      q = '"{article}" weight kg'
+      q = '"{article}" weight'
+      (БЕЗ "kg" — отсекает источники с lb/oz, конвертация в extraction)
+
+      СОХРАНЯТЬ ИЗ ОТВЕТА:
+      - link (URL)
+      - title (заголовок)
+      - snippet (описание)
 
       ОБРАБОТКА ОШИБОК:
-      - 429 Too Many Requests: retry с exponential backoff
-      - 5xx Server Error: retry 3 раза
-      - Другие ошибки: fail, пустой список URL
+      - RETRYABLE (429, 500, 502, 503, 504): exponential backoff
+        - initial=1сек, max=30сек, multiplier=2, max_retries=5
+      - FATAL (400, 401, 403): fail немедленно, статус "error"
+      - 0 результатов: успех, пустой список (НЕ retry)
 
       СТОИМОСТЬ:
       - 2500 бесплатных запросов/месяц
@@ -3438,9 +3507,9 @@ docs:
       "Extract product weight for article {article}.
        Return JSON: {weight, unit}"
 
-      КОМБИНИРОВАННЫЙ ПРОМПТ (если URL из обоих запросов):
-      "Extract product info for article {article}.
-       Return JSON: {price, currency, is_oem, brand, weight, unit}"
+      ВАЖНО: Два ОТДЕЛЬНЫХ промпта (НЕ комбинированный!)
+      Причина: качество извлечения > экономия credits.
+      Если URL дублируется — два вызова с разными промптами.
 
       ОБРАБОТКА ОШИБОК:
       - 503 / 429: бесконечное ожидание (10 сек интервал)

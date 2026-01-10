@@ -270,5 +270,83 @@ AGENT1_KEYWORDS_EN: list[str] = [
 
 
 # OEM бренды (производители оригинальных запчастей)
-# Placeholder — будет заполнен позже
-OEM_BRANDS: list[str] = []
+# Используется для валидации и классификации
+OEM_BRANDS: set[str] = {
+    # Автоконцерны VAG
+    'AUDI', 'VOLKSWAGEN', 'VW', 'VAG', 'SKODA', 'SEAT', 'PORSCHE', 'LAMBORGHINI',
+    'BENTLEY', 'BUGATTI',
+    # Mercedes/Daimler
+    'MERCEDES', 'MERCEDES BENZ', 'BENZ', 'MAYBACH', 'AMG',
+    # BMW Group
+    'BMW', 'MINI', 'ROLLS ROYCE',
+    # Toyota Group
+    'TOYOTA', 'LEXUS',
+    # Nissan/Renault
+    'NISSAN', 'INFINITI',
+    # Honda
+    'HONDA', 'ACURA',
+    # Японские
+    'MAZDA', 'SUZUKI', 'MITSUBISHI', 'SUBARU', 'ISUZU', 'DAIHATSU',
+    # Корейские
+    'HYUNDAI', 'KIA', 'DAEWOO', 'SSANGYONG',
+    # GM
+    'CHEVROLET', 'CADILLAC', 'GMC', 'BUICK',
+    # Chrysler/Stellantis
+    'CHRYSLER', 'DODGE', 'JEEP', 'RAM',
+    # Ford
+    'FORD', 'LINCOLN',
+    # Stellantis Europe
+    'OPEL', 'VAUXHALL', 'PEUGEOT', 'CITROEN', 'DS', 'ALFA ROMEO', 'FIAT', 'LANCIA', 'MASERATI',
+    # Renault
+    'RENAULT', 'DACIA',
+    # Итальянские премиум
+    'FERRARI', 'ASTON MARTIN',
+    # Британские
+    'JAGUAR', 'LAND ROVER', 'RANGE ROVER',
+    # Скандинавские
+    'VOLVO', 'SAAB',
+    # Китайские
+    'GEELY', 'CHERY', 'HAVAL', 'GREAT WALL', 'BYD', 'MG', 'LIFAN', 'FAW', 'BAIC', 'JAC', 'ZOTYE', 'GONOW',
+    # Азиатские
+    'PROTON', 'PERODUA', 'TATA', 'MAHINDRA',
+    # Грузовые
+    'HINO', 'SCANIA', 'MAN', 'IVECO', 'DAF',
+    # OEM производители запчастей — тормоза
+    'BOSCH', 'BREMBO', 'FERODO', 'TEXTAR', 'JURID', 'BENDIX', 'NISSIN', 'ATE', 'TRW', 'AKEBONO', 'ADVICS',
+    # OEM — подвеска/рулевое
+    'ZF', 'LEMFOERDER', 'LEMFORDER', 'FEBEST', 'CTR', 'KYB', 'MONROE', 'BILSTEIN', 'KAYABA',
+    # OEM — сцепление/трансмиссия
+    'LUK', 'SACHS', 'AISIN', 'SCHAEFFLER',
+    # OEM — электрика/зажигание
+    'HELLA', 'VDO', 'DELPHI', 'DENSO', 'NGK', 'BERU', 'VALEO', 'HITACHI', 'OSRAM', 'PHILIPS',
+    'PIERBURG', 'WAHLER', 'SIEMENS', 'SIMENS',
+    # OEM — фильтры
+    'MAHLE', 'KNECHT', 'MANN', 'HENGST', 'FILTRON', 'WIX', 'K&N',
+    # OEM — охлаждение
+    'NISSENS',
+    # OEM — приводные ремни
+    'DAYCO', 'GATES', 'CONTINENTAL', 'INA',
+    # OEM — aftermarket quality
+    'FEBI', 'MEYLE', 'SWAG', 'MAPCO', 'TOPRAN', 'HERTH+BUSS', 'HANS PRIES', 'VAICO',
+    # OEM — турбины
+    'BORGWARNER', 'GARRETT', 'HOLSET',
+    # OEM — подшипники
+    'NTN', 'NSK', 'SKF', 'TIMKEN',
+    # OEM — выхлоп
+    'BOSAL', 'WALKER',
+    # OEM — уплотнения
+    'NOK', 'SUMITOMO',
+    # Масла и жидкости
+    'MOBIL', 'CASTROL', 'SHELL', 'TOTAL', 'LIQUI MOLY', 'MOTUL', 'RAVENOL', 'PETRONAS', 'FUCHS',
+    'ENEOS', 'IDEMITSU', 'ZIC',
+    # Прочие OEM
+    'ERSA', 'HENGSTLER',
+    # Powersports / BRP
+    'BRP', 'CAN AM', 'CAN-AM', 'CANAM', 'SEA DOO', 'SEA-DOO', 'SEADOO',
+    'SKI DOO', 'SKI-DOO', 'SKIDOO', 'LYNX', 'OUTLANDER', 'MAVERICK', 'SPARK',
+    'COMMANDER', 'DEFENDER', 'RENEGADE', 'SUMMIT', 'XPS', 'LINQ', 'G3',
+    'CAN AM SPYDER', 'SPYDER', 'RYKER', 'ROTAX', 'EVINRUDE', 'SEA', 'DOO',
+    # Marine / Mercury
+    'MERCURY', 'MERCURY MARINE', 'QUICKSILVER', 'VESSELVIEW', 'SMARTCRAFT',
+    'ACTIVE TRIM', 'DTS', 'NMEA',
+}

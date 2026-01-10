@@ -12,12 +12,17 @@
     --all, -a           Показать все алгоритмы включая hidden: true
     --validate, -v      Только проверка связности (без генерации)
     --force, -f         Принудительная генерация даже при ошибках
+    --code-detail, -cd  Режим детализации: рендерить из code_details/
+                        Без аргумента — все YAML из code_details/
+                        С файлом — только указанный (task-3.2.yaml, wave-3.yaml)
 
 Примеры:
     python generate_flowchart.py                        # Полная диаграмма
     python generate_flowchart.py --wave 3               # Только волна 3
     python generate_flowchart.py --pack pack-avito-fetch  # Только PACK
     python generate_flowchart.py --validate             # Проверка связности
+    python generate_flowchart.py --code-detail          # Все детальные из code_details/
+    python generate_flowchart.py --code-detail task-3.2.yaml  # Конкретный файл
 """
 
 import yaml
@@ -48,6 +53,9 @@ def parse_args():
                         help='Принудительная генерация даже при изоляции (по умолчанию блокируется!)')
     parser.add_argument('--json', action='store_true',
                         help='Вывод результата в JSON')
+    parser.add_argument('--code-detail', '-cd', nargs='?', const='ALL', default=None,
+                        metavar='FILE',
+                        help='Режим детализации: без аргумента — все из code_details/, с файлом — только указанный')
     return parser.parse_args()
 
 
@@ -938,6 +946,132 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
 
 
 # ═══════════════════════════════════════════════════════════════
+# CODE-DETAIL РЕЖИМ
+# ═══════════════════════════════════════════════════════════════
+
+def render_code_detail_file(yaml_path: Path, output_path: Path) -> bool:
+    """Рендерить один YAML файл из code_details/ в Mermaid.
+
+    Args:
+        yaml_path: Путь к YAML файлу
+        output_path: Путь для сохранения .md файла
+
+    Returns:
+        True если успешно, False при ошибке
+    """
+    if not yaml_path.exists():
+        print(f"  ✗ Файл не найден: {yaml_path}")
+        return False
+
+    try:
+        with open(yaml_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+    except Exception as e:
+        print(f"  ✗ Ошибка чтения {yaml_path}: {e}")
+        return False
+
+    if not data:
+        print(f"  ✗ Пустой файл: {yaml_path}")
+        return False
+
+    # Получаем meta информацию для заголовка
+    meta = data.get("meta", {})
+    source_type = meta.get("type", "unknown")
+    source = meta.get("source", yaml_path.stem)
+
+    # Генерируем Mermaid используя существующую функцию
+    # code_details YAML имеет тот же формат что и algorithms.yaml
+    # По умолчанию скрываем hidden: true, --all для показа всех
+    mermaid_code = generate_mermaid(data, show_all=args.all)
+
+    # Заменяем стандартный заголовок на специфичный для code-detail
+    if source_type == "task":
+        header = f"# CODE FLOWCHART — Task {source} 🔍"
+    elif source_type == "wave":
+        header = f"# CODE FLOWCHART — Wave {source} 🔍"
+    elif source_type == "file":
+        header = f"# CODE FLOWCHART — {source} 🔍"
+    else:
+        header = f"# CODE FLOWCHART — {yaml_path.stem} 🔍"
+
+    # Заменяем заголовок
+    lines = mermaid_code.split("\n")
+    if lines and lines[0].startswith("# FLOWCHART"):
+        lines[0] = header
+    mermaid_code = "\n".join(lines)
+
+    # Сохраняем
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(mermaid_code)
+
+    return True
+
+
+def run_code_detail_mode(code_detail_arg: str) -> int:
+    """Запуск режима code-detail.
+
+    Args:
+        code_detail_arg: 'ALL' для всех файлов или имя конкретного файла
+
+    Returns:
+        Exit code (0 = успех)
+    """
+    CODE_DETAILS_DIR = BASE_DIR / "code_details"
+
+    if not CODE_DETAILS_DIR.exists():
+        print(f"Директория не найдена: {CODE_DETAILS_DIR}")
+        print("Создайте её и добавьте YAML файлы через скилл /code-flowchart")
+        return 1
+
+    if code_detail_arg == "ALL":
+        # Рендерим все YAML файлы
+        yaml_files = sorted(CODE_DETAILS_DIR.glob("*.yaml"))
+
+        if not yaml_files:
+            print(f"Нет YAML файлов в {CODE_DETAILS_DIR}")
+            print("Используйте скилл /code-flowchart для создания детальных диаграмм")
+            return 0
+
+        print(f"Режим code-detail: рендеринг {len(yaml_files)} файлов из {CODE_DETAILS_DIR.name}/")
+        print()
+
+        success_count = 0
+        for yaml_file in yaml_files:
+            output_file = yaml_file.with_suffix(".md")
+            print(f"  {yaml_file.name}", end=" ")
+
+            if render_code_detail_file(yaml_file, output_file):
+                print(f"→ {output_file.name} ✓")
+                success_count += 1
+            else:
+                print("✗")
+
+        print()
+        print(f"Готово: {success_count}/{len(yaml_files)} файлов")
+        return 0 if success_count == len(yaml_files) else 1
+
+    else:
+        # Рендерим конкретный файл
+        # Поддерживаем: task-3.2.yaml, wave-3.yaml, или полный путь
+        if code_detail_arg.endswith(".yaml"):
+            filename = code_detail_arg
+        else:
+            filename = f"{code_detail_arg}.yaml"
+
+        yaml_path = CODE_DETAILS_DIR / filename
+        output_path = yaml_path.with_suffix(".md")
+
+        print(f"Режим code-detail: {filename}")
+
+        if render_code_detail_file(yaml_path, output_path):
+            print(f"Готово: {output_path}")
+            return 0
+        else:
+            return 1
+
+
+# ═══════════════════════════════════════════════════════════════
 # ВАЛИДАЦИЯ СВЯЗНОСТИ
 # ═══════════════════════════════════════════════════════════════
 
@@ -1591,6 +1725,17 @@ def print_connectivity_report(result: dict):
 
 def main():
     """Главная функция"""
+
+    # ═══════════════════════════════════════════════════════════════
+    # РЕЖИМ: CODE-DETAIL (отдельный путь, не использует algorithms.yaml)
+    # ═══════════════════════════════════════════════════════════════
+    if args.code_detail is not None:
+        exit_code = run_code_detail_mode(args.code_detail)
+        sys.exit(exit_code)
+
+    # ═══════════════════════════════════════════════════════════════
+    # СТАНДАРТНЫЙ РЕЖИМ (algorithms.yaml)
+    # ═══════════════════════════════════════════════════════════════
     print(f"Загрузка: {YAML_PATH}")
     data = load_yaml()
 

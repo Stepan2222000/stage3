@@ -1,6 +1,6 @@
 ---
 name: task-context
-description: Создаёт готовый план реализации для task/PACK/волны из algorithms.yaml. Работает АВТОНОМНО.
+description: Создаёт готовый план реализации для task/PACK/волны из .claude/our/algorithms.yaml. Работает АВТОНОМНО.
 model: opus
 tools: Read, Glob, Grep, Bash, Write
 ---
@@ -35,7 +35,7 @@ tools: Read, Glob, Grep, Bash, Write
 ```
 ⚠️ АРХИТЕКТУРА WORKFLOW:
 
-algorithms.yaml
+.claude/our/algorithms.yaml
      │
      ▼
   [ТЫ — task-context]  ← анализируешь YAML и код
@@ -45,12 +45,12 @@ algorithms.yaml
      │
      ▼
   [implement]  ← читает ТОЛЬКО план из .claude/context/
-     │           НЕ читает algorithms.yaml!
+     │           НЕ читает .claude/our/algorithms.yaml!
      ▼
 Реализация кода
 ```
 
-**implement НЕ ЧИТАЕТ algorithms.yaml!**
+**implement НЕ ЧИТАЕТ .claude/our/algorithms.yaml!**
 Он работает ИСКЛЮЧИТЕЛЬНО по твоему плану.
 
 **Это значит:**
@@ -87,7 +87,7 @@ OUT OF SCOPE: остальные задачи — только сводка "Н�
 ### Шаг 2: Сбор данных из YAML
 
 ```
-Read algorithms.yaml
+Read .claude/our/algorithms.yaml
 ```
 
 Найди ВСЕ шаги по запросу:

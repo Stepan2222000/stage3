@@ -1,8 +1,8 @@
 # CLAUDE
 
-`algorithms.yaml` и CLAUDE.md обновляются по мере реализации. Фиксировать: структуру проекта, изменения алгоритмов, новые зависимости, архитектурные решения.
+`.claude/our/algorithms.yaml` и CLAUDE.md обновляются по мере реализации. Фиксировать: структуру проекта, изменения алгоритмов, новые зависимости, архитектурные решения.
 
-**Правила:** при изменении кода → обновить YAML → запустить `python generate_flowchart.py` → использовать маркеры `@alg:` в коде.
+**Правила:** при изменении кода → обновить YAML → запустить `python .claude/our/generate_flowchart.py` → использовать маркеры `@alg:` в коде.
 
 ---
 
@@ -34,7 +34,7 @@
 ```
 /detail → /yaml-build → /task-context → /implement → /validate
     ↓          ↓             ↓              ↓            ↓
- вопросы    YAML        контекст         код        проверка
+ вопросы    YAML          план           код        проверка
 ```
 
 ---
@@ -78,7 +78,7 @@ exit-need-avito:      exit-need-avito:
 Справочники (📚 в диаграмме). В шаге: `docs: doc-id`. В секции docs: `title` + `content`. ID в kebab-case.
 
 ## После изменения YAML
-`python generate_flowchart.py` (файл УЖЕ существует, не создавать новый!). Проверить: нет ошибок, FLOWCHART.md обновился, Mermaid рендерится.
+`python .claude/our/generate_flowchart.py` (файл УЖЕ существует, не создавать новый!). Проверить: нет ошибок, .claude/our/FLOWCHART.md обновился, Mermaid рендерится.
 
 ## Маркеры в коде (@alg)
 Формат: `@alg: algorithm-name/step-name`. **ОДИН маркер = ОДИН метод = ОДИН файл.** На реализации, не на обёртке.
@@ -95,7 +95,7 @@ async def create_session(self, total_items: int) -> int:
 
 ---
 
-## Структура algorithms.yaml
+## Структура .claude/our/algorithms.yaml
 ```yaml
 meta:
   project: название-проекта
@@ -178,8 +178,8 @@ Runner создаётся Claude Code и хранится в `.claude/runners/`:
 
 ### Разделение сессий
 task-context и implement — **РАЗНЫЕ сессии**:
-1. `/task-context` → сохраняет контекст в `.claude/context/`
-2. (новая сессия) `/implement` → читает из `.claude/context/`
+1. `/task-context` → создаёт ГОТОВЫЙ план в `.claude/context/`
+2. (новая сессия) `/implement` → читает план НАПРЯМУЮ из `.claude/context/`
 
 ### Trace и логирование
 - **БД** — основное хранилище (timestamp, step_id, input, result/error)
@@ -217,7 +217,7 @@ impl: |
 | `exit` | rounded | выходы |
 | `warning` | rectangle | ожидание |
 
-Стили в `generate_flowchart.py` (DEFAULT_STYLES).
+Стили в `.claude/our/generate_flowchart.py` (DEFAULT_STYLES).
 
 ## Антипаттерны
 - Изолированные алгоритмы (всё связано!)
@@ -235,7 +235,7 @@ impl: |
 
 ## DDD-подход: Бизнес-язык в descriptions
 
-**algorithms.yaml — СПЕЦИФИКАЦИЯ БИЗНЕС-ЛОГИКИ.** Проверка: "Поймёт ли бизнес-аналитик?"
+**.claude/our/algorithms.yaml — СПЕЦИФИКАЦИЯ БИЗНЕС-ЛОГИКИ.** Проверка: "Поймёт ли бизнес-аналитик?"
 
 | ❌ Запрещено | ✅ Разрешено |
 |-------------|-------------|
@@ -273,22 +273,35 @@ description: |
 
 | Скилл | Синтаксис | Назначение |
 |-------|-----------|------------|
-| `/implement` | `3.2`, `3.1 3.2 3.3`, `W3` | **Главный.** Контекст → код + @alg: → авто-validate |
-| `/validate` | ``, `agent-1`, `agent-1 3.2` | 2-4 субагента проверяют код↔YAML, отчёт, исправления |
+| `/implement` | `.claude/context/task-3.2.md` | **Главный.** План → код + @alg: → runner → субагенты code-validator → YAML |
+| `/validate` | ``, `agent-1`, `agent-1 3.2` | Ручная валидация: 2-4 субагента проверяют код↔YAML |
 | `/spec-to-yaml` | спецификация | Создаёт description, task, title, type, flow, docs. НЕ создаёт impl |
-| `/task-context` | `3.2`, `W3` | Контекст: полная инфо по задаче, сводка связанных |
+| `/task-context` | `3.2`, `W3` | Готовый план реализации (implement читает напрямую) |
 | `/sync` | шаг | Синхронизация кода с YAML |
 
 ## Субагенты (вызываются Claude Code)
 
 | Субагент | Файл | Модель | Назначение |
 |----------|------|--------|------------|
-| `task-context` | `.claude/agents/task-context.md` | Opus | Контекст: description, impl, docs, файлы, связанные задачи |
+| `task-context` | `.claude/agents/task-context.md` | Opus | Создаёт готовый план реализации из YAML (не просто контекст!) |
 | `code-validator` | `.claude/agents/code-validator.md` | Opus | Анализ код↔YAML: привязки, соответствие description, ошибки с цитатами |
 
 ## Workflow реализации
 
-`/implement 3.2` → task-context (контекст) → вопросы? → код + @alg: → /validate (авто) → 2-4 code-validator → отчёт → подтверждение → исправления
+```
+/task-context 3.2                      → готовый план в .claude/context/
+/implement .claude/context/task-3.2.md → читает план → код + @alg:
+                                       → runner (практическая проверка)
+                                       → 2-4 субагента code-validator
+                                       → YAML (impl_status: full)
+```
+
+**Архитектура:**
+- `/task-context` создаёт ГОТОВЫЙ план (не просто контекст)
+- `/implement` читает план НАПРЯМУЮ (без промежуточных субагентов для планирования)
+- `/implement` САМА вызывает субагентов code-validator после runner'а
+- YAML обновляется ТОЛЬКО после успешной валидации
+- Если в плане есть "Неясности" — implement спрашивает пользователя
 
 **Принципы:** Claude Code — координатор, субагенты — ресерчеры (параллельно), пользователь — арбитр.
 

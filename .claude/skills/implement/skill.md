@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Реализация PACK/task из algorithms.yaml. Работает АВТОНОМНО часами до результата."
+description: "Реализация PACK/task из .claude/our/algorithms.yaml. Работает АВТОНОМНО часами до результата."
 invocation: user
 arguments:
   - name: plan_path
@@ -348,7 +348,7 @@ step-name:
 
 Затем запусти:
 ```bash
-python generate_flowchart.py
+python .claude/our/generate_flowchart.py
 ```
 
 ---
@@ -423,7 +423,7 @@ PACK/task завершён когда:
 Шаг 9: YAML (ТОЛЬКО после успешной валидации!)
 [ ] impl_status: full у всех task'ов?
 [ ] verified: true добавлено?
-[ ] generate_flowchart.py запущен?
+[ ] .claude/our/generate_flowchart.py запущен?
 
 Шаг 10: Финализация
 [ ] Сообщил пользователю о завершении?

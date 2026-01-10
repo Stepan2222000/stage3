@@ -1,6 +1,6 @@
 ---
 name: task-context
-description: "Генерирует план реализации для task из algorithms.yaml"
+description: "Генерирует план реализации для task из .claude/our/algorithms.yaml"
 invocation: user
 arguments:
   - name: task

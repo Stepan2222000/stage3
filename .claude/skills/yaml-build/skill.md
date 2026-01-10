@@ -1,11 +1,11 @@
 ---
 name: yaml-build
-description: "Создаёт и дополняет algorithms.yaml из спецификаций, файлов детализации и произвольных источников."
+description: "Создаёт и дополняет .claude/our/algorithms.yaml из спецификаций, файлов детализации и произвольных источников."
 ---
 
 # yaml-build
 
-**algorithms.yaml — спецификация бизнес-логики, НЕ документация.**
+**.claude/our/algorithms.yaml — спецификация бизнес-логики, НЕ документация.**
 
 | Принцип | Суть |
 |---------|------|
@@ -719,7 +719,7 @@ step-name:
 10. YAML без показа плана
 11. Orchestrator НЕ первый в YAML
 12. Модуль-координатор в capability-волне
-13. `--force` в generate_flowchart.py
+13. `--force` в .claude/our/generate_flowchart.py
 
 ---
 
@@ -748,10 +748,10 @@ notes:
 
 # ⛔ ФИНАЛЬНЫЙ ШАГ (БЛОКИРУЮЩИЙ)
 
-**После ЛЮБОГО изменения algorithms.yaml выполни:**
+**После ЛЮБОГО изменения .claude/our/algorithms.yaml выполни:**
 
 ```bash
-python generate_flowchart.py
+python .claude/our/generate_flowchart.py
 ```
 
 | Правило | Пояснение |

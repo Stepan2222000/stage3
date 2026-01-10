@@ -1,6 +1,6 @@
 # Детализация: Волна 3 (Web Search)
 
-**Статус:** 59/60 закрыто | 1 пропущен | **ЗАВЕРШЕНО** | **Дата:** 2026-01-10
+**Статус:** 74/75 закрыто | 1 пропущен | **ЗАВЕРШЕНО** | **Итерация:** 4 | **Дата:** 2026-01-10
 
 **Scope:** task 3.1-3.10 | pack-websearch-serper, pack-websearch-scrapfly, pack-websearch-save
 
@@ -455,7 +455,17 @@ SCRAPFLY_API_KEY: str         # API ключ Scrapfly
 SERPER_RESULTS_COUNT: int = 10      # num результатов
 SERPER_GL: str = "us"               # страна
 SERPER_HL: str = "en"               # язык
-SERPER_RETRY_COUNT: int = 3         # попытки при ошибке
+SERPER_SEMAPHORE: int = 5           # глобальный лимит параллельных запросов
+```
+
+### Serper Backoff (итерация 4)
+```
+SERPER_BACKOFF_INITIAL: float = 1.0    # начальная задержка
+SERPER_BACKOFF_MAX: float = 30.0       # максимальная задержка
+SERPER_BACKOFF_MULTIPLIER: int = 2     # множитель (1→2→4→8→16→30)
+SERPER_MAX_RETRIES: int = 5            # максимум попыток
+SERPER_RETRYABLE_CODES: list = [429, 500, 502, 503, 504]
+SERPER_FATAL_CODES: list = [400, 401, 403]
 ```
 
 ### Scrapfly параметры
@@ -518,6 +528,13 @@ PRIORITY_DOMAINS: list[str] = [
 17. **Lock** — asyncio.Lock + context manager
 18. **Статусы** — searched_no_valid_price, searched_all_failed
 
+### Итерация 4 — дополнения
+19. **Два отдельных промпта** — НЕ комбинированный (качество > экономия credits)
+20. **Запрос веса** — без "kg" (просто `"{article}" weight`), конвертация в extraction
+21. **Lock таймаут** — 300 сек, очистка сразу после release
+22. **Early exit** — если оба флага = false, warning + выход
+23. **Формат Serper** — сохранять link + title + snippet
+
 ---
 
 ## Граничные случаи
@@ -526,8 +543,10 @@ PRIORITY_DOMAINS: list[str] = [
 | Ситуация | Действие |
 |----------|----------|
 | 0 результатов | Успех, пустой список URL |
-| Rate limit | Exponential backoff, потом fail |
-| Ошибка API | Retry до лимита, потом fail |
+| 429, 5xx (RETRYABLE) | Exponential backoff (1→2→4→8→16→30), max 5 retry |
+| 400, 401, 403 (FATAL) | Fail немедленно, статус "error" |
+| Оба поиска exception | Fail артикул, статус "error" (не "not_found"!) |
+| Меньше num результатов | Принять как есть + логировать в stats |
 
 ### Scrapfly
 | Ситуация | Действие |
@@ -592,4 +611,159 @@ scrapfly_credits_used: int
 
 ---
 
-*Детализация завершена. Готово к реализации через `/implement W3`.*
+# ИТЕРАЦИЯ 4 — Углублённый анализ задач 3.1-3.5 (pack-websearch-serper)
+**Дата:** 2026-01-10
+**Фокус:** Неочевидные проблемы в логике Serper-поиска и Lock-механизма
+
+---
+
+## Вопрос 61: [ЗАКРЫТ]
+**Тема:** Таймаут на ожидание Lock
+**Шаг:** web-search/start
+**Решение:** Таймаут = WEB_SEARCH_ARTICLE_TIMEOUT (300 сек). Если не дождались — skip артикул с ошибкой "lock_timeout".
+
+---
+
+## Вопрос 62: [ЗАКРЫТ]
+**Тема:** Очистка locks из памяти
+**Шаг:** web-search/start
+**Решение:** Удалять lock сразу после release. `del locks[article]` в finally блоке. Объект Lock не переиспользуется.
+
+---
+
+## Вопрос 63: [ЗАКРЫТ]
+**Тема:** Оба флага поиска = false
+**Шаг:** web-search/run-searches
+**Решение:** Warning + early exit. Orchestrator не должен вызывать модуль без цели. Логируем как аномалию.
+
+---
+
+## Вопрос 64: [ЗАКРЫТ]
+
+**Тема:** Оба поиска вернули exception
+
+**Шаг:** web-search/run-searches
+
+**Решение:** Классифицировать тип exception и обрабатывать по-разному:
+
+### Типы ошибок Serper API (по результатам исследования)
+
+**Временные ошибки (RETRYABLE) — retry с backoff:**
+| HTTP код | Причина | Действие |
+|----------|---------|----------|
+| 429 | Rate limit exceeded | Exponential backoff + retry |
+| 500 | Internal Server Error | Retry после паузы |
+| 502 | Bad Gateway | Retry после паузы |
+| 503 | Service Unavailable | Retry после паузы |
+| 504 | Gateway Timeout | Retry после паузы |
+| Timeout | Наш таймаут | Retry 1-2 раза |
+| Network | Сетевая ошибка | Retry 1-2 раза |
+
+**Постоянные ошибки (FATAL) — fail немедленно:**
+| HTTP код | Причина | Действие |
+|----------|---------|----------|
+| 400 | Bad Request (наша ошибка) | FAIL, статус "error" |
+| 401 | Invalid API key | FAIL, статус "error" |
+| 403 | Unauthorized / Credits exhausted | FAIL, статус "error" |
+
+### Алгоритм обработки
+
+```
+1. Проверить тип exception для КАЖДОГО результата gather
+2. Если хотя бы один FATAL (400/401/403):
+   → FAIL весь артикул, статус "error"
+   → Логировать причину (ключ/credits/параметры)
+3. Если все RETRYABLE (429/5xx/timeout/network):
+   → Retry весь run-searches с exponential backoff
+   → max_retries = 3
+4. После исчерпания retry:
+   → FAIL, статус "error" (не "not_found"!)
+5. Смешанные результаты (один OK, один exception):
+   → Использовать успешный результат
+   → Логировать failed поиск
+```
+
+### Rate limits Serper (для backoff)
+- Starter: 50 req/sec
+- Standard: 100 req/sec
+- Scale: 200 req/sec
+- Ultimate: 300 req/sec
+
+### Константы в config.py
+```
+SERPER_RETRYABLE_CODES = [429, 500, 502, 503, 504]
+SERPER_FATAL_CODES = [400, 401, 403]
+SERPER_MAX_RETRIES = 3
+```
+
+**Ключевое отличие:** "error" ≠ "not_found". Error = не смогли выполнить поиск. Not_found = поиск выполнен, результатов нет.
+
+---
+
+## Вопрос 65: [ЗАКРЫТ]
+**Тема:** Артикул содержит кавычки
+**Шаг:** web-search/search-price-serper
+**Решение:** Нормализация артикула (удаление спецсимволов) перед формированием запроса. Та же функция что для fuzzy matching.
+---
+
+## Вопрос 66: [ЗАКРЫТ]
+**Тема:** "kg" в запросе веса отсекает источники
+**Шаг:** web-search/search-weight-serper
+**Решение:** Убрать "kg" из запроса. Искать просто '"{article}" weight'. Конвертация lb→kg на этапе extract-validate-data.
+---
+
+## Вопрос 67: [ОТКЛОНЕНО]
+**Тема:** Query string содержит ID товара
+**Шаг:** web-search/merge-prioritize-urls
+**Решение:** Игнорируем этот случай. Текущая логика (дедупликация по домену + path) остаётся без изменений.
+---
+
+## Вопрос 68: [ЗАКРЫТ]
+**Тема:** Порядок внутри приоритетных доменов
+**Шаг:** web-search/merge-prioritize-urls
+**Решение:** Порядок определяется списком в конфиге. rockauto > amazon > partzilla > boats.
+---
+
+## Вопрос 69: [ЗАКРЫТ]
+**Тема:** Serper вернул меньше результатов чем num
+**Шаг:** web-search/search-price-serper
+**Решение:** Принять как есть + логировать в stats (urls_returned vs num). Частичный результат лучше чем ничего.
+---
+
+## Вопрос 70: [ОТКЛОНЕНО]
+**Тема:** Serper вернул shortened URL
+**Шаг:** web-search/merge-prioritize-urls
+**Решение:** Не обрабатываем. Scrapfly сам обработает редиректы. Приоритизация по реальному домену не критична.
+---
+
+## Вопрос 71: [ЗАКРЫТ]
+**Тема:** Конкретные значения Exponential Backoff
+**Шаг:** web-search/search-price-serper
+**Решение:** initial_delay=1сек, max_delay=30сек, multiplier=2, max_retries=5. Последовательность: 1→2→4→8→16→30. Общее время ~1 минута.
+
+---
+
+## Вопрос 72: [ЗАКРЫТ]
+**Тема:** SERPER_SEMAPHORE — детали работы
+**Шаг:** web-search (overview)
+**Решение:** Глобальный семафор на все запросы. Значение = 5. Rate limit Serper считается по аккаунту.
+---
+
+## Вопрос 73: [ЗАКРЫТ]
+**Тема:** Комбинированный промпт — качество
+**Шаг:** web-search/merge-prioritize-urls
+**Решение:** Два отдельных промпта. Качество важнее экономии credits. Один промпт для цены, отдельный для веса.
+---
+
+## Вопрос 74: [ЗАКРЫТ]
+**Тема:** Выбор URL при превышении лимита
+**Шаг:** web-search/merge-prioritize-urls
+**Решение:** Порядок в результатах Serper (релевантность Google). Приоритетные первыми, остальные по позиции в выдаче.
+---
+
+## Вопрос 75: [ЗАКРЫТ]
+**Тема:** Формат ответа Serper — используемые поля
+**Шаг:** web-search/search-price-serper
+**Решение:** Сохранять link + title + snippet. Для debugging и возможного pre-filtering в будущем.
+---
+

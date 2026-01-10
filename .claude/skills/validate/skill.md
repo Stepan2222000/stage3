@@ -98,7 +98,7 @@ Task tool (параллельно, несколько вызовов в одно
 
 **Все субагенты одинаковые:**
 - Тип: `code-validator`
-- Делают один и тот же анализ независимо
+- Делают один и тот же анализ независимо (по одному и тому же коду вообщем (на разные блоки кода запускать не надо))
 - Redundancy повышает надёжность
 
 ---
@@ -332,10 +332,10 @@ step-name:
   verified_date: 2025-12-27  # ДОБАВИТЬ
 ```
 
-### 8.2 Запустить generate_flowchart.py
+### 8.2 Запустить .claude/our/generate_flowchart.py
 
 ```bash
-python generate_flowchart.py
+python .claude/our/generate_flowchart.py
 ```
 
 ### 8.3 Сообщить о завершении
@@ -418,7 +418,7 @@ Task X.Y готов.
 Шаг 8: Финализация
 [ ] impl_status: full?
 [ ] verified: true?
-[ ] generate_flowchart.py запущен?
+[ ] .claude/our/generate_flowchart.py запущен?
 ```
 
 ---
