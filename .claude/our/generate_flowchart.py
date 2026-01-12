@@ -56,6 +56,8 @@ def parse_args():
     parser.add_argument('--code-detail', '-cd', nargs='?', const='ALL', default=None,
                         metavar='FILE',
                         help='Режим детализации: без аргумента — все из code_details/, с файлом — только указанный')
+    parser.add_argument('--show-impl', action='store_true',
+                        help='Показывать детали технической реализации (поле impl)')
     return parser.parse_args()
 
 
@@ -474,7 +476,7 @@ def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", m
             parts.append("<br>".join(desc_parts))
 
     # Impl (техническая реализация) — отделяем линией
-    if "impl" in step_data:
+    if "impl" in step_data and getattr(args, 'show_impl', False):
         impl = step_data["impl"].strip()
         # Показываем ВСЕ строки impl
         impl_lines = impl.split("\n")

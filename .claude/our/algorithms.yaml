@@ -2504,15 +2504,15 @@ algorithms:
       - Scrapfly — AI extraction для извлечения данных со страниц
 
       Режим: PER-ARTICLE (один артикул за вызов).
-      Параллельный поиск цены и веса через asyncio.gather.
+      Параллельный поиск цены и веса (одновременно).
 
       Семафоры на API-запросы (значения из конфига):
       - SERPER_SEMAPHORE — ограничение параллельных запросов к Serper
       - SCRAPFLY_SEMAPHORE — ограничение параллельных запросов к Scrapfly
-      Семафоры защищают от rate limit и перегрузки внешних API.
+      Семафоры защищают от перегрузки внешних API.
 
-      Таймаут: 300 сек на артикул (в конфиге).
-      Исключение: бесконечное ожидание при 503/429 от Scrapfly.
+      Таймаут: параметр в конфиге.
+      Исключение: бесконечное ожидание при перегрузке Scrapfly.
 
       Модуль изолирован: получает флаги от Orchestrator, не знает про Smart таблицу.
     steps:
@@ -2528,64 +2528,65 @@ algorithms:
           - smart_article: идентификатор артикула
           - search_price: bool — нужно ли искать цену
           - search_weight: bool — нужно ли искать вес
-
-          Модуль выполняет только те поиски, которые запросил Orchestrator.
-          Orchestrator определяет флаги на основе наличия данных в БД.
-
-          Защита от дублирования:
-          - Lock в памяти (asyncio.Lock с context manager)
-          - Гарантирует release при любом выходе из блока
-
-          Граничные случаи Lock:
-          - Lock timeout (300 сек) — skip артикул с ошибкой "lock_timeout"
-          - После release — удалить lock из dict (`del locks[article]`)
-          - Lock не переиспользуется между вызовами
         docs:
           - web-search-config
         flow:
-          - run-searches
+          - check-search-flags
+
+      check-search-flags:
+        task: "3.2"
+        pack: "pack-websearch-serper"
+        title: "Проверка флагов поиска"
+        type: decision
+        description: |
+          Проверка какие поиски запрошены Orchestrator'ом.
+
+          Оба флага false — аномалия (модуль вызван без цели).
+          Orchestrator не должен вызывать модуль без указания что искать.
+        flow:
+          - run-searches: "хотя бы один флаг true"
+          - exit-no-search-flags: "оба флага false"
+
+      exit-no-search-flags:
+        task: "3.3"
+        pack: "pack-websearch-serper"
+        title: "EXIT: Нет целей поиска (аномалия)"
+        type: exit
+        description: |
+          Orchestrator вызвал Web Search без указания что искать.
+          Аномалия — логировать предупреждение и вернуть пустой результат.
+        flow:
+          - orchestrator/handle-websearch-anomaly
 
       run-searches:
-        task: "3.2"
+        task: "3.4"
         pack: "pack-websearch-serper"
         title: "Параллельный запуск поисков"
         type: process
         description: |
-          Параллельный запуск поисковых запросов через asyncio.gather.
+          Параллельный запуск поисковых запросов (одновременно).
 
           Запускаем одновременно (только если флаг = true):
           - search-price-serper (если search_price = true)
           - search-weight-serper (если search_weight = true)
 
-          Важно: return_exceptions=True — независимая обработка ошибок.
+          Важно: ошибка в одном поиске не отменяет другой (независимая обработка).
 
-          Граничные случаи:
-          - Оба флага = false: Warning + early exit (аномалия,
-            Orchestrator не должен вызывать модуль без цели)
-
-          Обработка ошибок asyncio.gather:
-          - RETRYABLE (429, 500, 502, 503, 504, timeout, network):
-            - Retry весь run-searches с exponential backoff
-            - max_retries = 5
-          - FATAL (400, 401, 403):
-            - FAIL артикул немедленно, статус "error"
-          - Смешанный результат (один OK, один exception):
-            - Использовать успешный результат
-            - Логировать failed поиск
+          Смешанный результат (один OK, один ошибка):
+          - Использовать успешный результат
+          - Логировать неудачный поиск
 
           Важно: "error" ≠ "not_found".
           Error = не смогли выполнить поиск.
           Not_found = поиск выполнен, результатов нет.
 
           Результат: объединённые URL из обоих поисков для скрейпинга.
-
-          Примечание: в диаграмме показано последовательно,
-          но в реализации — параллельно через asyncio.gather.
         flow:
-          - search-price-serper
+          - search-price-serper: "search_price = true"
+          - search-weight-serper: "search_weight = true"
 
       search-price-serper:
-        task: "3.3"
+        task: "3.5"
         pack: "pack-websearch-serper"
         title: "Поиск цены через Serper"
         type: process
@@ -2600,21 +2601,16 @@ algorithms:
           - Запрос: '"{article}" OEM price buy in usa'
 
           Параметры Serper API (в конфиге):
-          - num: 10 (количество результатов)
-          - gl: "us" (страна)
-          - hl: "en" (язык)
+          - Количество результатов, страна, язык
           - Пагинация: НЕТ (одна страница)
 
-          Exponential Backoff при rate limit:
-          - initial_delay = 1 сек
-          - max_delay = 30 сек
-          - multiplier = 2 (1→2→4→8→16→30)
-          - max_retries = 5
-          - Общее время ~1 минута
+          При перегрузке API:
+          - Автоматическое увеличение задержки между попытками
+          - Максимум попыток — параметр в конфиге
 
           Граничные случаи:
           - 0 результатов — успех, пустой список URL (retry НЕ делаем)
-          - Меньше num результатов — принять как есть, логировать в stats
+          - Меньше запрошенного — принять как есть, логировать
           - Retry исчерпан — пустой список URL, продолжаем
 
           Сохранять из ответа Serper:
@@ -2623,15 +2619,14 @@ algorithms:
           - snippet (описание)
 
           Результат: список URL для скрейпинга цен.
-
-          Выполняется ПАРАЛЛЕЛЬНО с search-weight-serper (asyncio.gather).
+          Выполняется ПАРАЛЛЕЛЬНО с search-weight-serper.
         docs:
           - serper-api
         flow:
-          - search-weight-serper
+          - check-search-errors
 
       search-weight-serper:
-        task: "3.4"
+        task: "3.6"
         pack: "pack-websearch-serper"
         title: "Поиск веса через Serper"
         type: process
@@ -2639,31 +2634,204 @@ algorithms:
           Запрос к Serper.dev для поиска веса.
 
           Вызывается ТОЛЬКО если search_weight = true
-          (Orchestrator определил что вес неизвестен в Smart таблице).
 
           Подготовка запроса:
           - Нормализация артикула (удаление спецсимволов)
           - Запрос: '"{article}" weight' (БЕЗ "kg"!)
-          - Причина: "kg" отсекает источники с lb/oz
-          - Конвертация lb→kg на этапе extract-validate-data
+          - Причина: расширить источники (вес может быть в разных единицах)
+          - Конвертация в килограммы на этапе extract-validate-data
 
           Параметры и Backoff: аналогично search-price-serper (в конфиге).
 
           Граничные случаи:
           - 0 результатов — успех, пустой список
-          - Меньше num результатов — принять как есть, логировать
+          - Меньше запрошенного — принять как есть, логировать
           - Retry исчерпан — пустой список URL
 
           Результат: список URL для скрейпинга веса.
-
-          Выполняется ПАРАЛЛЕЛЬНО с search-price-serper (asyncio.gather).
+          Выполняется ПАРАЛЛЕЛЬНО с search-price-serper.
         docs:
           - serper-api
         flow:
+          - check-search-errors
+
+      check-search-errors:
+        task: "3.7"
+        pack: "pack-websearch-serper"
+        title: "Проверка ошибок поисков"
+        type: decision
+        description: |
+          Проверка результатов параллельных поисков.
+
+          ПУСТОЙ РЕЗУЛЬТАТ ≠ ОШИБКА:
+          - Serper вернул 0 результатов — поиск успешен, данных нет
+          - Статус "not_found", продолжаем обработку
+
+          ЗАДАЧА НЕ БЛОКИРУЕТСЯ:
+          - Ошибки поиска НЕ останавливают обработку артикула
+          - Продолжаем с тем что есть
+
+          КРИТИЧЕСКИЕ ОШИБКИ:
+          - exit-fatal-api-error — только при проблемах с API ключом
+
+          Смешанный результат:
+          - Один поиск успешен, другой с ошибкой — продолжаем с частичными данными
+        docs:
+          - serper-retry-strategy
+        flow:
+          - try-extract-weight-from-snippets: "поиск завершён"
+          - exit-fatal-api-error: "критическая ошибка API"
+
+      try-extract-weight-from-snippets:
+        task: "3.9"
+        pack: "pack-websearch-serper"
+        title: "Извлечение веса из snippet"
+        type: process
+        description: |
+          Извлечение веса из title/snippet результатов Serper.
+          Если вес найден — URL НЕ скрейпится для веса.
+        impl: |
+          import re
+          from typing import Optional, Tuple
+
+          def extract_weight(text: str) -> Optional[Tuple[float, str, float]]:
+              """
+              Извлекает вес из текста.
+              Returns: Tuple[value, unit, value_in_kg] или None
+              """
+              if not text:
+                  return None
+
+              # Исключения
+              exclusions = r'weight\s*(class|range)|light\s*weight|tongue\s*weight|trailer\s*weight|curb\s*weight|tensile\s*strength'
+              if re.search(exclusions, text, re.IGNORECASE):
+                  text = re.sub(exclusions + r'[^.;]*', '', text, flags=re.IGNORECASE)
+
+              patterns = [
+                  # Weight: 4.5 kg / Weight, 31 kg / Weight [kg]: 0,048
+                  (r'[Ww]eight\s*(?:\[kg\])?\s*[:;\s,·]+\s*(\d+(?:[.,]\d+)?)\s*(kg|kr|kgs)', 'kg'),
+                  (r'[Ww]eight\s*(?:\[lb\])?\s*[:;\s,·]+\s*(\d+(?:[.,]\d+)?)\s*(lb|lbs)', 'lb'),
+
+                  # Gross/Net/Shipping/Item Weight
+                  (r'(?:Gross|Net|Shipping|Product|Item|Empty)\s*[Ww]eight\s*[:;\s,]+\s*(\d+(?:[.,]\d+)?)\s*(kg|kr|kgs|g)', 'kg'),
+                  (r'(?:Gross|Net|Shipping|Product|Item)\s*[Ww]eight\s*[:;\s,]+\s*(\d+(?:[.,]\d+)?)\s*(lb|lbs)', 'lb'),
+
+                  # Weight of 0.229 kg
+                  (r'[Ww]eight\s+of\s+(\d+(?:[.,]\d+)?)\s*(kg|kr|lb|lbs)', None),
+
+                  # В контексте: ; 8.61 kg
+                  (r'[;,:\s]\s*(\d+(?:[.,]\d+)?)\s*(kg|kr|kgs)(?:\s*[;,.\s/·]|$)', 'kg'),
+                  (r'[;,:\s]\s*(\d+(?:[.,]\d+)?)\s*(lb|lbs)(?:\s*[;,.\s/·]|$)', 'lb'),
+
+                  # Просто число + единица
+                  (r'(\d+(?:[.,]\d+)?)\s*(kg|kr|kgs)(?:\s|$|[;,./])', 'kg'),
+                  (r'(\d+(?:[.,]\d+)?)\s*(lb|lbs)(?:\s|$|[;,./])', 'lb'),
+              ]
+
+              for pattern, default_unit in patterns:
+                  match = re.search(pattern, text, re.IGNORECASE)
+                  if match:
+                      try:
+                          value = float(match.group(1).replace(',', '.'))
+                          unit_raw = match.group(2).lower()
+
+                          if unit_raw in ('kg', 'kr', 'kgs'):
+                              unit = 'kg'
+                              value_kg = value
+                          elif unit_raw in ('lb', 'lbs'):
+                              unit = 'lb'
+                              value_kg = value * 0.453592
+                          elif unit_raw == 'g':
+                              unit = 'kg'
+                              value_kg = value / 1000
+                          else:
+                              continue
+
+                          # Валидация: 1 г — 500 кг
+                          if 0.001 <= value_kg <= 500:
+                              return (value, unit, round(value_kg, 4))
+
+                      except (ValueError, IndexError):
+                          continue
+
+              return None
+        flow:
+          - filter-aftermarket-results
+
+      filter-aftermarket-results:
+        task: "3.10"
+        pack: "pack-websearch-serper"
+        title: "Фильтрация aftermarket результатов"
+        type: process
+        description: |
+          Отсеивание URL с aftermarket товарами перед Scrapfly.
+          Оптимизация: экономия credits на заведомо неподходящих страницах.
+
+          Применяется к ОБОИМ типам поиска (price и weight).
+
+          Порядок проверки для каждого URL:
+          1. Фильтрация по доменам (настраиваемая, см. ниже)
+          2. Title/snippet содержит aftermarket паттерн → отфильтровать
+          3. URL без title/snippet → отфильтровать (нет данных для проверки)
+          4. Остальные URL → оставить для Scrapfly
+
+          ГИБКАЯ ФИЛЬТРАЦИЯ ДОМЕНОВ:
+          Два независимых флага в конфиге:
+          - use_blocklist: блокировать домены из чёрного списка
+          - use_allowlist: пропускать только домены из белого списка
+
+          Логика (применяется последовательно):
+          1. Если use_allowlist=true И allowlist не пуст:
+             - Домен НЕ в allowlist → ОТФИЛЬТРОВАТЬ
+          2. Если use_blocklist=true:
+             - Домен в blocklist → ОТФИЛЬТРОВАТЬ
+          3. Иначе → ПРОПУСТИТЬ к следующей проверке
+
+          Комбинации режимов:
+          - blocklist=true, allowlist=false — текущее поведение (блокируем плохие)
+          - blocklist=false, allowlist=true — строгий режим (только из белого списка)
+          - blocklist=true, allowlist=true — комбинированный (allowlist + blocklist)
+          - blocklist=false, allowlist=false — без фильтрации по доменам
+
+          Пустой allowlist = пропускать всё (эквивалент выключенному allowlist).
+
+          Aftermarket паттерны (в title/snippet):
+          - Прямое указание: "aftermarket", "non-oem"
+          - Замена OEM: "compatible with", "replaces oem"
+          - Китай/опт: "china factory", "fob price", "moq"
+          - Б/у: "used part", "refurbished"
+          - Aftermarket бренды: febi, meyle, swag, topran, vaico
+
+          Важно: извлечённый вес из snippet СОХРАНЯЕТСЯ даже если URL отфильтрован.
+          Вес детали не зависит от OEM/aftermarket.
+
+          Аудит:
+          - Сохранять отфильтрованные URL в БД
+          - Тип события: "filtered", подтип: причина фильтрации
+          - Для анализа и улучшения паттернов
+
+          Граничные случаи:
+          - ВСЕ URL отфильтрованы → продолжать со статусом "not_found"
+        docs:
+          - aftermarket-patterns
+          - domain-filtering
+        flow:
           - merge-prioritize-urls
 
+      exit-fatal-api-error:
+        task: "3.8"
+        pack: "pack-websearch-serper"
+        title: "EXIT: Постоянная ошибка API Serper"
+        type: exit
+        description: |
+          API Serper недоступен (запрещённый доступ, неверные параметры).
+          Ошибка не исправится повторными попытками.
+          Артикул помечается статусом "error".
+        flow:
+          - orchestrator/handle-websearch-error
+
       merge-prioritize-urls:
-        task: "3.5"
+        task: "3.11"
         pack: "pack-websearch-serper"
         title: "Объединение и приоритизация URL"
         type: process
@@ -2677,63 +2845,92 @@ algorithms:
           2. Приоритетные домены ПЕРВЫМИ (порядок по списку в конфиге):
              - rockauto.com > amazon.com > partzilla.com > boats.net
           3. Остальные URL — по позиции в выдаче Serper (релевантность Google)
-          4. Ограничение: SCRAPFLY_MAX_PAGES = 5 страниц
+          4. Ограничение: максимум страниц (параметр в конфиге)
 
           Промпты для Scrapfly — ДВА ОТДЕЛЬНЫХ (НЕ комбинированный!):
           - Один промпт для цены
           - Отдельный промпт для веса
-          - Причина: качество извлечения > экономия credits
+          - Причина: качество извлечения важнее экономии
 
           Если URL дублируется (из price и weight поисков):
           - Два вызова Scrapfly с разными промптами
           - НЕ один комбинированный вызов
 
+          Учёт оптимизаций предыдущих шагов:
+          - URL с извлечённым весом из snippet → НЕ отправлять в Scrapfly для weight
+          - URL отфильтрованные aftermarket фильтром → полностью исключены
+
           Важно:
-          - ВСЕГДА скрейпим SCRAPFLY_MAX_PAGES страниц
+          - ВСЕГДА скрейпим максимум страниц
           - Если приоритетных нет — берём что есть
           - Лучше цена с неизвестного сайта чем ничего
         flow:
           - scrape-with-scrapfly
 
       scrape-with-scrapfly:
-        task: "3.6"
+        task: "3.12"
         pack: "pack-websearch-scrapfly"
         title: "Скрейпинг страниц через Scrapfly"
         type: process
         description: |
           Параллельный скрейпинг страниц с AI extraction через Scrapfly.
 
-          Стоимость: 5 credits за extraction.
-          Кэш: ОТКЛЮЧЁН (cache=false). Одну страницу не парсим дважды.
+          Стоимость: платная операция (см. docs scrapfly-api).
+          Кэш: ОТКЛЮЧЁН. Одну страницу не парсим дважды.
+
+          JS РЕНДЕРИНГ (настройка в конфиге):
+          - JS_RENDER_MODE: "all" | "none" | "allowlist" | "blocklist"
+          - JS_RENDER_DOMAINS: список доменов
+          Режимы:
+          - all — рендерим JS для всех URL
+          - none — не рендерим ни для кого
+          - allowlist — рендерим только для доменов из списка
+          - blocklist — рендерим для всех кроме доменов из списка
 
           Для каждого URL:
-          1. Определить нужен ли JS рендеринг:
-             - Список доменов требующих JS (в конфиге)
-             - Глобальный флаг включения JS (в конфиге)
-          2. Сформировать prompt (цена/вес или комбинированный)
+          1. Определить нужен ли JS рендеринг (по настройке выше)
+          2. Сформировать prompt (цена или вес)
           3. Вызвать Scrapfly с AI extraction
-          4. Передать артикул в промпте (допустимы вариации)
 
-          Обработка ошибок:
-          - 503 / 429 (перегрузка, rate limit):
-            - Бесконечное ожидание с интервалом 10 сек
-            - Логируем каждую попытку
-          - Другие HTTP коды (404, 500, timeout):
-            - Fail, пропускаем URL (НЕ retry)
-            - Логируем для анализа
-          - Credits кончились:
-            - Fail fast — сохраняем что успели
-            - Credits не появятся сами
-          - Невалидный JSON:
-            - Логируем raw response
-            - Пропускаем страницу
+          ПУСТОЙ РЕЗУЛЬТАТ ≠ ОШИБКА:
+          - AI не нашёл данные — URL обработан успешно, данных нет
+
+          НЕВАЛИДНЫЕ ОТВЕТЫ:
+          - exit-fatal-api-error — при критических ошибках API
+
+          ЗАДАЧА НЕ БЛОКИРУЕТСЯ:
+          - Ошибка на одном URL НЕ останавливает обработку остальных
         docs:
           - scrapfly-api
         flow:
-          - extract-validate-data
+          - check-scrapfly-status
+
+      check-scrapfly-status:
+        task: "3.13"
+        pack: "pack-websearch-scrapfly"
+        title: "Проверка состояния Scrapfly"
+        type: decision
+        description: |
+          Проверка статуса лимитов Scrapfly.
+          Credits исчерпаны — сохранить собранные данные, завершить досрочно.
+        flow:
+          - extract-validate-data: "обработка завершена"
+          - exit-credits-exhausted: "лимиты исчерпаны"
+
+      exit-credits-exhausted:
+        task: "3.14"
+        pack: "pack-websearch-scrapfly"
+        title: "EXIT: Лимиты Scrapfly исчерпаны"
+        type: exit
+        description: |
+          Лимит API Scrapfly исчерпан — новые не появятся автоматически.
+          Сохраняем собранные данные и завершаем поиск досрочно.
+          Статус артикула: частичный результат (что успели найти).
+        flow:
+          - save-results
 
       extract-validate-data:
-        task: "3.7"
+        task: "3.15"
         pack: "pack-websearch-scrapfly"
         title: "Извлечение и валидация данных"
         type: process
@@ -2743,47 +2940,99 @@ algorithms:
           Валидация валюты:
           - Поддерживаемые: USD, EUR, GBP, CAD, AUD, JPY, RUB
           - Если AI не определил валюту — считать USD (американские сайты)
-          - Неизвестная валюта (CNY, KRW...) — пропускаем цену
+          - Неизвестная валюта — пропускаем цену
 
           Конвертация в USD:
-          - Exchange API: exchangerate-api.com (бесплатный план)
-          - Retry 3 раза → если ошибка → FAIL операции
+          - Внешний API курсов валют
+          - При ошибке API — переход к exit-exchange-rate-failed
           - Fallback курсы НЕ используем (устаревшие курсы хуже отсутствия)
 
           Валидация цены (границы в конфиге):
-          - MIN_VALID_PRICE_USD = 1.0 (убираем мусор)
-          - MAX_VALID_PRICE_USD = 50000.0 (убираем явные ошибки)
+          - Минимальная граница (отсекаем мусор)
+          - Максимальная граница (отсекаем явные ошибки)
           - Цена вне границ — пропускаем с логированием
 
           OEM фильтр:
-          - Только is_oem = true (оригинальные запчасти)
-          - is_oem = false → пропускаем цену
-          - is_oem = null → пропускаем цену (не можем подтвердить)
+          - Только оригинальные запчасти (is_oem = true)
+          - Не оригинал или неизвестно — пропускаем цену
 
-          Валидация артикула (fuzzy matching):
-          - Нормализация: upper() + удаление спецсимволов
-          - Levenshtein distance <= 2 символа от искомого
+          Валидация артикула (нечёткое сравнение):
+          - Нормализация: приведение к единому формату
+          - Допуск: небольшие расхождения в написании
           - Цель: найти "06E 103 483 Q" по запросу "06E103483Q"
-          - Не совпадает → цена не считается (другой товар)
+          - Не совпадает — цена от другого товара, пропускаем
 
-          Нормализация веса:
-          - Единицы в kg: lb × 0.453592, oz × 0.0283495
-          - Единицы не указаны → пропускаем вес
+          Нормализация веса в килограммы:
+          - Если вес в фунтах или унциях — преобразовать
+          - Единицы не указаны — данные неполные, пропускаем
 
           Граничные случаи:
-          - AI вернул массив цен → берём все валидные
-          - Цена "12.99-15.99" (диапазон) → берём минимум
-          - Цена строкой → парсим число
+          - AI вернул массив цен — берём все валидные
+          - Цена строкой — парсим число
 
           Результат: независимые списки prices[] и weights[].
           Каждая цена — отдельный элемент (не группируем по URL).
+        impl: |
+          import re
+          from difflib import SequenceMatcher
+
+          def normalize_article(article: str) -> str:
+              """Удаляет спецсимволы, uppercase.
+              'ABC123-XY' → 'ABC123XY'
+              '06E 103 483 Q' → '06E103483Q'
+              """
+              return re.sub(r'[^A-Z0-9]', '', article.upper())
+
+          def match_article(found: str, expected: str) -> bool:
+              """Сравнение после нормализации."""
+              norm_found = normalize_article(found)
+              norm_expected = normalize_article(expected)
+              return norm_found == norm_expected
         docs:
           - exchange-api
+          - weight-conversion
+        flow:
+          - check-exchange-status
+
+      check-exchange-status:
+        task: "3.16"
+        pack: "pack-websearch-scrapfly"
+        title: "Проверка конвертации валют"
+        type: decision
+        description: |
+          Проверка успешности конвертации валют.
+
+          При ошибке API курсов:
+          - Цены в других валютах НЕ конвертируются (пропускаются)
+          - Цены в USD сохраняются как есть
+          - Веса сохраняются (не зависят от конвертации)
+          - Статус: "error"
+
+          КРИТИЧНО: Собранные данные НЕ теряются при ошибке.
+        flow:
+          - aggregate-results: "конвертация успешна"
+          - mark-exchange-error: "ошибка API курсов"
+
+      mark-exchange-error:
+        task: "3.17"
+        pack: "pack-websearch-scrapfly"
+        title: "Фиксация ошибки конвертации"
+        type: error
+        description: |
+          API курсов валют недоступен после всех попыток.
+
+          Фиксируем:
+          - Статус: "error"
+          - Причина: "exchange_rate_api_failed"
+
+          ВАЖНО: Продолжаем сохранение!
+          Цены в USD и веса НЕ зависят от конвертации.
+          Всё что собрано — сохраняется.
         flow:
           - aggregate-results
 
       aggregate-results:
-        task: "3.8"
+        task: "3.18"
         pack: "pack-websearch-save"
         title: "Агрегация результатов"
         type: process
@@ -2799,29 +3048,35 @@ algorithms:
           - Приоритет: Smart таблица (НЕ переопределяется)
           - Если нет в Smart — берём из Web Search
           - Web Search агрегация:
-            - N >= 3: IQR фильтр → среднее
-            - N = 2: среднее двух
-            - N = 1: само значение
-          - IQR: удаляем выбросы за пределами Q1-1.5×IQR и Q3+1.5×IQR
+            - 3+ значения: удалить экстремальные, усреднить оставшиеся
+            - 2 значения: усреднить оба
+            - 1 значение: использовать как есть
 
           Объём (volume_cm3):
           - Аналогично весу (приоритет Smart → Web Search)
-          - Может быть вычислен из габаритов (L × W × H)
+          - Может быть вычислен из габаритов
 
           Габариты:
           - Сохраняем если найдены (для расчёта доставки)
-          - Формат: dimensions = {length_cm, width_cm, height_cm}
           - Правило: все 3 измерения или ничего (частичные не сохраняем)
 
           Статус Web Search:
           - "found" — нашли хотя бы одну валидную цену
           - "not_found" — искали, но ничего валидного не нашли
-          - "error" — ошибка в процессе (API недоступен и т.п.)
+          - "error" — критическая ошибка (API курсов недоступен)
+
+          При статусе "error":
+          - Агрегация выполняется с доступными данными
+          - Цены в USD сохраняются
+          - Веса сохраняются (не зависят от конвертации)
+          - error_reason фиксирует причину
+        docs:
+          - iqr-filter
         flow:
           - save-results
 
       save-results:
-        task: "3.9"
+        task: "3.19"
         pack: "pack-websearch-save"
         title: "Сохранение результатов поиска"
         type: process
@@ -2838,16 +3093,13 @@ algorithms:
           - search_stats (статистика поиска)
 
           Формат all_prices (предварительный, может измениться):
-          [{price_usd, currency_original, source_url, brand, is_oem,
-            condition, is_valid, reject_reason}, ...]
-          - is_valid: bool (прошла ли валидацию)
-          - reject_reason: str | null (причина отклонения если !is_valid)
+          - Список цен с информацией об источнике и валидации
+          - Для каждой: цена, валюта, URL, бренд, статус валидации
 
-          Параллельные запросы (race condition):
-          - INSERT ON CONFLICT DO NOTHING
-          - Первый записавший "выигрывает"
-          - Дублирующий запрос просто завершается
-          - НЕ ошибка, просто ignored
+          Конкурирующие запросы (несколько параллельных поисков):
+          - Первый завершённый поиск сохраняет результаты
+          - Параллельные запросы игнорируются (не ошибка)
+          - Гарантия: результаты сохранены ровно один раз
 
           Важно:
           - Сохраняем ДАЖЕ если ничего не найдено (status="not_found")
@@ -2857,12 +3109,19 @@ algorithms:
           - exit-done
 
       exit-done:
-        task: "3.10"
+        task: "3.20"
         pack: "pack-websearch-save"
         title: "EXIT: Web Search завершён"
         type: exit
         description: |
           Возврат результатов Web Search в Orchestrator.
+
+          Статус передаётся как есть:
+          - "found" — успех, есть цена США
+          - "not_found" — поиск выполнен, данных нет
+          - "error" — критическая ошибка (но данные сохранены!)
+
+          Orchestrator сам решает что делать со статусом "error".
 
           ⚠️ ПРЕДВАРИТЕЛЬНЫЕ СТРУКТУРЫ:
           Модели данных ниже — черновик. Окончательная структура
@@ -3438,6 +3697,98 @@ docs:
       ПРИОРИТЕТНЫЕ ДОМЕНЫ:
       - rockauto.com, amazon.com, partzilla.com, boats.net
 
+  aftermarket-patterns:
+    title: "Aftermarket паттерны для фильтрации"
+    content: |
+      Regex паттерны для фильтрации aftermarket результатов.
+      Применяются к title и snippet из Serper.
+
+      ПРЯМОЕ УКАЗАНИЕ НА AFTERMARKET:
+      - \baftermarket\b
+      - \bnon[-\s]?oem\b
+
+      ЗАМЕНА OEM (aftermarket совместимый):
+      - \bcompatible\s+with\b
+      - \breplaces\s+oem\b
+      - \boem\s+replacement\b
+
+      КИТАЙ И ОПТОВЫЕ ПОСТАВКИ:
+      - \bchina\s+factory\b
+      - \bfactory\s+direct\b
+      - \bfob\s+price\b
+      - \bmoq\b
+
+      Б/У И ВОССТАНОВЛЕННЫЕ:
+      - \bused\s+(part|oem|genuine)\b
+      - \brefurbished\b
+      - \breconditioned\b
+
+      AFTERMARKET БРЕНДЫ:
+      - \bfebi\s*bilstein\b
+      - \bmeyle\b
+      - \bswag\b
+      - \btopran\b
+      - \bvaico\b
+
+      Паттерны case-insensitive (\b — граница слова).
+
+  domain-filtering:
+    title: "Гибкая фильтрация доменов"
+    content: |
+      Настраиваемая фильтрация URL по доменам.
+      Два независимых списка с флагами включения.
+
+      НАСТРОЙКИ В КОНФИГЕ:
+      - DOMAIN_FILTER_USE_BLOCKLIST = true (по умолчанию)
+      - DOMAIN_FILTER_USE_ALLOWLIST = false (по умолчанию)
+
+      ЛОГИКА ФИЛЬТРАЦИИ:
+      1. Если use_allowlist=true И allowlist не пуст:
+         - Домен НЕ в allowlist → ОТФИЛЬТРОВАТЬ
+      2. Если use_blocklist=true:
+         - Домен в blocklist → ОТФИЛЬТРОВАТЬ
+      3. Иначе → ПРОПУСТИТЬ
+
+      Пустой allowlist = пропускать всё (allowlist фактически выключен).
+
+      BLOCKLIST (DOMAIN_BLOCKLIST):
+      Домены заведомо не содержащие OEM цены.
+
+      Китайские B2B маркетплейсы:
+      - alibaba.com — B2B маркетплейс
+      - made-in-china.com — каталог производителей
+
+      Китайские B2C маркетплейсы:
+      - aliexpress.com — розничный маркетплейс
+      - dhgate.com — оптовые продажи
+      - wish.com — дешёвые товары
+      - banggood.com — электроника и товары из Китая
+
+      ALLOWLIST (DOMAIN_ALLOWLIST):
+      Надёжные источники OEM запчастей. По умолчанию пуст.
+
+      Примеры для строгого режима:
+      - rockauto.com — крупнейший магазин автозапчастей США
+      - amazon.com — маркетплейс с OEM запчастями
+      - ebay.com — аукцион с OEM запчастями
+      - partzilla.com — OEM запчасти
+      - boats.net — OEM запчасти для лодок/мото
+
+      КОМБИНАЦИИ РЕЖИМОВ:
+      - blocklist=true, allowlist=false — блокируем плохие (по умолчанию)
+      - blocklist=false, allowlist=true — только из белого списка
+      - blocklist=true, allowlist=true — комбинированный режим
+      - blocklist=false, allowlist=false — без фильтрации по доменам
+
+      ПРОВЕРКА ДОМЕНА:
+      Выполняется по основному домену (без поддоменов).
+      Например, "www.alibaba.com" и "alibaba.com" — оба проверяются как "alibaba.com".
+
+      ВАЖНО:
+      Allowlist и приоритетные домены — разные концепции:
+      - Приоритетные домены → влияют на ПОРЯДОК скрейпинга
+      - Allowlist → влияет на ФИЛЬТРАЦИЮ (пропустить/отсеять)
+
   serper-api:
     title: "Serper.dev: Google Search API"
     content: |
@@ -3519,6 +3870,52 @@ docs:
       СТОИМОСТЬ:
       - 5 credits за extraction
       - 1000 credits = $25
+
+  weight-conversion:
+    title: "Конвертация единиц веса"
+    content: |
+      Источники данных возвращают вес в разных единицах.
+      Нормализация к килограммам для расчёта доставки.
+
+      ФОРМУЛЫ КОНВЕРТАЦИИ:
+      - lb (фунты) → kg: × 0.453592
+      - oz (унции) → kg: × 0.0283495
+      - g (граммы) → kg: × 0.001
+      - kg: без изменений
+
+      ПРИМЕРЫ:
+      - 2.5 lb → 2.5 × 0.453592 = 1.13 kg
+      - 16 oz → 16 × 0.0283495 = 0.45 kg
+
+      ПРИМЕНЯЕТСЯ В:
+      - web-search/extract-validate-data (после AI extraction)
+
+  iqr-filter:
+    title: "IQR фильтр выбросов"
+    content: |
+      Статистический метод удаления выбросов из массива цен.
+      Interquartile Range (межквартильный размах).
+
+      АЛГОРИТМ:
+      1. Отсортировать массив цен
+      2. Q1 = 25-й перцентиль (нижняя граница)
+      3. Q3 = 75-й перцентиль (верхняя граница)
+      4. IQR = Q3 - Q1
+      5. Нижняя граница: Q1 - 1.5 × IQR
+      6. Верхняя граница: Q3 + 1.5 × IQR
+      7. Значения вне границ — выбросы (удаляются)
+
+      ПРИМЕР:
+      Цены: [15, 18, 20, 22, 25, 28, 100]
+      Q1 = 18, Q3 = 28, IQR = 10
+      Границы: [18 - 15, 28 + 15] = [3, 43]
+      Результат: [15, 18, 20, 22, 25, 28] (100 удалено)
+
+      МИНИМУМ ДЛЯ ПРИМЕНЕНИЯ:
+      - 3 значения (иначе возвращаем без фильтрации)
+
+      ПРИМЕНЯЕТСЯ В:
+      - web-search/aggregate-results (фильтрация цен перед медианой)
 
   exchange-api:
     title: "Exchange API: Курсы валют"

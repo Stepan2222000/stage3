@@ -1,3 +1,23 @@
+Принцип минимальной достаточности
+Вноси только те изменения, которые прямо запрошены или очевидно необходимы. Правильный уровень сложности — минимально необходимый для текущей задачи.
+
+Исправление бага не требует попутной уборки окружающего кода
+Простая фича не нуждается в дополнительной настраиваемости
+Не добавляй функции, рефакторинг или «улучшения» сверх запрошенного
+
+Валидация и обработка ошибок
+Проверяй данные только на границах системы: пользовательский ввод и внешние API. Доверяй внутреннему коду и гарантиям фреймворка. Не добавляй обработку ошибок и валидацию для сценариев, которые не могут произойти.
+
+Чего НЕ делать
+Создавать новые модули ради маленьких фич
+Создавать хелперы и абстракции для одноразовых операций
+Добавлять шимы обратной совместимости, если можно просто изменить код
+Валидировать входные параметры внутренних функций
+Проектировать под гипотетические будущие требования
+Рефакторить окружающий код при исправлении багов
+Добавлять типизацию сложнее базовых типов
+
+
 # CLAUDE
 
 `.claude/our/algorithms.yaml` и CLAUDE.md обновляются по мере реализации. Фиксировать: структуру проекта, изменения алгоритмов, новые зависимости, архитектурные решения.
@@ -54,7 +74,7 @@ exit-need-avito:      exit-need-avito:
 
 **Правило 3:** Чеклист — для каждого алгоритма: есть входящие ссылки? все exit имеют исходящие? нет висящих узлов?
 
-**Правило 4:** Структура: `ORCHESTRATOR → [KB-CHECK/AVITO-PARSER/AGENT-1/WEB-SEARCH/AGENT-2] → exit → ORCHESTRATOR → RESULTS-STORAGE → finalize → [ФИНАЛЬНЫЙ EXIT]`
+**Правило 4:** Структура: `ORCHESTRATOR → [KB-CHECK/AVITO-PARSER/AGENT-1/AGENT-2] → exit → ORCHESTRATOR → RESULTS-STORAGE → finalize → [ФИНАЛЬНЫЙ EXIT]`
 
 ## Перед изменением YAML
 1. Прочитать файл
@@ -239,7 +259,7 @@ impl: |
 
 | ❌ Запрещено | ✅ Разрешено |
 |-------------|-------------|
-| Структуры данных (`Dict`, `KBData`) | Названия сервисов (Scrapfly, Serper, Qwen VL) |
+| Структуры данных (`Dict`, `KBData`) | Названия сервисов (Scrapfly, Qwen VL) |
 | Код Python (`asyncio.gather`, `await`) | Наши термины (smart_article, ebay_item_id) |
 | Названия таблиц/полей SQL | Валюты/числа (USD, $18/кг, TTL 60 дней) |
 | Enum значения (`'RUNNING'`) | |
@@ -306,3 +326,115 @@ description: |
 **Принципы:** Claude Code — координатор, субагенты — ресерчеры (параллельно), пользователь — арбитр.
 
 Как только я прошу тебя использовать скилл implement - сразу используй его
+
+---
+
+# Структура проекта
+
+## Дерево файлов
+
+```
+src/
+├── config.py                    # Централизованная конфигурация
+├── db/
+│   ├── __init__.py              # Документирующая заглушка
+│   ├── queries.py               # SQL CTE-конструкции
+│   └── migrations/
+│       ├── apply.py             # Скрипт применения миграций
+│       └── 002_agent1_error_... # SQL миграции
+├── models/
+│   ├── __init__.py              # Экспорт моделей
+│   ├── agent1.py                # Pydantic модели Agent1
+│   └── base.py                  # Базовые dataclass модели
+└── stages/
+    ├── agent1/                  # AI-классификация (Qwen VL)
+    │   ├── __init__.py          # Публичный API модуля
+    │   ├── api_client.py        # HTTP клиент к VLM API
+    │   ├── classifier.py        # Точка входа pipeline
+    │   ├── deduplication.py     # Дедупликация (хеш + продавец)
+    │   ├── keyword_filter.py    # Фильтрация по ключевым словам
+    │   ├── parser.py            # Парсинг JSON ответа модели
+    │   ├── prepare.py           # Подготовка/сжатие изображений
+    │   ├── processor.py         # Обработка результатов (Union-Find)
+    │   ├── prompt.py            # Формирование промптов VLM
+    │   └── storage.py           # Сохранение в БД
+    └── avito_data_scrape/
+        ├── proxies.txt          # Список прокси-серверов
+        ├── servers.yaml         # Конфигурация серверов
+        ├── container/           # Docker-контейнер (на серверах)
+        │   ├── Dockerfile
+        │   ├── docker-compose.yaml
+        │   ├── requirements.txt
+        │   └── app/
+        │       ├── browser_manager.py   # Управление Playwright
+        │       ├── database.py          # asyncpg singleton
+        │       ├── heartbeat_monitor.py # Мониторинг зависших задач
+        │       ├── logging_config.py    # Структурированное логирование
+        │       ├── main.py              # Точка входа (WorkerPool)
+        │       ├── models.py            # Dataclass модели
+        │       ├── parser.py            # Сохранение данных в БД
+        │       └── worker.py            # Цикл обработки задач
+        └── local/               # Локальные инструменты (деплой)
+            ├── __init__.py
+            ├── config_loader.py         # Загрузка YAML конфигурации
+            ├── controller.py            # Управление парсингом
+            ├── deployer.py              # SSH + rsync + Docker Compose
+            ├── deployment_controller.py # Оркестратор workflow
+            ├── log_streamer.py          # SSH streaming логов
+            └── progress_monitor.py      # tqdm progress bar
+```
+
+---
+
+## Описания файлов
+
+### Инфраструктура (`src/`)
+
+| Файл | Назначение |
+|------|------------|
+| `config.py` | Централизованное хранилище: 4 БД (VALIDATION_INFO, ZAMER_SYS, PARTS_INFO, EBAY_THE_NEWESTT), API ключи, параметры Agent1, OEM_BRANDS |
+| `db/queries.py` | SQL CTE-конструкции: PASSED_LISTINGS_CTE, PASSED_ARTICULS_CTE (приоритет AI над механической валидацией) |
+| `db/migrations/apply.py` | Применение SQL-миграций с поддержкой --check, --verify, dry-run |
+| `models/agent1.py` | Pydantic модели: ModelResponse, ModelListingResult, ClassifiedListing, DeduplicationMap, Agent1Result |
+| `models/base.py` | Базовые dataclass: ValidationStatus (enum), Image (с SHA256 хешем), Listing, ArticleResult |
+
+### Agent1 — AI-классификация (`src/stages/agent1/`)
+
+| Файл | Назначение | Ключевые сущности |
+|------|------------|-------------------|
+| `classifier.py` | Точка входа — оркестрирует полный pipeline классификации | `classify_article()`, `classify_batch()` |
+| `api_client.py` | HTTP клиент к Qwen2.5-VL-72B через OpenRouter с retry | `call_qwen_model()`, `APIFatalError`, семафор |
+| `prepare.py` | Подготовка изображений: сжатие (600px JPEG 85%), base64 | `prepare_images()`, `NoPhotosExit` |
+| `keyword_filter.py` | Предварительная фильтрация по "б/у", "реплика", "china" с учётом отрицаний | `filter_by_keywords()`, NEGATION_PREFIXES |
+| `deduplication.py` | Дедупликация: по SHA256 хешу первого фото + по продавцу (мин. цена) | `deduplicate_by_hash()`, `deduplicate_by_seller()` |
+| `parser.py` | Парсинг JSON с валидацией и фильтром галлюцинаций (несуществующих ID) | `parse_model_response()`, `EmptyResponseExit`, `ModelErrorExit` |
+| `processor.py` | Обработка результатов: Union-Find для объединения дубликатов, выбор эталонных фото | `UnionFind`, `detect_visual_duplicates()`, `select_reference_photos()` |
+| `prompt.py` | Формирование промптов: критерии OEM/подделка, новый/б/у, JSON схема | `build_system_prompt()`, `build_user_prompt()`, OEM_BRANDS |
+| `storage.py` | Сохранение в БД с retry и конвертацией RUB→USD | `save_results()`, `save_reject()`, `DBErrorExit` |
+
+### Avito Scraper — контейнер (`src/stages/avito_data_scrape/container/`)
+
+| Файл | Назначение | Ключевые сущности |
+|------|------------|-------------------|
+| `main.py` | Точка входа: пул воркеров с Xvfb дисплеями, graceful shutdown | `WorkerPool`, `start_workers()`, `graceful_shutdown()` |
+| `worker.py` | Цикл обработки: захват задачи → браузер → parse_card → сохранение | `Worker`, `_main_loop()`, `_process_page()` |
+| `database.py` | asyncpg singleton: атомарный захват задач/прокси (FOR UPDATE SKIP LOCKED) | `Database`, `acquire_task()`, `acquire_proxy()` |
+| `browser_manager.py` | Playwright с прокси (headless=False для Xvfb), пересоздание при блокировке | `BrowserManager`, `create_browser()`, `recreate_browser()` |
+| `parser.py` | Сохранение спарсенных данных: листинги + изображения с SHA256 дедупликацией | `Parser`, `save_card_data()` |
+| `heartbeat_monitor.py` | Мониторинг зависших задач (каждые 60 сек), обновление heartbeat (каждые 30 сек) | `HeartbeatMonitor`, `HeartbeatUpdater` |
+| `models.py` | Dataclass модели: Task, Listing, Image, Proxy, TaskStatus | `Task`, `Listing`, `Image`, `Proxy` |
+| `logging_config.py` | Структурированное логирование с ISO 8601 и worker_id | `WorkerFormatter`, `configure_logging()` |
+
+### Avito Scraper — локальные инструменты (`src/stages/avito_data_scrape/local/`)
+
+| Файл | Назначение | Ключевые сущности |
+|------|------------|-------------------|
+| `deployment_controller.py` | Оркестратор: конфигурация → деплой → мониторинг → остановка | `DeploymentController`, `run_full_workflow()` |
+| `deployer.py` | Деплой через SSH + rsync + Docker Compose с retry | `Deployer`, `deploy_from_config()`, `check_sshpass()` |
+| `controller.py` | Управление парсингом: загрузка из БД, фильтрация по ценам eBay, создание задач | `Controller`, `create_tasks()`, `wait_for_tasks_completion()` |
+| `config_loader.py` | Загрузка servers.yaml + Pydantic валидация, генерация .env | `ConfigLoader`, `ServerConfig`, `DatabaseConfig` |
+| `log_streamer.py` | SSH streaming логов Docker контейнеров, фильтрация ключевых событий | `LogStreamer`, `MultiServerLogStreamer` |
+| `progress_monitor.py` | tqdm progress bar, опрос БД каждые 10 сек | `ProgressMonitor`, `TaskStats` |
+
+---
+
