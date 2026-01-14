@@ -2360,31 +2360,63 @@ steps:
 
       Установить статус 'processing' в начале работы.
 
-      ВОССТАНОВЛЕНИЕ (если статус был 'processing'):
-      Проверить промежуточные данные и продолжить с места остановки:
-      - Есть результаты Serper → начать с фильтрации
-      - Есть частично обработанные URL → продолжить Scrapfly
-      - Есть валидированные данные → перейти к агрегации
-
       Входные параметры:
       - smart_article: идентификатор артикула
       - search_price: bool — нужно ли искать цену
       - search_weight: bool — нужно ли искать вес
+
+      Модуль ИЗОЛИРОВАН — не знает про Orchestrator.
+      Получает параметры, выполняет работу, сохраняет результаты.
     docs:
     - web-search-config
-    - incremental-save
     flow:
-    - web-search-check-search-flags
+    - web-search-check-pending-urls
+  web-search-check-pending-urls:
+    task: '3.1'
+    pack: pack-websearch-serper
+    title: Проверка режима работы
+    type: decision
+    description: |
+      Определение режима: НОВЫЙ ПОИСК или ВОССТАНОВЛЕНИЕ.
+
+      pending_urls для этого smart_article существуют?
+      - ДА → ВОССТАНОВЛЕНИЕ (Serper НЕ вызываем!)
+      - НЕТ → НОВЫЙ ПОИСК (полный цикл)
+
+      Цель восстановления — завершить начатое, не начинать новое.
+    docs:
+    - pending-urls-storage
+    flow:
+    - web-search-load-pending-urls: есть pending (восстановление)
+    - web-search-check-search-flags: нет pending (новый поиск)
+  web-search-load-pending-urls:
+    task: '3.1'
+    pack: pack-websearch-scrapfly
+    title: Загрузка pending URLs
+    type: process
+    description: |
+      Загрузка необработанных URL из pending_urls.
+
+      Режим ВОССТАНОВЛЕНИЕ:
+      - Serper НЕ вызываем (URL уже есть)
+      - Берём сохранённые URL из pending_urls
+      - Переходим сразу к Scrapfly
+
+      Содержит: smart_article, url, search_type, priority.
+    docs:
+    - pending-urls-storage
+    flow:
+    - web-search-scrape-with-scrapfly
   web-search-check-search-flags:
     task: '3.2'
     pack: pack-websearch-serper
     title: Проверка флагов поиска
     type: decision
     description: |
-      Проверка какие поиски запрошены Orchestrator'ом.
+      Проверка какие поиски запрошены.
 
       Оба флага false — аномалия (модуль вызван без цели).
-      Orchestrator не должен вызывать модуль без указания что искать.
+      Модуль не должен вызываться без указания что искать.
     flow:
     - web-search-run-searches: хотя бы один флаг true
     - web-search-exit-no-search-flags: оба флага false
@@ -2394,7 +2426,7 @@ steps:
     title: 'EXIT: Нет целей поиска (аномалия)'
     type: exit
     description: |
-      Orchestrator вызвал Web Search без указания что искать.
+      Модуль вызван без указания что искать.
       Аномалия — логировать предупреждение и вернуть пустой результат.
     flow:
     - orchestrator-handle-websearch-anomaly
@@ -2416,9 +2448,9 @@ steps:
       - Использовать успешный результат
       - Логировать неудачный поиск
 
-      Важно: "error" ≠ "not_found".
-      Error = не смогли выполнить поиск.
-      Not_found = поиск выполнен, результатов нет.
+      Различие ошибки и пустого результата:
+      - Ошибка = поиск НЕ выполнен (требует обработки)
+      - Пустой результат = поиск выполнен успешно, результатов нет (валидный исход)
 
       Результат: объединённые URL из обоих поисков для скрейпинга.
     flow:
@@ -2436,15 +2468,12 @@ steps:
       (Orchestrator определил что цена ранее не искалась).
 
       Подготовка запроса:
-      - Нормализация артикула (удаление спецсимволов)
       - Запрос: '"{article}" OEM price buy in usa'
 
       Параметры Serper API (в конфиге):
       - Количество результатов, страна, язык
       - Пагинация: НЕТ (одна страница)
 
-      При перегрузке API:
-      - Автоматическое увеличение задержки между попытками
       - Максимум попыток — параметр в конфиге
 
       Граничные случаи:
@@ -2476,10 +2505,9 @@ steps:
       Подготовка запроса:
       - Нормализация артикула (удаление спецсимволов)
       - Запрос: '"{article}" weight' (БЕЗ "kg"!)
-      - Причина: расширить источники (вес может быть в разных единицах)
       - Конвертация в килограммы на этапе extract-validate-data
 
-      Параметры и Backoff: аналогично search-price-serper (в конфиге).
+      Параметры: аналогично search-price-serper (в конфиге).
 
       Граничные случаи:
       - 0 результатов — успех, пустой список
@@ -2502,10 +2530,10 @@ steps:
 
       ПУСТОЙ РЕЗУЛЬТАТ ≠ ОШИБКА:
       - Serper вернул 0 результатов — поиск успешен, данных нет
-      - Статус "not_found", продолжаем обработку
+      - Продолжаем обработку (pending_urls будет пуст)
 
       ЗАДАЧА НЕ БЛОКИРУЕТСЯ:
-      - Ошибки поиска НЕ останавливают обработку артикула
+      - Ошибки поиска НЕ останавливают обработку артикула (важно учесть, что этап web search продолжается только если данные для дальнейшей работы есть)
       - Продолжаем с тем что есть
 
       КРИТИЧЕСКИЕ ОШИБКИ:
@@ -2516,16 +2544,36 @@ steps:
     docs:
     - serper-retry-strategy
     flow:
-    - web-search-try-extract-weight-from-snippets: поиск завершён
+    - web-search-filter-aftermarket-results: поиск завершён
     - web-search-exit-fatal-api-error: критическая ошибка API
   web-search-try-extract-weight-from-snippets:
     task: '3.9'
     pack: pack-websearch-serper
-    title: Извлечение веса из snippet
+    title: Извлечение веса из title/snippet
     type: process
     description: |
-      Извлечение веса из title/snippet результатов Serper.
-      Если вес найден — URL НЕ скрейпится для веса.
+      Извлечение веса из title И snippet результатов Serper.
+
+      ПОРЯДОК: Выполняется ПОСЛЕ фильтрации aftermarket.
+      Работаем только с отфильтрованными (качественными) URL.
+
+      ИСТОЧНИКИ ВЕСА:
+      - title — заголовок результата поиска
+      - snippet — описание результата поиска
+      - Ищем в обоих, берём первый найденный
+
+      ВАЖНО: Выполняется ТОЛЬКО если search_weight=true.
+      Если search_weight=false — шаг пропускается полностью.
+
+      НЕЗАВИСИМОСТЬ ФЛАГОВ:
+      - search_price=true, search_weight=false → вес НЕ извлекаем
+      - search_price=false, search_weight=true → только вес
+      - Флаги независимы друг от друга
+
+      Если вес найден:
+      - СОХРАНИТЬ СРАЗУ (не ждать Scrapfly)
+      - URL НЕ идёт в Scrapfly для weight (экономия credits!)
+      - URL может идти в Scrapfly для price (если нужна цена)
     impl: |
       import re
       from typing import Optional, Tuple
@@ -2592,7 +2640,7 @@ steps:
 
           return None
     flow:
-    - web-search-filter-aftermarket-results
+    - web-search-save-pending-urls
   web-search-filter-aftermarket-results:
     task: '3.10'
     pack: pack-websearch-serper
@@ -2605,64 +2653,71 @@ steps:
       Применяется к ОБОИМ типам поиска (price и weight).
 
       Порядок проверки для каждого URL:
-      1. Фильтрация по доменам (настраиваемая, см. ниже)
-      2. Title/snippet содержит aftermarket паттерн → отфильтровать
+      1. Фильтрация по доменам (см. domain-filtering)
+      2. Title/snippet содержит aftermarket паттерн (см. aftermarket-patterns)
       3. URL без title/snippet → отфильтровать (нет данных для проверки)
       4. Остальные URL → оставить для Scrapfly
-
-      ГИБКАЯ ФИЛЬТРАЦИЯ ДОМЕНОВ:
-      Два независимых флага в конфиге:
-      - use_blocklist: блокировать домены из чёрного списка
-      - use_allowlist: пропускать только домены из белого списка
-
-      Логика (применяется последовательно):
-      1. Если use_allowlist=true И allowlist не пуст:
-         - Домен НЕ в allowlist → ОТФИЛЬТРОВАТЬ
-      2. Если use_blocklist=true:
-         - Домен в blocklist → ОТФИЛЬТРОВАТЬ
-      3. Иначе → ПРОПУСТИТЬ к следующей проверке
-
-      Комбинации режимов:
-      - blocklist=true, allowlist=false — текущее поведение (блокируем плохие)
-      - blocklist=false, allowlist=true — строгий режим (только из белого списка)
-      - blocklist=true, allowlist=true — комбинированный (allowlist + blocklist)
-      - blocklist=false, allowlist=false — без фильтрации по доменам
-
-      Пустой allowlist = пропускать всё (эквивалент выключенному allowlist).
-
-      Aftermarket паттерны (в title/snippet):
-      - Прямое указание: "aftermarket", "non-oem"
-      - Замена OEM: "compatible with", "replaces oem"
-      - Китай/опт: "china factory", "fob price", "moq"
-      - Б/у: "used part", "refurbished"
-      - Aftermarket бренды: febi, meyle, swag, topran, vaico
-
-      Важно: извлечённый вес из snippet СОХРАНЯЕТСЯ даже если URL отфильтрован.
-      Вес детали не зависит от OEM/aftermarket.
 
       Аудит:
       - Сохранять отфильтрованные URL в БД
       - Тип события: "filtered", подтип: причина фильтрации
-      - Для анализа и улучшения паттернов
-
-      Граничные случаи:
-      - ВСЕ URL отфильтрованы → продолжать со статусом "not_found"
+          
     docs:
     - aftermarket-patterns
     - domain-filtering
     flow:
-    - web-search-merge-prioritize-urls
+    - web-search-check-filtered-urls
+  web-search-check-filtered-urls:
+    task: '3.10'
+    pack: pack-websearch-serper
+    title: Проверка результатов после фильтрации
+    type: decision
+    description: |
+      Проверка URL после фильтрации aftermarket.
+
+      ГИБКАЯ ОБРАБОТКА (price и weight независимы):
+      - price URLs = 0, weight URLs > 0 → обрабатываем только weight
+      - weight URLs = 0, price URLs > 0 → обрабатываем только price
+      - оба = 0 → сразу к агрегации (нечего обрабатывать)
+      - оба > 0 → полная обработка
+
+      Оптимизация: не тратим ресурсы на пустые списки.
+    flow:
+    - web-search-try-extract-weight-from-snippets: есть URL для обработки
+    - web-search-aggregate-results: все URL отфильтрованы
   web-search-exit-fatal-api-error:
     task: '3.8'
     pack: pack-websearch-serper
     title: 'EXIT: Постоянная ошибка API Serper'
     type: exit
-    description: |
+    description: |-
       API Serper недоступен (запрещённый доступ, неверные параметры).
       Ошибка не исправится повторными попытками.
-      Артикул помечается статусом "error".
+      Обрабока останавливается и то что не успело обработаться - остается необработанным)
     flow:
     - orchestrator-handle-websearch-error
+  web-search-save-pending-urls:
+    task: '3.10'
+    pack: pack-websearch-serper
+    title: Сохранение URL в pending
+    type: process
+    description: |
+      Сохранение отфильтрованных URL в pending_urls.
+
+      После фильтрации aftermarket — URL сохраняются в pending:
+      - smart_article
+      - url (без title/snippet — уже не нужны!)
+      - search_type (price / weight)
+      - priority (порядок обработки)
+
+      При прерывании — URL останутся для восстановления.
+      При успешной обработке Scrapfly — URL удаляется из pending.
+
+
+    docs:
+    - pending-urls-storage
+    flow:
+    - web-search-merge-prioritize-urls
   web-search-merge-prioritize-urls:
     task: '3.11'
     pack: pack-websearch-serper
@@ -2678,7 +2733,7 @@ steps:
       2. Приоритетные домены ПЕРВЫМИ (порядок по списку в конфиге):
          - rockauto.com > amazon.com > partzilla.com > boats.net
       3. Остальные URL — по позиции в выдаче Serper (релевантность Google)
-      4. Ограничение: максимум страниц (параметр в конфиге)
+      4. Лимит: MAX_SCRAPE_URLS в конфиге (если не задан — без лимита)
 
       Промпты для Scrapfly — ДВА ОТДЕЛЬНЫХ (НЕ комбинированный!):
       - Один промпт для цены
@@ -2694,8 +2749,7 @@ steps:
       - URL отфильтрованные aftermarket фильтром → полностью исключены
 
       Важно:
-      - ВСЕГДА скрейпим максимум страниц
-      - Если приоритетных нет — берём что есть
+      - Если приоритетных доменов нет — берём что есть
       - Лучше цена с неизвестного сайта чем ничего
     flow:
     - web-search-scrape-with-scrapfly
@@ -2706,6 +2760,14 @@ steps:
     type: process
     description: |
       Параллельный скрейпинг страниц с AI extraction через Scrapfly.
+
+      ПАРАЛЛЕЛЬНОСТЬ: семафор (max_concurrent в конфиге).
+      - До N запросов одновременно
+      - Баланс между скоростью и rate limit API
+
+      ВНЕШНИЕ ОШИБКИ (стандартный retry):
+      - 3 попытки по умолчанию
+      - Не получилось → NULL (внешняя проблема)
 
       Стоимость: платная операция (см. docs scrapfly-api).
       Кэш: ОТКЛЮЧЁН. Одну страницу не парсим дважды.
@@ -2719,18 +2781,23 @@ steps:
       - allowlist — рендерим только для доменов из списка
       - blocklist — рендерим для всех кроме доменов из списка
 
-      Для каждого URL:
-      1. Определить нужен ли JS рендеринг (по настройке выше)
-      2. Сформировать prompt (цена или вес)
-      3. Вызвать Scrapfly с AI extraction
+      ДЛЯ КАЖДОГО URL:
+      1. Вызвать Scrapfly с AI extraction
+      2. Сохранить результат в scrapfly_results (ДАЖЕ если null!)
+      3. Удалить URL из pending_urls
+      4. Если credits кончились → СТОП, статус NULL
+
+      scrapfly_results хранит СЫРЫЕ данные:
+      - price, currency, is_oem, article_found
+      - Конвертация и валидация — при агрегации
 
       ПУСТОЙ РЕЗУЛЬТАТ ≠ ОШИБКА:
       - AI не нашёл данные — URL обработан успешно, данных нет
-
-      НЕВАЛИДНЫЕ ОТВЕТЫ:
-      - exit-fatal-api-error — при критических ошибках API
+      - Запись есть, result=null → "обработали, ничего не нашли"
+      - Записи нет → "не обработали"
     docs:
     - scrapfly-api
+    - scrapfly-results-storage
     flow:
     - web-search-check-scrapfly-status
   web-search-check-scrapfly-status:
@@ -2750,11 +2817,22 @@ steps:
     title: 'EXIT: Лимиты Scrapfly исчерпаны'
     type: exit
     description: |
-      Лимит API Scrapfly исчерпан — новые не появятся автоматически.
-      Сохраняем собранные данные и завершаем поиск досрочно.
-      Статус артикула: частичный результат (что успели найти).
+      Лимит API Scrapfly исчерпан — credits закончились.
+
+      СТАТУС: NULL (работа НЕ завершена).
+      - pending_urls ОСТАЮТСЯ для восстановления
+      - scrapfly_results сохранены (что успели обработать)
+      - При следующем вызове — режим ВОССТАНОВЛЕНИЕ
+
+      Примеры когда NULL:
+      - Credits Scrapfly кончились
+      - API курсов валют недоступен
+      - Критическая ошибка Serper (не 0 результатов, а сам API упал)
+
+      Работа не завершена → товар пропускается в текущем batch.
+      При следующем batch → восстановление с pending_urls.
     flow:
-    - web-search-save-results
+    - orchestrator-point-3-usa-price
   web-search-extract-validate-data:
     task: '3.15'
     pack: pack-websearch-scrapfly
@@ -2826,37 +2904,33 @@ steps:
     type: decision
     description: |
       Проверка успешности конвертации валют.
-
-      При ошибке API курсов:
-      - Цены в других валютах НЕ конвертируются (пропускаются)
-      - Цены в USD сохраняются как есть
-      - Веса сохраняются (не зависят от конвертации)
-      - Статус: "error"
+      API курсов недоступен = критическая ошибка.
     flow:
     - web-search-aggregate-results: конвертация успешна
-    - web-search-mark-exchange-error: ошибка API курсов
-  web-search-mark-exchange-error:
+    - web-search-exit-exchange-api-failed: API недоступен
+  web-search-exit-exchange-api-failed:
     task: '3.17'
     pack: pack-websearch-scrapfly
-    title: Фиксация ошибки конвертации
-    type: error
+    title: 'EXIT: API курсов валют недоступен'
+    type: exit
     description: |
-      API курсов валют недоступен после всех попыток.
+      КРИТИЧЕСКАЯ ОШИБКА: API курсов валют недоступен.
 
-      Фиксируем:
-      - Статус: "error"
-      - Причина: "exchange_rate_api_failed"
+      СТАТУС: NULL (работа НЕ завершена).
+      - pending_urls ОСТАЮТСЯ для восстановления
+      - scrapfly_results сохранены
+      - При следующем вызове — попробуем снова
 
-      Цены в USD и веса сохраняются (не зависят от конвертации).
+      Без конвертации min_price_usa ненадёжна.
     flow:
-    - web-search-aggregate-results
+    - orchestrator-point-3-usa-price
   web-search-aggregate-results:
     task: '3.18'
     pack: pack-websearch-save
     title: Агрегация результатов
     type: process
     description: |
-      Объединение данных из всех источников.
+      Объединение данных из всех источников Web Search.
 
       Цена США (min_price_usa):
       - Минимальная из найденных валидных цен
@@ -2864,33 +2938,23 @@ steps:
       - Сохраняем URL и бренд источника минимальной цены
 
       Вес (weight_kg):
-      - Приоритет: Smart таблица (НЕ переопределяется)
-      - Если нет в Smart — берём из Web Search
-      - Web Search агрегация:
-        - 3+ значения: удалить экстремальные, усреднить оставшиеся
-        - 2 значения: усреднить оба
-        - 1 значение: использовать как есть
+      - Агрегация: МИНИМАЛЬНЫЙ из найденных
+      - Алгоритм предварительный, может измениться
+      - Источники: title/snippet (Serper) + scrapfly (страницы)
 
       Объём (volume_cm3):
-      - Аналогично весу (приоритет Smart → Web Search)
       - Может быть вычислен из габаритов
 
       Габариты:
       - Сохраняем если найдены (для расчёта доставки)
-      - Правило: все 3 измерения или ничего (частичные не сохраняем)
+      - Правило: все 3 измерения или ничего
 
-      Статус Web Search:
-      - "found" — нашли хотя бы одну валидную цену
-      - "not_found" — искали, но ничего валидного не нашли
-      - "error" — критическая ошибка (API курсов недоступен)
+      Статус:
+      - done — работа ЗАВЕРШЕНА (результаты могут быть null)
+      - NULL — работа НЕ завершена (credits, API error)
 
-      При статусе "error":
-      - Агрегация выполняется с доступными данными
-      - Цены в USD сохраняются
-      - Веса сохраняются (не зависят от конвертации)
-      - error_reason фиксирует причину
+      done = "работа завершена", не "данные найдены".
     docs:
-    - iqr-filter
     flow:
     - web-search-save-results
   web-search-save-results:
@@ -2903,11 +2967,11 @@ steps:
 
       Сохраняемые данные:
       - smart_article (идентификатор)
-      - min_price_usa (может быть null)
+      - min_price_usa (может быть null — искали, не нашли)
       - min_price_source_url + min_price_brand
       - all_prices (JSON массив для аудита)
-      - weight_kg, volume_cm3, dimensions
-      - status: found / not_found / error
+      - weight_kg, weight_source (snippet / scrapfly)
+      - status: done (единственный успешный статус)
       - search_stats (статистика поиска)
 
       Формат all_prices (предварительный, может измениться):
@@ -2920,9 +2984,10 @@ steps:
       - Гарантия: результаты сохранены ровно один раз
 
       Важно:
-      - Сохраняем ДАЖЕ если ничего не найдено (status="not_found")
+      - Сохраняем ДАЖЕ если ничего не найдено (min_price_usa=null)
+      - done = работа завершена, не "данные найдены"
       - search_timestamp фиксирует время поиска
-      - TTL: ВЕЧНЫЙ (не обновляется автоматически)
+      - TTL: ВЕЧНЫЙ (повторный поиск не выполняется)
     flow:
     - web-search-exit-done
   web-search-exit-done:
@@ -2931,22 +2996,19 @@ steps:
     title: 'EXIT: Web Search завершён'
     type: exit
     description: |
-      Возврат результатов Web Search в Orchestrator.
+      Возврат результатов Web Search.
 
-      Статус передаётся как есть:
-      - "found" — успех, есть цена США
-      - "not_found" — поиск выполнен, данных нет
-      - "error" — критическая ошибка (но данные сохранены!)
-
-      Orchestrator сам решает что делать со статусом "error".
+      Статус: done = работа ЗАВЕРШЕНА.
+      - min_price_usa может быть null (искали, не нашли)
+      - weight_kg может быть null
+      - Повторный вызов НЕ выполняется
 
       ⚠️ ПРЕДВАРИТЕЛЬНЫЕ СТРУКТУРЫ:
-      Модели данных ниже — черновик. Окончательная структура
-      определится при реализации и может измениться.
+      Модели данных ниже — черновик.
 
       Структура WebSearchResult (предварительная):
       - smart_article: str
-      - status: "found" | "not_found" | "error"
+      - status: "done" (единственный успешный статус)
       - min_price_usa: float | null
       - min_price_source_url: str | null
       - min_price_brand: str | null
@@ -2958,20 +3020,10 @@ steps:
       - search_stats: SearchStats
 
       Структура SearchStats (предварительная):
-      - serper_requests: int (количество запросов к Serper)
-      - urls_from_price_search: int
-      - urls_from_weight_search: int
-      - urls_merged_unique: int
-      - urls_scraped_success: int
-      - urls_scraped_failed: int
-      - scrapfly_credits_used: int
-      - prices_found: int (всего найдено)
-      - prices_valid: int (прошли валидацию)
-      - weights_found: int
-      - duration_sec: float
-      - errors: list[str] (описания ошибок)
-
-      Следующий шаг: Точка 3 в Orchestrator.
+      - serper_requests, urls_from_price_search, urls_from_weight_search
+      - urls_merged_unique, urls_scraped_success, urls_scraped_failed
+      - scrapfly_credits_used, prices_found, prices_valid
+      - weights_found, duration_sec, errors
     flow:
     - orchestrator-point-3-usa-price
   agent-2-start:
@@ -3424,7 +3476,7 @@ docs:
       ТАЙМАУТЫ:
       - WEB_SEARCH_ARTICLE_TIMEOUT = 300 сек (5 минут на артикул)
       - WEB_SEARCH_LOCK_TIMEOUT = 310 сек (чуть больше для lock)
-      - SCRAPFLY_OVERLOAD_WAIT = 10 сек (интервал при 503/429)
+      - SCRAPFLY_OVERLOAD_WAIT = 10 сек (интервал при перегрузке)
 
       SERPER (семафор на API-запросы):
       - SERPER_API_KEY: ключ API
@@ -3433,13 +3485,6 @@ docs:
       - SERPER_GL = "us" (страна)
       - SERPER_HL = "en" (язык)
 
-      SERPER BACKOFF (exponential backoff при rate limit):
-      - SERPER_BACKOFF_INITIAL = 1.0 сек (начальная задержка)
-      - SERPER_BACKOFF_MAX = 30.0 сек (максимальная задержка)
-      - SERPER_BACKOFF_MULTIPLIER = 2 (1→2→4→8→16→30)
-      - SERPER_MAX_RETRIES = 5 (максимум попыток)
-      - SERPER_RETRYABLE_CODES = [429, 500, 502, 503, 504]
-      - SERPER_FATAL_CODES = [400, 401, 403]
 
       SCRAPFLY (семафор на API-запросы):
       - SCRAPFLY_API_KEY: ключ API
@@ -3580,9 +3625,8 @@ docs:
       - snippet (описание)
 
       ОБРАБОТКА ОШИБОК:
-      - RETRYABLE (429, 500, 502, 503, 504): exponential backoff
-        - initial=1сек, max=30сек, multiplier=2, max_retries=5
-      - FATAL (400, 401, 403): fail немедленно, статус "error"
+      - Временные ошибки: retry пару раз
+      - Постоянные ошибки (проблемы с ключом/доступом): fail немедленно
       - 0 результатов: успех, пустой список (НЕ retry)
 
       СТОИМОСТЬ:
@@ -4064,3 +4108,54 @@ docs:
       - AGENT1_SEMAPHORE = 3
       - Scope: глобальный на весь процесс
       - Один артикул = один вызов модели
+  pending-urls-storage:
+    title: Хранение pending URLs
+    content: |
+      URL которые получили от Serper, но не успели обработать Scrapfly.
+
+      СТРУКТУРА:
+      - smart_article: идентификатор артикула
+      - url: адрес страницы
+      - search_type: price / weight
+      - priority: порядок обработки
+
+      ЖИЗНЕННЫЙ ЦИКЛ:
+      1. Создаётся: после фильтрации aftermarket
+      2. Удаляется: после успешной обработки Scrapfly
+      3. Остаётся: при прерывании (credits кончились, ошибка API)
+
+      БЕЗ title/snippet:
+      К моменту сохранения в pending:
+      - Фильтрация aftermarket уже выполнена
+      - Вес из snippet уже извлечён и сохранён
+      - Title/snippet больше не нужны — экономим место
+
+      РЕЖИМ ВОССТАНОВЛЕНИЯ:
+      Если pending_urls существуют для smart_article:
+      - Serper НЕ вызываем (URL уже есть)
+      - Обрабатываем только pending через Scrapfly
+      - Цель: завершить начатое, не начинать новое
+  scrapfly-results-storage:
+    title: Хранение результатов Scrapfly
+    content: |
+      Результаты обработки каждого URL через Scrapfly.
+
+      СЫРЫЕ ДАННЫЕ (как получили от AI):
+      - price: число
+      - currency: "EUR", "USD", "GBP", ...
+      - is_oem: bool
+      - article_found: string
+      - weight: число (для weight запросов)
+      - unit: "kg", "lb", ...
+
+      ВАЖНО: Хранит результат ДАЖЕ если null!
+
+      РАЗЛИЧИЕ СТАТУСОВ:
+      - Запись есть, result=null → "обработали, ничего не нашли"
+      - Записи нет → "не обработали"
+
+      ПОЧЕМУ СЫРЫЕ ДАННЫЕ:
+      - Для аудита нужны оригинальные значения
+      - Правила валидации могут измениться
+      - Курсы валют меняются — пересчитаем актуальные
+      - Конвертация и валидация — на этапе агрегации
