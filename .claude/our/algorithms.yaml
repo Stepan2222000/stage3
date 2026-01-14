@@ -2402,7 +2402,7 @@ steps:
       - Берём сохранённые URL из pending_urls
       - Переходим сразу к Scrapfly
 
-      Содержит: smart_article, url, search_type, priority.
+      Содержит: smart_article, url, needs_price, needs_weight.
     docs:
     - pending-urls-storage
     flow:
@@ -2427,9 +2427,9 @@ steps:
     type: exit
     description: |
       Модуль вызван без указания что искать.
-      Аномалия — логировать предупреждение и вернуть пустой результат.
+      Аномалия — STOP BATCH, логировать ошибку.
     flow:
-    - orchestrator-handle-websearch-anomaly
+    - orchestrator-abort-batch-websearch
   web-search-run-searches:
     task: '3.4'
     pack: pack-websearch-serper
@@ -2547,7 +2547,7 @@ steps:
     - web-search-filter-aftermarket-results: поиск завершён
     - web-search-exit-fatal-api-error: критическая ошибка API
   web-search-try-extract-weight-from-snippets:
-    task: '3.9'
+    task: '3.11'
     pack: pack-websearch-serper
     title: Извлечение веса из title/snippet
     type: process
@@ -2642,7 +2642,7 @@ steps:
     flow:
     - web-search-save-pending-urls
   web-search-filter-aftermarket-results:
-    task: '3.10'
+    task: '3.9'
     pack: pack-websearch-serper
     title: Фильтрация aftermarket результатов
     type: process
@@ -2690,14 +2690,14 @@ steps:
     pack: pack-websearch-serper
     title: 'EXIT: Постоянная ошибка API Serper'
     type: exit
-    description: |-
+    description: |
       API Serper недоступен (запрещённый доступ, неверные параметры).
       Ошибка не исправится повторными попытками.
-      Обрабока останавливается и то что не успело обработаться - остается необработанным)
+      STOP BATCH — прерываем обработку всего пакета.
     flow:
-    - orchestrator-handle-websearch-error
+    - orchestrator-abort-batch-websearch
   web-search-save-pending-urls:
-    task: '3.10'
+    task: '3.12'
     pack: pack-websearch-serper
     title: Сохранение URL в pending
     type: process
@@ -2707,8 +2707,8 @@ steps:
       После фильтрации aftermarket — URL сохраняются в pending:
       - smart_article
       - url (без title/snippet — уже не нужны!)
-      - search_type (price / weight)
-      - priority (порядок обработки)
+      - needs_price: bool — нужна ли цена
+      - needs_weight: bool — нужен ли вес
 
       При прерывании — URL останутся для восстановления.
       При успешной обработке Scrapfly — URL удаляется из pending.
@@ -2719,7 +2719,7 @@ steps:
     flow:
     - web-search-merge-prioritize-urls
   web-search-merge-prioritize-urls:
-    task: '3.11'
+    task: '3.13'
     pack: pack-websearch-serper
     title: Объединение и приоритизация URL
     type: process
@@ -2733,20 +2733,17 @@ steps:
       2. Приоритетные домены ПЕРВЫМИ (порядок по списку в конфиге):
          - rockauto.com > amazon.com > partzilla.com > boats.net
       3. Остальные URL — по позиции в выдаче Serper (релевантность Google)
-      4. Лимит: MAX_SCRAPE_URLS в конфиге (если не задан — без лимита)
 
-      Промпты для Scrapfly — ДВА ОТДЕЛЬНЫХ (НЕ комбинированный!):
-      - Один промпт для цены
-      - Отдельный промпт для веса
-      - Причина: качество извлечения важнее экономии
+      Лимит: на уровне Serper API (параметр num), НЕ здесь.
 
-      Если URL дублируется (из price и weight поисков):
-      - Два вызова Scrapfly с разными промптами
-      - НЕ один комбинированный вызов
+      ДИНАМИЧЕСКИЙ ПРОМПТ:
+      - Структура URL: (url, needs_price, needs_weight)
+      - Один вызов Scrapfly с промптом на основе флагов
+      - Частичный результат (цена есть, вес нет) — НЕ ошибка
 
       Учёт оптимизаций предыдущих шагов:
-      - URL с извлечённым весом из snippet → НЕ отправлять в Scrapfly для weight
-      - URL отфильтрованные aftermarket фильтром → полностью исключены
+      - URL с извлечённым весом из snippet → needs_weight=false
+      - Aftermarket URL исключены на предыдущем шаге
 
       Важно:
       - Если приоритетных доменов нет — берём что есть
@@ -2754,7 +2751,7 @@ steps:
     flow:
     - web-search-scrape-with-scrapfly
   web-search-scrape-with-scrapfly:
-    task: '3.12'
+    task: '3.14'
     pack: pack-websearch-scrapfly
     title: Скрейпинг страниц через Scrapfly
     type: process
@@ -2783,9 +2780,11 @@ steps:
 
       ДЛЯ КАЖДОГО URL:
       1. Вызвать Scrapfly с AI extraction
-      2. Сохранить результат в scrapfly_results (ДАЖЕ если null!)
-      3. Удалить URL из pending_urls
-      4. Если credits кончились → СТОП, статус NULL
+      2. Валидация JSON Schema (СТРОГАЯ — точное соответствие полей и типов)
+      3. Если JSON невалидный → пропустить URL, логировать raw для отладки
+      4. Сохранить результат в scrapfly_results (ДАЖЕ если null!)
+      5. Удалить URL из pending_urls
+      6. Если credits кончились → СТОП, статус NULL
 
       scrapfly_results хранит СЫРЫЕ данные:
       - price, currency, is_oem, article_found
@@ -2801,7 +2800,7 @@ steps:
     flow:
     - web-search-check-scrapfly-status
   web-search-check-scrapfly-status:
-    task: '3.13'
+    task: '3.15'
     pack: pack-websearch-scrapfly
     title: Проверка состояния Scrapfly
     type: decision
@@ -2812,29 +2811,23 @@ steps:
     - web-search-extract-validate-data: обработка завершена
     - web-search-exit-credits-exhausted: лимиты исчерпаны
   web-search-exit-credits-exhausted:
-    task: '3.14'
+    task: '3.16'
     pack: pack-websearch-scrapfly
     title: 'EXIT: Лимиты Scrapfly исчерпаны'
     type: exit
     description: |
       Лимит API Scrapfly исчерпан — credits закончились.
+      STOP BATCH — прерываем обработку всего пакета.
 
-      СТАТУС: NULL (работа НЕ завершена).
-      - pending_urls ОСТАЮТСЯ для восстановления
+      Данные для восстановления:
+      - pending_urls ОСТАЮТСЯ (необработанные URL)
       - scrapfly_results сохранены (что успели обработать)
-      - При следующем вызове — режим ВОССТАНОВЛЕНИЕ
 
-      Примеры когда NULL:
-      - Credits Scrapfly кончились
-      - API курсов валют недоступен
-      - Критическая ошибка Serper (не 0 результатов, а сам API упал)
-
-      Работа не завершена → товар пропускается в текущем batch.
-      При следующем batch → восстановление с pending_urls.
+      При следующем batch → режим ВОССТАНОВЛЕНИЕ с pending_urls.
     flow:
-    - orchestrator-point-3-usa-price
+    - orchestrator-abort-batch-websearch
   web-search-extract-validate-data:
-    task: '3.15'
+    task: '3.17'
     pack: pack-websearch-scrapfly
     title: Извлечение и валидация данных
     type: process
@@ -2843,7 +2836,7 @@ steps:
 
       Валидация валюты:
       - Поддерживаемые: USD, EUR, GBP, CAD, AUD, JPY, RUB
-      - Если AI не определил валюту — считать USD (американские сайты)
+      - Если AI не определил валюту (currency=null) — ПРОПУСКАЕМ цену
       - Неизвестная валюта — пропускаем цену
 
       Конвертация в USD:
@@ -2858,11 +2851,15 @@ steps:
 
       OEM фильтр:
       - Только оригинальные запчасти (is_oem = true)
-      - Не оригинал или неизвестно — пропускаем цену
+      - is_oem = false — пропускаем цену (не оригинал)
+      - is_oem = null — ПРОПУСКАЕМ цену (неизвестно = риск)
 
-      Валидация артикула (нечёткое сравнение):
-      - Нормализация: приведение к единому формату
-      - Допуск: небольшие расхождения в написании
+      Валидация артикула:
+      - Нормализация: удаление спецсимволов, uppercase
+      - Точное совпадение после нормализации
+      - Substring допускается ТОЛЬКО с разделителями:
+        "ABC123" в "ABC123-NEW" — ОК (есть разделитель "-")
+        "ABC123" в "ABC123456" — НЕ ОК (нет разделителя)
       - Цель: найти "06E 103 483 Q" по запросу "06E103483Q"
       - Не совпадает — цена от другого товара, пропускаем
 
@@ -2871,8 +2868,8 @@ steps:
       - Единицы не указаны — данные неполные, пропускаем
 
       Граничные случаи:
-      - AI вернул массив цен — берём все валидные
       - Цена строкой — парсим число
+      - Частичный результат (цена есть, вес нет) — сохраняем что есть
 
       Результат: независимые списки prices[] и weights[].
       Каждая цена — отдельный элемент (не группируем по URL).
@@ -2898,7 +2895,7 @@ steps:
     flow:
     - web-search-check-exchange-status
   web-search-check-exchange-status:
-    task: '3.16'
+    task: '3.18'
     pack: pack-websearch-scrapfly
     title: Проверка конвертации валют
     type: decision
@@ -2909,23 +2906,25 @@ steps:
     - web-search-aggregate-results: конвертация успешна
     - web-search-exit-exchange-api-failed: API недоступен
   web-search-exit-exchange-api-failed:
-    task: '3.17'
+    task: '3.19'
     pack: pack-websearch-scrapfly
     title: 'EXIT: API курсов валют недоступен'
     type: exit
     description: |
       КРИТИЧЕСКАЯ ОШИБКА: API курсов валют недоступен.
-
-      СТАТУС: NULL (работа НЕ завершена).
-      - pending_urls ОСТАЮТСЯ для восстановления
-      - scrapfly_results сохранены
-      - При следующем вызове — попробуем снова
+      STOP BATCH — прерываем обработку всего пакета.
 
       Без конвертации min_price_usa ненадёжна.
+
+      Данные для восстановления:
+      - pending_urls ОСТАЮТСЯ
+      - scrapfly_results сохранены
+
+      При следующем batch → попробуем конвертацию снова.
     flow:
-    - orchestrator-point-3-usa-price
+    - orchestrator-abort-batch-websearch
   web-search-aggregate-results:
-    task: '3.18'
+    task: '3.20'
     pack: pack-websearch-save
     title: Агрегация результатов
     type: process
@@ -2958,7 +2957,7 @@ steps:
     flow:
     - web-search-save-results
   web-search-save-results:
-    task: '3.19'
+    task: '3.21'
     pack: pack-websearch-save
     title: Сохранение результатов поиска
     type: process
@@ -2978,11 +2977,6 @@ steps:
       - Список цен с информацией об источнике и валидации
       - Для каждой: цена, валюта, URL, бренд, статус валидации
 
-      Конкурирующие запросы (несколько параллельных поисков):
-      - Первый завершённый поиск сохраняет результаты
-      - Параллельные запросы игнорируются (не ошибка)
-      - Гарантия: результаты сохранены ровно один раз
-
       Важно:
       - Сохраняем ДАЖЕ если ничего не найдено (min_price_usa=null)
       - done = работа завершена, не "данные найдены"
@@ -2991,7 +2985,7 @@ steps:
     flow:
     - web-search-exit-done
   web-search-exit-done:
-    task: '3.20'
+    task: '3.22'
     pack: pack-websearch-save
     title: 'EXIT: Web Search завершён'
     type: exit
@@ -3649,17 +3643,27 @@ docs:
       - cache: false (отключаем кэш)
       - render_js: true/false (в зависимости от домена)
 
-      ПРОМПТ ДЛЯ ЦЕНЫ:
-      "Extract product price for article {article}.
-       Return JSON: {price, currency, is_oem, brand, in_stock}"
+      ДИНАМИЧЕСКИЙ ПРОМПТ:
+      Один вызов на URL с промптом на основе флагов (needs_price, needs_weight).
 
-      ПРОМПТ ДЛЯ ВЕСА:
-      "Extract product weight for article {article}.
-       Return JSON: {weight, unit}"
+      Варианты:
+      - needs_price=true, needs_weight=false:
+        "Извлеки цену товара для артикула {article}.
+         Если OEM статус неизвестен — ставь false.
+         Верни JSON: {price, currency, is_oem, brand, in_stock}"
 
-      ВАЖНО: Два ОТДЕЛЬНЫХ промпта (НЕ комбинированный!)
-      Причина: качество извлечения > экономия credits.
-      Если URL дублируется — два вызова с разными промптами.
+      - needs_price=false, needs_weight=true:
+        "Извлеки вес товара для артикула {article}.
+         Верни JSON: {weight, unit}"
+
+      - needs_price=true, needs_weight=true:
+        "Извлеки цену И вес товара для артикула {article}.
+         Если OEM статус неизвестен — ставь false.
+         Верни JSON: {price, currency, is_oem, brand, in_stock, weight, unit}"
+
+      ВАЖНО: is_oem НЕ может быть null — только true/false.
+
+      Частичный результат (цена есть, вес нет) — НЕ ошибка, сохраняем что есть.
 
       ОБРАБОТКА ОШИБОК:
       - 503 / 429: бесконечное ожидание (10 сек интервал)
@@ -4116,8 +4120,8 @@ docs:
       СТРУКТУРА:
       - smart_article: идентификатор артикула
       - url: адрес страницы
-      - search_type: price / weight
-      - priority: порядок обработки
+      - needs_price: bool — нужна ли цена для этого URL
+      - needs_weight: bool — нужен ли вес для этого URL
 
       ЖИЗНЕННЫЙ ЦИКЛ:
       1. Создаётся: после фильтрации aftermarket
