@@ -56,8 +56,6 @@ def parse_args():
     parser.add_argument('--code-detail', '-cd', nargs='?', const='ALL', default=None,
                         metavar='FILE',
                         help='Режим детализации: без аргумента — все из code_details/, с файлом — только указанный')
-    parser.add_argument('--show-impl', action='store_true',
-                        help='Показывать детали технической реализации (поле impl)')
     return parser.parse_args()
 
 
@@ -65,16 +63,26 @@ def parse_args():
 # КОНФИГУРАЦИЯ
 # ═══════════════════════════════════════════════════════════════
 
-args = parse_args()
 BASE_DIR = Path(__file__).parent
 
-if args.project == "avito":
-    YAML_PATH = BASE_DIR / "avito_library" / "algorithms.yaml"
-    OUTPUT_PATH = BASE_DIR / "avito_library" / "FLOWCHART.md"
-else:
-    # Дефолтный проект
-    YAML_PATH = BASE_DIR / "algorithms.yaml"
-    OUTPUT_PATH = BASE_DIR / "FLOWCHART.md"
+# Пути определяются при запуске как скрипт, не при импорте как модуль
+YAML_PATH = None
+OUTPUT_PATH = None
+
+# args инициализируется только при запуске как скрипт (в main)
+args = None
+
+
+def _configure_paths(project: str = None):
+    """Конфигурирует пути к файлам на основе проекта."""
+    global YAML_PATH, OUTPUT_PATH
+    if project == "avito":
+        YAML_PATH = BASE_DIR / "avito_library" / "algorithms.yaml"
+        OUTPUT_PATH = BASE_DIR / "avito_library" / "FLOWCHART.md"
+    else:
+        # Дефолтный проект
+        YAML_PATH = BASE_DIR / "algorithms.yaml"
+        OUTPUT_PATH = BASE_DIR / "FLOWCHART.md"
 
 # Формы узлов по типу
 NODE_SHAPES = {
@@ -84,7 +92,7 @@ NODE_SHAPES = {
     "error": ('["{text}"]', "errorNode"),
     "exit": ('(["{text}"])', "exitNode"),
     "warning": ('["{text}"]', "warningNode"),
-    "overview": ('(["{text}"])', "overviewNode"),
+    "overview": ('(["{text}"])', "overviewNode"),  # Для algorithm overview
 }
 
 # Дефолтные стили: тёмные цвета + оранжевая обводка + выравнивание слева
@@ -126,9 +134,127 @@ def load_yaml() -> dict:
         return yaml.safe_load(f)
 
 
-def make_node_id(algorithm: str, step: str) -> str:
-    """Создать уникальный ID узла"""
-    return f"{algorithm.upper().replace('-', '_')}_{step.upper().replace('-', '_')}"
+def is_flat_structure(data: dict) -> bool:
+    """Определить формат YAML: плоский (steps:) или иерархический (algorithms:).
+
+    Плоский формат (НОВЫЙ):
+        steps:
+          orchestrator-start: {...}
+          kb-check-start: {...}
+
+    Иерархический формат (СТАРЫЙ):
+        algorithms:
+          orchestrator:
+            steps:
+              start: {...}
+    """
+    # Если есть steps на верхнем уровне — это новый формат
+    if 'steps' in data and isinstance(data.get('steps'), dict):
+        # Проверяем что это не пустой steps внутри algorithms
+        if 'algorithms' in data:
+            # Оба есть — приоритет новому формату
+            return True
+        return True
+    return False
+
+
+def normalize_to_flat(data: dict) -> dict:
+    """Нормализовать данные к плоской структуре.
+
+    Если данные уже в плоском формате — возвращаем как есть.
+    Если в иерархическом — конвертируем на лету.
+
+    Returns:
+        Dict с полем 'steps' в плоском формате
+    """
+    if is_flat_structure(data):
+        return data
+
+    # Конвертируем из иерархического формата
+    algorithms = data.get('algorithms', {})
+    flat_steps = {}
+
+    for alg_name, alg_data in algorithms.items():
+        if not isinstance(alg_data, dict) or 'steps' not in alg_data:
+            continue
+
+        for step_name, step_data in alg_data['steps'].items():
+            # Новое имя: algorithm-step
+            new_name = f"{alg_name}-{step_name}"
+            new_step = dict(step_data)
+
+            # Конвертируем flow ссылки
+            if 'flow' in new_step:
+                new_flow = []
+                for flow_item in new_step['flow']:
+                    if isinstance(flow_item, str):
+                        new_flow.append(_convert_flow_ref(flow_item, alg_name))
+                    elif isinstance(flow_item, dict):
+                        new_item = {}
+                        for key, value in flow_item.items():
+                            new_key = _convert_flow_ref(key, alg_name)
+                            new_item[new_key] = value
+                        new_flow.append(new_item)
+                    else:
+                        new_flow.append(flow_item)
+                new_step['flow'] = new_flow
+
+            # Сохраняем оригинальное имя алгоритма для маркеров @alg:
+            new_step['_original_alg'] = alg_name
+            new_step['_original_step'] = step_name
+
+            flat_steps[new_name] = new_step
+
+    # Собираем результат
+    result = {}
+    if 'meta' in data:
+        result['meta'] = data['meta']
+    if 'principles' in data:
+        result['principles'] = data['principles']
+    result['steps'] = flat_steps
+    if 'docs' in data:
+        result['docs'] = data['docs']
+
+    return result
+
+
+def _convert_flow_ref(ref: str, current_algorithm: str) -> str:
+    """Конвертировать ссылку flow из старого формата в новый.
+
+    orchestrator/start → orchestrator-start
+    init-session → {current_algorithm}-init-session
+    """
+    if "/" in ref:
+        # Кросс-ссылка: algorithm/step → algorithm-step
+        alg_name, step_name = ref.split("/", 1)
+        return f"{alg_name}-{step_name}"
+    else:
+        # Локальная ссылка → current_algorithm-step
+        return f"{current_algorithm}-{ref}"
+
+
+def make_node_id(algorithm_or_step_id: str, step: str = None) -> str:
+    """Создать уникальный ID узла.
+
+    Поддерживает два формата вызова:
+    - make_node_id("orchestrator-start") — плоская структура
+    - make_node_id("orchestrator", "start") — иерархическая структура (для backend)
+
+    Args:
+        algorithm_or_step_id: Полное имя шага ИЛИ имя алгоритма (если step указан)
+        step: Имя шага внутри алгоритма (опционально)
+
+    Returns:
+        ID узла в верхнем регистре с _ вместо - (например "ORCHESTRATOR_START")
+    """
+    if step is not None:
+        # Иерархический формат: make_node_id("orchestrator", "start")
+        full_id = f"{algorithm_or_step_id}-{step}"
+    else:
+        # Плоский формат: make_node_id("orchestrator-start")
+        full_id = algorithm_or_step_id
+
+    return full_id.upper().replace('-', '_')
 
 
 def escape_mermaid_text(text: str) -> str:
@@ -476,7 +602,7 @@ def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", m
             parts.append("<br>".join(desc_parts))
 
     # Impl (техническая реализация) — отделяем линией
-    if "impl" in step_data and getattr(args, 'show_impl', False):
+    if "impl" in step_data:
         impl = step_data["impl"].strip()
         # Показываем ВСЕ строки impl
         impl_lines = impl.split("\n")
@@ -489,69 +615,29 @@ def format_node_text(step_data: dict, alg_name: str = "", step_name: str = "", m
     return "<br>".join(parts)
 
 
-def format_overview_text(alg_name: str, alg_data: dict, max_width: int = 60) -> str:
-    """Форматировать текст узла overview из данных алгоритма.
+def resolve_step_reference_flat(ref: str, all_steps: dict) -> str | None:
+    """Разрешить ссылку на шаг в плоской структуре.
 
-    Args:
-        alg_name: Имя алгоритма
-        alg_data: Данные алгоритма (title, overview)
-        max_width: Максимальная ширина строки
-
-    Returns:
-        Отформатированный текст для узла overview
+    В плоской структуре ref уже является полным именем шага.
     """
-    parts = []
-
-    # Заголовок: 📋 **Title**
-    title = alg_data.get("title", alg_name)
-    parts.append(f"📋 **{title}**")
-
-    # Текст overview
-    overview = alg_data.get("overview", "")
-    if overview:
-        overview_text = overview.strip()
-        # Применяем smart_wrap для переноса
-        wrapped = smart_wrap(overview_text, max_width=max_width, min_tail=20)
-        parts.append(wrapped)
-
-    return "<br>".join(parts)
-
-
-def resolve_step_reference(ref: str, current_algorithm: str, all_algorithms: dict) -> str | None:
-    """Разрешить ссылку на шаг (может быть кросс-алгоритм)"""
-    if "/" in ref:
-        # Кросс-ссылка: algorithm/step
-        alg_name, step_name = ref.split("/", 1)
-        if alg_name in all_algorithms:
-            alg_data = all_algorithms[alg_name]
-            if "steps" in alg_data and step_name in alg_data["steps"]:
-                return make_node_id(alg_name, step_name)
-    else:
-        # Локальная ссылка в текущем алгоритме
-        alg_data = all_algorithms[current_algorithm]
-        if "steps" in alg_data and ref in alg_data["steps"]:
-            return make_node_id(current_algorithm, ref)
-
-        # Поиск в других алгоритмах
-        for alg_name, alg_data in all_algorithms.items():
-            if "steps" in alg_data and ref in alg_data["steps"]:
-                return make_node_id(alg_name, ref)
-
+    if ref in all_steps:
+        return make_node_id(ref)
     return None
 
 
 def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[int] = None, pack_filter: Optional[str] = None) -> str:
-    """Генерировать Mermaid код - ОДИН БЛОК со всеми алгоритмами
+    """Генерировать Mermaid код - ОДИН БЛОК со всеми шагами.
 
     Args:
-        data: Данные из algorithms.yaml
-        show_all: Если True, показывать все алгоритмы включая hidden: true
+        data: Данные из algorithms.yaml (плоский формат steps:)
+        show_all: Если True, показывать все шаги включая hidden: true
         wave_filter: Если указано, показывать только шаги с task="N.*"
         pack_filter: Если указано, показывать только шаги с pack="pack-name"
-
-    По умолчанию алгоритмы с hidden: true (обычно infrastructure) скрываются.
-    Используй --all для показа всех.
     """
+    # Нормализуем к плоской структуре
+    normalized = normalize_to_flat(data)
+    all_steps = normalized.get("steps", {})
+
     # wrappingWidth: ширина текста до переноса (default 200)
     # padding: внутренний отступ узла (default 15)
     init_config = "%%{init: {'flowchart': {'wrappingWidth': 530, 'padding': 25}} }%%"
@@ -567,16 +653,14 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
 
     lines = [header, "", "```mermaid", init_config, "flowchart TD"]
 
-    all_algorithms = data.get("algorithms", {})
-
     # Фильтрация: по умолчанию скрываем hidden: true
     if show_all:
-        algorithms = all_algorithms
+        steps = all_steps
     else:
-        algorithms = {
-            name: alg_data
-            for name, alg_data in all_algorithms.items()
-            if not alg_data.get("hidden", False)
+        steps = {
+            name: step_data
+            for name, step_data in all_steps.items()
+            if not step_data.get("hidden", False)
         }
 
     # Всегда используем дефолтные стили из скрипта
@@ -584,7 +668,6 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
 
     # Собираем все узлы и связи
     edges: list[tuple[str, str, str]] = []
-    dotted_edges: list[tuple[str, str]] = []  # Пунктирные связи (overview -> start)
     node_types: dict[str, list[str]] = {t: [] for t in NODE_SHAPES}
 
     # Для фильтрации по волне или PACK: собираем ID шагов
@@ -599,15 +682,12 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
 
     # Первый проход: собираем все ID шагов текущей волны
     if wave_filter is not None:
-        for alg_name, alg_data in algorithms.items():
-            if "steps" not in alg_data:
-                continue
-            for step_name, step_data in alg_data["steps"].items():
-                task = step_data.get("task", "")
-                wave_num, _ = parse_task(task)
-                if wave_num == wave_filter:
-                    node_id = make_node_id(alg_name, step_name)
-                    wave_step_ids.add(node_id)
+        for step_name, step_data in steps.items():
+            task = step_data.get("task", "")
+            wave_num, _ = parse_task(task)
+            if wave_num == wave_filter:
+                node_id = make_node_id(step_name)
+                wave_step_ids.add(node_id)
         # Предупреждение если волна не найдена
         if not wave_step_ids:
             lines.append(f"")
@@ -616,14 +696,11 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
 
     # Первый проход: собираем все ID шагов текущего PACK
     if pack_filter is not None:
-        for alg_name, alg_data in algorithms.items():
-            if "steps" not in alg_data:
-                continue
-            for step_name, step_data in alg_data["steps"].items():
-                pack = step_data.get("pack", "")
-                if pack == pack_filter:
-                    node_id = make_node_id(alg_name, step_name)
-                    pack_step_ids.add(node_id)
+        for step_name, step_data in steps.items():
+            pack = step_data.get("pack", "")
+            if pack == pack_filter:
+                node_id = make_node_id(step_name)
+                pack_step_ids.add(node_id)
         # Предупреждение если PACK не найден
         if not pack_step_ids:
             lines.append(f"")
@@ -633,54 +710,40 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
     # Второй проход: собираем ВСЕ связи и определяем граничные
     # Формат: (from_id, to_id, label, source_wave, target_wave, source_pack, target_pack)
     all_edges_for_boundary: list[tuple[str, str, str, Optional[int], Optional[int], Optional[str], Optional[str]]] = []
-    for alg_name, alg_data in algorithms.items():
-        if "steps" not in alg_data:
-            continue
-        for step_name, step_data in alg_data["steps"].items():
-            node_id = make_node_id(alg_name, step_name)
-            source_task = step_data.get("task", "")
-            source_wave, _ = parse_task(source_task)
-            source_pack = step_data.get("pack", "")
+    for step_name, step_data in steps.items():
+        node_id = make_node_id(step_name)
+        source_task = step_data.get("task", "")
+        source_wave, _ = parse_task(source_task)
+        source_pack = step_data.get("pack", "")
 
-            if "flow" in step_data:
-                for flow_item in step_data["flow"]:
-                    if isinstance(flow_item, str):
-                        target_ref = flow_item
-                        label = ""
-                    elif isinstance(flow_item, dict):
-                        target_ref = list(flow_item.keys())[0]
-                        condition_data = flow_item[target_ref]
-                        if isinstance(condition_data, dict):
-                            label = condition_data.get("label", "")
-                        elif isinstance(condition_data, str):
-                            label = condition_data
-                        else:
-                            label = ""
+        if "flow" in step_data:
+            for flow_item in step_data["flow"]:
+                if isinstance(flow_item, str):
+                    target_ref = flow_item
+                    label = ""
+                elif isinstance(flow_item, dict):
+                    target_ref = list(flow_item.keys())[0]
+                    condition_data = flow_item[target_ref]
+                    if isinstance(condition_data, dict):
+                        label = condition_data.get("label", "")
+                    elif isinstance(condition_data, str):
+                        label = condition_data
                     else:
-                        continue
+                        label = ""
+                else:
+                    continue
 
-                    target_id = resolve_step_reference(target_ref, alg_name, algorithms)
-                    if not target_id:
-                        continue
+                target_id = resolve_step_reference_flat(target_ref, steps)
+                if not target_id:
+                    continue
 
-                    # Определяем волну и pack цели
-                    target_wave = None
-                    target_pack = None
-                    found = False
-                    for t_alg_name, t_alg_data in algorithms.items():
-                        if found:
-                            break
-                        if "steps" not in t_alg_data:
-                            continue
-                        for t_step_name, t_step_data in t_alg_data["steps"].items():
-                            if make_node_id(t_alg_name, t_step_name) == target_id:
-                                t_task = t_step_data.get("task", "")
-                                target_wave, _ = parse_task(t_task)
-                                target_pack = t_step_data.get("pack", "")
-                                found = True
-                                break
+                # Определяем волну и pack цели
+                target_step_data = steps.get(target_ref, {})
+                t_task = target_step_data.get("task", "")
+                target_wave, _ = parse_task(t_task)
+                target_pack = target_step_data.get("pack", "")
 
-                    all_edges_for_boundary.append((node_id, target_id, label, source_wave, target_wave, source_pack, target_pack))
+                all_edges_for_boundary.append((node_id, target_id, label, source_wave, target_wave, source_pack, target_pack))
 
     # Определяем граничные связи для волны
     if wave_filter is not None:
@@ -722,109 +785,85 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
                 elif target_wave is not None:
                     boundary_exit_targets[from_id].add(f"W{target_wave}")
 
-    # Проходим по ВСЕМ алгоритмам в ОДНОМ блоке
-    for alg_name, alg_data in algorithms.items():
-        if "steps" not in alg_data:
-            continue
+    # Фильтруем шаги по волне или PACK (если указан фильтр)
+    steps_to_render = []
+    for step_name, step_data in steps.items():
+        # Фильтр по PACK имеет приоритет
+        if pack_filter is not None:
+            pack = step_data.get("pack", "")
+            if pack != pack_filter:
+                continue  # Пропускаем шаги не из этого PACK
+        elif wave_filter is not None:
+            task = step_data.get("task", "")
+            wave_num, _ = parse_task(task)
+            if wave_num != wave_filter:
+                continue  # Пропускаем шаги не из этой волны
+        steps_to_render.append((step_name, step_data))
 
-        # Фильтруем шаги по волне или PACK (если указан фильтр)
-        steps_to_render = []
-        for step_name, step_data in alg_data["steps"].items():
-            # Фильтр по PACK имеет приоритет
-            if pack_filter is not None:
-                pack = step_data.get("pack", "")
-                if pack != pack_filter:
-                    continue  # Пропускаем шаги не из этого PACK
-            elif wave_filter is not None:
-                task = step_data.get("task", "")
-                wave_num, _ = parse_task(task)
-                if wave_num != wave_filter:
-                    continue  # Пропускаем шаги не из этой волны
-            steps_to_render.append((step_name, step_data))
+    # Группируем шаги по модулю (первая часть имени до первого '-')
+    # Для комментариев-разделителей
+    current_module = None
 
-        if not steps_to_render:
-            continue  # Нет шагов этой волны/PACK в алгоритме
+    for step_name, step_data in steps_to_render:
+        # Определяем модуль из имени шага (первая часть до '-')
+        module_name = step_name.split('-')[0] if '-' in step_name else step_name
 
-        # Комментарий-разделитель для алгоритма
-        lines.append(f"")
-        lines.append(f"    %% === {alg_data.get('title', alg_name).upper()} ===")
-        lines.append(f"")
+        # Добавляем разделитель при смене модуля
+        if module_name != current_module:
+            current_module = module_name
+            lines.append(f"")
+            lines.append(f"    %% === {module_name.upper()} ===")
+            lines.append(f"")
 
-        # Узел overview (если есть поле overview у алгоритма)
-        overview_node_id = None
-        start_node_id = None
-        if alg_data.get("overview"):
-            overview_node_id = f"{alg_name.upper().replace('-', '_')}_OVERVIEW"
-            overview_text = format_overview_text(alg_name, alg_data)
-            overview_text = escape_mermaid_text(overview_text)
+        node_id = make_node_id(step_name)
 
-            shape_template, _ = NODE_SHAPES["overview"]
-            overview_def = f"{overview_node_id}{shape_template.format(text=overview_text)}"
-            lines.append(f"    {overview_def}")
+        # При отсутствии фильтров собираем все ID для связей
+        if wave_filter is None and pack_filter is None:
+            wave_step_ids.add(node_id)
+        # При наличии фильтров wave_step_ids/pack_step_ids уже заполнены в первом проходе
 
-            # Запоминаем для стилей
-            if "overview" not in node_types:
-                node_types["overview"] = []
-            node_types["overview"].append(overview_node_id)
+        node_type = step_data.get("type", "process")
 
-            # Добавляем ID в wave_step_ids для связей
-            if wave_filter is None and pack_filter is None:
-                wave_step_ids.add(overview_node_id)
-            elif wave_filter is not None:
-                wave_step_ids.add(overview_node_id)
-            elif pack_filter is not None:
-                pack_step_ids.add(overview_node_id)
+        # Для маркеров @alg: используем оригинальные имена если есть, иначе парсим из step_name
+        orig_alg = step_data.get('_original_alg', '')
+        orig_step = step_data.get('_original_step', '')
+        if not orig_alg and '-' in step_name:
+            # Парсим из нового формата: module-step-name → module, step-name
+            parts = step_name.split('-', 1)
+            orig_alg = parts[0]
+            orig_step = parts[1] if len(parts) > 1 else step_name
+        node_text = format_node_text(step_data, orig_alg, orig_step)
+        node_text = escape_mermaid_text(node_text)
 
-            # Ищем первый start узел для пунктирной стрелки
-            for step_name_check, step_data_check in steps_to_render:
-                if step_data_check.get("type") == "start":
-                    start_node_id = make_node_id(alg_name, step_name_check)
-                    break
+        # Форма узла
+        shape_template, class_name = NODE_SHAPES.get(node_type, NODE_SHAPES["process"])
+        node_def = f"{node_id}{shape_template.format(text=node_text)}"
 
-            # Добавляем пунктирную связь overview -.-> start
-            if start_node_id:
-                dotted_edges.append((overview_node_id, start_node_id))
+        lines.append(f"    {node_def}")
 
-        for step_name, step_data in steps_to_render:
-            node_id = make_node_id(alg_name, step_name)
-            # При отсутствии фильтров собираем все ID для связей
-            if wave_filter is None and pack_filter is None:
-                wave_step_ids.add(node_id)
-            # При наличии фильтров wave_step_ids/pack_step_ids уже заполнены в первом проходе
+        # Запоминаем тип для стилей
+        if node_type in node_types:
+            node_types[node_type].append(node_id)
 
-            node_type = step_data.get("type", "process")
-            node_text = format_node_text(step_data, alg_name, step_name)
-            node_text = escape_mermaid_text(node_text)
-
-            # Форма узла
-            shape_template, class_name = NODE_SHAPES.get(node_type, NODE_SHAPES["process"])
-            node_def = f"{node_id}{shape_template.format(text=node_text)}"
-
-            lines.append(f"    {node_def}")
-
-            # Запоминаем тип для стилей
-            if node_type in node_types:
-                node_types[node_type].append(node_id)
-
-            # Обрабатываем flow (связи)
-            if "flow" in step_data:
-                for flow_item in step_data["flow"]:
-                    if isinstance(flow_item, str):
-                        target_id = resolve_step_reference(flow_item, alg_name, algorithms)
+        # Обрабатываем flow (связи)
+        if "flow" in step_data:
+            for flow_item in step_data["flow"]:
+                if isinstance(flow_item, str):
+                    target_id = resolve_step_reference_flat(flow_item, steps)
+                    if target_id:
+                        edges.append((node_id, target_id, ""))
+                elif isinstance(flow_item, dict):
+                    for target, condition_data in flow_item.items():
+                        target_id = resolve_step_reference_flat(target, steps)
                         if target_id:
-                            edges.append((node_id, target_id, ""))
-                    elif isinstance(flow_item, dict):
-                        for target, condition_data in flow_item.items():
-                            target_id = resolve_step_reference(target, alg_name, algorithms)
-                            if target_id:
-                                label = ""
-                                if isinstance(condition_data, dict):
-                                    label = condition_data.get("label", "")
-                                elif isinstance(condition_data, str):
-                                    label = condition_data
-                                edge = (node_id, target_id, label)
-                                if edge not in edges:
-                                    edges.append(edge)
+                            label = ""
+                            if isinstance(condition_data, dict):
+                                label = condition_data.get("label", "")
+                            elif isinstance(condition_data, str):
+                                label = condition_data
+                            edge = (node_id, target_id, label)
+                            if edge not in edges:
+                                edges.append(edge)
 
     # Добавляем граничные узлы при фильтрации по волне
     if wave_filter is not None and (boundary_entries or boundary_exits):
@@ -915,17 +954,6 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
         else:
             lines.append(f"    {from_id} --> {to_id}")
 
-    # Пунктирные связи (overview -> start)
-    for from_id, to_id in dotted_edges:
-        # При фильтрации проверяем что оба узла в фильтре
-        if pack_filter is not None:
-            if from_id not in pack_step_ids or to_id not in pack_step_ids:
-                continue
-        elif wave_filter is not None:
-            if from_id not in wave_step_ids or to_id not in wave_step_ids:
-                continue
-        lines.append(f"    {from_id} -.-> {to_id}")
-
     # Добавляем стили
     lines.append(f"")
     lines.append(f"    %% === СТИЛИ ===")
@@ -951,30 +979,63 @@ def generate_mermaid(data: dict, show_all: bool = False, wave_filter: Optional[i
 # CODE-DETAIL РЕЖИМ
 # ═══════════════════════════════════════════════════════════════
 
-def render_code_detail_file(yaml_path: Path, output_path: Path) -> bool:
+def render_code_detail_file(yaml_path: Path, output_path: Path) -> Tuple[bool, bool]:
     """Рендерить один YAML файл из code_details/ в Mermaid.
+
+    Использует ТУ ЖЕ логику валидации что и основной режим:
+    1. Валидация связности (analyze_connectivity)
+    2. Отчёт о связности (print_connectivity_report)
+    3. Блокировка при изоляции — ОБЯЗАТЕЛЬНО исправить YAML!
+
+    НЕ использует валидацию волн (task/pack отсутствуют в code-detail YAML).
 
     Args:
         yaml_path: Путь к YAML файлу
         output_path: Путь для сохранения .md файла
 
     Returns:
-        True если успешно, False при ошибке
+        Tuple[success, has_isolated]:
+        - success: True если файл успешно сгенерирован
+        - has_isolated: True если есть изолированные узлы
     """
     if not yaml_path.exists():
         print(f"  ✗ Файл не найден: {yaml_path}")
-        return False
+        return False, False
 
     try:
         with open(yaml_path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
     except Exception as e:
         print(f"  ✗ Ошибка чтения {yaml_path}: {e}")
-        return False
+        return False, False
 
     if not data:
         print(f"  ✗ Пустой файл: {yaml_path}")
-        return False
+        return False, False
+
+    # ═══════════════════════════════════════════════════════════════
+    # ВАЛИДАЦИЯ СВЯЗНОСТИ (как в основном режиме!)
+    # ═══════════════════════════════════════════════════════════════
+    include_hidden = args.all
+    result = analyze_connectivity(data, include_hidden=include_hidden)
+    print_connectivity_report(result)
+
+    has_isolated = not result["is_valid"]
+
+    # Блокировка при изоляции — ОБЯЗАТЕЛЬНО исправить YAML!
+    if has_isolated:
+        print()
+        print(colored("╔════════════════════════════════════════════════════════════╗", Colors.RED))
+        print(colored("║  БЛОКИРОВКА: Есть изолированные узлы!                      ║", Colors.RED))
+        print(colored("║                                                            ║", Colors.RED))
+        print(colored("║  Исправь YAML — добавь flow-связи к изолированным узлам    ║", Colors.RED))
+        print(colored("╚════════════════════════════════════════════════════════════╝", Colors.RED))
+        print()
+        return False, True
+
+    # ═══════════════════════════════════════════════════════════════
+    # ГЕНЕРАЦИЯ MERMAID
+    # ═══════════════════════════════════════════════════════════════
 
     # Получаем meta информацию для заголовка
     meta = data.get("meta", {})
@@ -993,6 +1054,8 @@ def render_code_detail_file(yaml_path: Path, output_path: Path) -> bool:
         header = f"# CODE FLOWCHART — Wave {source} 🔍"
     elif source_type == "file":
         header = f"# CODE FLOWCHART — {source} 🔍"
+    elif source_type == "module":
+        header = f"# CODE FLOWCHART — {source} 🔍"
     else:
         header = f"# CODE FLOWCHART — {yaml_path.stem} 🔍"
 
@@ -1002,22 +1065,45 @@ def render_code_detail_file(yaml_path: Path, output_path: Path) -> bool:
         lines[0] = header
     mermaid_code = "\n".join(lines)
 
-    # Сохраняем
+    # ═══════════════════════════════════════════════════════════════
+    # СОХРАНЕНИЕ
+    # ═══════════════════════════════════════════════════════════════
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(mermaid_code)
 
-    return True
+    # Статистика (как в основном режиме)
+    normalized = normalize_to_flat(data)
+    all_steps = normalized.get("steps", {})
+    visible_steps = {
+        name: step for name, step in all_steps.items()
+        if not step.get("hidden", False) or args.all
+    }
+
+    # Подсчёт модулей
+    modules = set()
+    for step_name in visible_steps.keys():
+        module = step_name.split('-')[0] if '-' in step_name else step_name
+        modules.add(module)
+
+    print(f"  В диаграмме: {len(modules)} модулей, {len(visible_steps)} шагов")
+    print()
+
+    return True, False
 
 
 def run_code_detail_mode(code_detail_arg: str) -> int:
     """Запуск режима code-detail.
 
+    Использует ТУ ЖЕ логику что и основной режим:
+    - Валидация связности
+    - Блокировка при изоляции — ОБЯЗАТЕЛЬНО исправить YAML!
+
     Args:
         code_detail_arg: 'ALL' для всех файлов или имя конкретного файла
 
     Returns:
-        Exit code (0 = успех)
+        Exit code (0 = успех, 1 = ошибка или изоляция)
     """
     CODE_DETAILS_DIR = BASE_DIR / "code_details"
 
@@ -1039,18 +1125,38 @@ def run_code_detail_mode(code_detail_arg: str) -> int:
         print()
 
         success_count = 0
+        isolated_count = 0
+
         for yaml_file in yaml_files:
             output_file = yaml_file.with_suffix(".md")
-            print(f"  {yaml_file.name}", end=" ")
+            print(colored(f"═══ {yaml_file.name} ═══", Colors.CYAN))
+            print()
 
-            if render_code_detail_file(yaml_file, output_file):
-                print(f"→ {output_file.name} ✓")
+            success, has_isolated = render_code_detail_file(
+                yaml_file, output_file
+            )
+
+            if success:
+                print(f"  → {output_file.name} ✓")
                 success_count += 1
+            elif has_isolated:
+                print(f"  ✗ Изолированные узлы!")
+                isolated_count += 1
             else:
-                print("✗")
+                print(f"  ✗ Ошибка")
+            print()
 
-        print()
+        # Итоговая статистика
+        print(colored("═" * 60, Colors.CYAN))
         print(f"Готово: {success_count}/{len(yaml_files)} файлов")
+        if isolated_count > 0:
+            print(colored(f"Заблокировано: {isolated_count} файлов с изоляцией", Colors.YELLOW))
+            print(colored("Исправьте YAML — добавьте flow-связи к изолированным узлам", Colors.YELLOW))
+        print(colored("═" * 60, Colors.CYAN))
+
+        # Exit code 1 если есть изоляции
+        if isolated_count > 0:
+            return 1
         return 0 if success_count == len(yaml_files) else 1
 
     else:
@@ -1065,12 +1171,19 @@ def run_code_detail_mode(code_detail_arg: str) -> int:
         output_path = yaml_path.with_suffix(".md")
 
         print(f"Режим code-detail: {filename}")
+        print()
 
-        if render_code_detail_file(yaml_path, output_path):
+        success, has_isolated = render_code_detail_file(
+            yaml_path, output_path
+        )
+
+        if success:
             print(f"Готово: {output_path}")
             return 0
+        elif has_isolated:
+            return 1  # Изоляция без --force
         else:
-            return 1
+            return 1  # Другая ошибка
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1119,55 +1232,52 @@ def build_connectivity_graph(data: dict) -> Tuple[Dict[str, Set[str]], Dict[str,
     """
     Построить граф связей из algorithms.yaml.
 
+    Поддерживает оба формата:
+    - Плоский (НОВЫЙ): steps: {step-name: {...}}
+    - Иерархический (СТАРЫЙ): algorithms: {alg-name: {steps: {...}}}
+
     Returns:
         - graph: Dict[node_id] → Set[target_node_ids]
-        - node_to_algorithm: Dict[node_id] → algorithm_name
+        - node_to_module: Dict[node_id] → module_name (первая часть имени)
         - entry_point: ID точки входа (первый start узел)
     """
-    algorithms = data.get('algorithms', {})
+    # Нормализуем к плоской структуре
+    normalized = normalize_to_flat(data)
+    steps = normalized.get('steps', {})
 
     graph: Dict[str, Set[str]] = defaultdict(set)
-    node_to_algorithm: Dict[str, str] = {}
+    node_to_module: Dict[str, str] = {}
     entry_point: Optional[str] = None
 
-    for alg_name, alg_data in algorithms.items():
-        if not isinstance(alg_data, dict):
+    for step_name, step_data in steps.items():
+        if not isinstance(step_data, dict):
             continue
 
-        steps = alg_data.get('steps', {})
-        if not isinstance(steps, dict):
-            continue
+        # node_id = step_name (плоская структура)
+        node_id = step_name
+        # Модуль = первая часть имени
+        module_name = step_name.split('-')[0] if '-' in step_name else step_name
+        node_to_module[node_id] = module_name
 
-        for step_name, step_data in steps.items():
-            if not isinstance(step_data, dict):
-                continue
+        if node_id not in graph:
+            graph[node_id] = set()
 
-            node_id = f"{alg_name}/{step_name}"
-            node_to_algorithm[node_id] = alg_name
+        # Точка входа — первый start узел
+        if entry_point is None and step_data.get('type') == 'start':
+            entry_point = node_id
 
-            if node_id not in graph:
-                graph[node_id] = set()
+        # Обработать flow
+        flow = step_data.get('flow', [])
+        targets = extract_flow_targets(flow)
 
-            # Точка входа — первый start узел
-            if entry_point is None and step_data.get('type') == 'start':
-                entry_point = node_id
+        for target in targets:
+            # В плоской структуре target уже полное имя
+            graph[node_id].add(target)
 
-            # Обработать flow
-            flow = step_data.get('flow', [])
-            targets = extract_flow_targets(flow)
+            if target not in graph:
+                graph[target] = set()
 
-            for target in targets:
-                if '/' not in target:
-                    full_target = f"{alg_name}/{target}"
-                else:
-                    full_target = target
-
-                graph[node_id].add(full_target)
-
-                if full_target not in graph:
-                    graph[full_target] = set()
-
-    return dict(graph), node_to_algorithm, entry_point
+    return dict(graph), node_to_module, entry_point
 
 
 def find_reachable_nodes(graph: Dict[str, Set[str]], start: str) -> Set[str]:
@@ -1195,12 +1305,16 @@ def analyze_connectivity(data: dict, include_hidden: bool = False) -> dict:
     """
     Полный анализ связности algorithms.yaml.
 
-    ВАЖНО: Проверяет ВСЕ УЗЛЫ, не только алгоритмы!
+    Поддерживает оба формата:
+    - Плоский (НОВЫЙ): steps: {step-name: {...}}
+    - Иерархический (СТАРЫЙ): algorithms: {alg-name: {steps: {...}}}
+
+    ВАЖНО: Проверяет ВСЕ УЗЛЫ!
     Если хоть один узел недостижим — это ошибка.
 
     Args:
         data: Данные из YAML
-        include_hidden: Если False, игнорировать алгоритмы с hidden: true
+        include_hidden: Если False, игнорировать шаги с hidden: true
 
     Returns:
         {
@@ -1208,28 +1322,32 @@ def analyze_connectivity(data: dict, include_hidden: bool = False) -> dict:
             "total_nodes": int,
             "reachable_nodes": int,
             "isolated_nodes": List[str],  # ВСЕ недостижимые узлы
-            "isolated_by_algorithm": Dict[str, List[str]],
+            "isolated_by_module": Dict[str, List[str]],
             "missing_targets": List[str],
             "is_valid": bool,
             "hidden_excluded": int
         }
     """
-    all_algorithms = data.get('algorithms', {})
+    # Нормализуем к плоской структуре
+    normalized = normalize_to_flat(data)
+    all_steps = normalized.get('steps', {})
 
     # Фильтрация: по умолчанию исключаем hidden
     if include_hidden:
-        filtered_data = data
+        filtered_steps = all_steps
         hidden_count = 0
     else:
-        hidden_count = sum(1 for alg in all_algorithms.values() if alg.get('hidden', False))
-        filtered_algorithms = {
-            name: alg_data
-            for name, alg_data in all_algorithms.items()
-            if not alg_data.get('hidden', False)
+        hidden_count = sum(1 for step in all_steps.values() if step.get('hidden', False))
+        filtered_steps = {
+            name: step_data
+            for name, step_data in all_steps.items()
+            if not step_data.get('hidden', False)
         }
-        filtered_data = {**data, 'algorithms': filtered_algorithms}
 
-    graph, node_to_algorithm, entry_point = build_connectivity_graph(filtered_data)
+    # Создаём отфильтрованные данные
+    filtered_data = {**normalized, 'steps': filtered_steps}
+
+    graph, node_to_module, entry_point = build_connectivity_graph(filtered_data)
 
     if not graph:
         return {
@@ -1237,11 +1355,11 @@ def analyze_connectivity(data: dict, include_hidden: bool = False) -> dict:
             "total_nodes": 0,
             "reachable_nodes": 0,
             "isolated_nodes": [],
-            "isolated_by_algorithm": {},
+            "isolated_by_module": {},
             "missing_targets": [],
             "is_valid": False,
             "hidden_excluded": hidden_count,
-            "error": "Нет алгоритмов в YAML"
+            "error": "Нет шагов в YAML"
         }
 
     # Найти достижимые узлы
@@ -1254,12 +1372,12 @@ def analyze_connectivity(data: dict, include_hidden: bool = False) -> dict:
     unreachable = all_nodes - reachable
     isolated_nodes = sorted(unreachable)
 
-    # Группировка по алгоритмам (для отчёта)
-    isolated_by_algorithm: Dict[str, List[str]] = defaultdict(list)
+    # Группировка по модулям (для отчёта)
+    isolated_by_module: Dict[str, List[str]] = defaultdict(list)
     for node in unreachable:
-        if node in node_to_algorithm:
-            alg = node_to_algorithm[node]
-            isolated_by_algorithm[alg].append(node)
+        if node in node_to_module:
+            module = node_to_module[node]
+            isolated_by_module[module].append(node)
 
     # Битые ссылки (flow на несуществующие узлы)
     missing_targets = []
@@ -1273,93 +1391,79 @@ def analyze_connectivity(data: dict, include_hidden: bool = False) -> dict:
         "total_nodes": len(all_nodes),
         "reachable_nodes": len(reachable),
         "isolated_nodes": isolated_nodes,
-        "isolated_by_algorithm": dict(isolated_by_algorithm),
+        "isolated_by_module": dict(isolated_by_module),
         "missing_targets": missing_targets,
         "is_valid": len(isolated_nodes) == 0 and entry_point is not None,
         "hidden_excluded": hidden_count
     }
 
 
-def filter_algorithms(data: dict, include_hidden: bool = False) -> dict:
+def filter_steps(data: dict, include_hidden: bool = False) -> dict:
     """
-    Фильтрация алгоритмов по hidden флагу.
+    Фильтрация шагов по hidden флагу.
+
+    Поддерживает оба формата YAML (нормализует к плоскому).
 
     Args:
         data: Данные из algorithms.yaml
-        include_hidden: Если True, включать алгоритмы с hidden: true
+        include_hidden: Если True, включать шаги с hidden: true
 
     Returns:
-        Отфильтрованный dict алгоритмов
+        Отфильтрованный dict шагов (плоская структура)
     """
-    all_algorithms = data.get('algorithms', {})
+    normalized = normalize_to_flat(data)
+    all_steps = normalized.get('steps', {})
 
     if include_hidden:
-        return all_algorithms
+        return all_steps
 
     return {
-        name: alg for name, alg in all_algorithms.items()
-        if not alg.get('hidden', False)
+        name: step for name, step in all_steps.items()
+        if not step.get('hidden', False)
     }
 
 
-def collect_step_info(algorithms: dict) -> Dict[str, dict]:
+def collect_step_info_flat(steps: dict) -> Dict[str, dict]:
     """
     Собрать информацию о всех шагах для валидации.
 
+    Работает с плоской структурой steps.
+
     Returns:
-        Dict[node_id] → {wave, task_num, task, type, title}
+        Dict[step_name] → {wave, task_num, task, type, title}
     """
     step_info: Dict[str, dict] = {}
 
-    for alg_name, alg_data in algorithms.items():
-        if "steps" not in alg_data:
-            continue
-        for step_name, step_data in alg_data["steps"].items():
-            node_id = f"{alg_name}/{step_name}"
-            task = step_data.get("task", "")
-            wave_num, task_num = parse_task(task)
-            step_info[node_id] = {
-                "wave": wave_num,
-                "task_num": task_num,
-                "task": task,
-                "type": step_data.get("type", "process"),
-                "title": step_data.get("title", step_name)
-            }
+    for step_name, step_data in steps.items():
+        task = step_data.get("task", "")
+        wave_num, task_num = parse_task(task)
+        step_info[step_name] = {
+            "wave": wave_num,
+            "task_num": task_num,
+            "task": task,
+            "type": step_data.get("type", "process"),
+            "title": step_data.get("title", step_name)
+        }
 
     return step_info
 
 
-def resolve_target_id(target_ref: str, current_algorithm: str, step_info: dict) -> Optional[str]:
+def resolve_target_id_flat(target_ref: str, step_info: dict) -> Optional[str]:
     """
     Резолвинг ссылки на шаг с учётом существования в step_info.
 
+    Для плоской структуры target_ref уже полное имя.
+
     Args:
-        target_ref: Ссылка ("step" или "algorithm/step")
-        current_algorithm: Текущий алгоритм для локальных ссылок
+        target_ref: Полное имя шага
         step_info: Словарь с информацией о шагах
 
     Returns:
-        node_id если найден, иначе None
+        step_name если найден, иначе None
     """
-    if "/" in target_ref:
-        # Полная ссылка: algorithm/step
-        target_id = target_ref
-    else:
-        # Локальная ссылка: сначала в текущем алгоритме
-        target_id = f"{current_algorithm}/{target_ref}"
-
-        # Если не найден — ищем в других алгоритмах
-        if target_id not in step_info:
-            for node_id in step_info.keys():
-                if node_id.endswith(f"/{target_ref}"):
-                    target_id = node_id
-                    break
-
-    # Проверяем существование
-    if target_id in step_info:
-        return target_id
-
-    return None  # Не найден (битая ссылка или hidden)
+    if target_ref in step_info:
+        return target_ref
+    return None
 
 
 def validate_wave_closure(data: dict, include_hidden: bool = False) -> dict:
@@ -1374,55 +1478,51 @@ def validate_wave_closure(data: dict, include_hidden: bool = False) -> dict:
             "is_valid": bool
         }
     """
-    algorithms = filter_algorithms(data, include_hidden)
-    step_info = collect_step_info(algorithms)
+    steps = filter_steps(data, include_hidden)
+    step_info = collect_step_info_flat(steps)
 
     violations = []
 
     # Проверяем каждый flow
-    for alg_name, alg_data in algorithms.items():
-        if "steps" not in alg_data:
-            continue
-        for step_name, step_data in alg_data["steps"].items():
-            source_id = f"{alg_name}/{step_name}"
-            source_info = step_info.get(source_id, {})
-            source_wave = source_info.get("wave")
+    for step_name, step_data in steps.items():
+        source_info = step_info.get(step_name, {})
+        source_wave = source_info.get("wave")
 
-            if source_wave is None:
-                continue  # Шаг без волны — пропускаем
+        if source_wave is None:
+            continue  # Шаг без волны — пропускаем
 
-            flow = step_data.get("flow", [])
-            targets = extract_flow_targets(flow)
+        flow = step_data.get("flow", [])
+        targets = extract_flow_targets(flow)
 
-            for target_ref in targets:
-                # Резолвим ссылку (с проверкой существования)
-                target_id = resolve_target_id(target_ref, alg_name, step_info)
-                if target_id is None:
-                    continue  # Битая ссылка или hidden — проверяется в connectivity
+        for target_ref in targets:
+            # Резолвим ссылку (с проверкой существования)
+            target_id = resolve_target_id_flat(target_ref, step_info)
+            if target_id is None:
+                continue  # Битая ссылка или hidden — проверяется в connectivity
 
-                target_info = step_info[target_id]
-                target_type = target_info.get("type")
-                target_wave = target_info.get("wave")
+            target_info = step_info[target_id]
+            target_type = target_info.get("type")
+            target_wave = target_info.get("wave")
 
-                # Проверяем только переходы К exit-узлам
-                if target_type != "exit":
-                    continue
+            # Проверяем только переходы К exit-узлам
+            if target_type != "exit":
+                continue
 
-                if target_wave is None:
-                    continue  # Exit без волны — пропускаем
+            if target_wave is None:
+                continue  # Exit без волны — пропускаем
 
-                # НАРУШЕНИЕ: exit в другой волне!
-                if source_wave != target_wave:
-                    violations.append({
-                        "source": source_id,
-                        "source_task": source_info.get("task"),
-                        "source_title": source_info.get("title"),
-                        "target": target_id,
-                        "target_task": target_info.get("task"),
-                        "target_title": target_info.get("title"),
-                        "source_wave": source_wave,
-                        "target_wave": target_wave,
-                    })
+            # НАРУШЕНИЕ: exit в другой волне!
+            if source_wave != target_wave:
+                violations.append({
+                    "source": step_name,
+                    "source_task": source_info.get("task"),
+                    "source_title": source_info.get("title"),
+                    "target": target_id,
+                    "target_task": target_info.get("task"),
+                    "target_title": target_info.get("title"),
+                    "source_wave": source_wave,
+                    "target_wave": target_wave,
+                })
 
     return {
         "violations": violations,
@@ -1444,57 +1544,53 @@ def validate_task_order(data: dict, include_hidden: bool = False) -> dict:
             "is_valid": bool
         }
     """
-    algorithms = filter_algorithms(data, include_hidden)
-    step_info = collect_step_info(algorithms)
+    steps = filter_steps(data, include_hidden)
+    step_info = collect_step_info_flat(steps)
 
     backward_flows = []
     cross_wave_backward = []
 
-    for alg_name, alg_data in algorithms.items():
-        if "steps" not in alg_data:
-            continue
-        for step_name, step_data in alg_data["steps"].items():
-            source_id = f"{alg_name}/{step_name}"
-            source_info = step_info.get(source_id, {})
-            source_wave = source_info.get("wave")
-            source_task_num = source_info.get("task_num")
+    for step_name, step_data in steps.items():
+        source_info = step_info.get(step_name, {})
+        source_wave = source_info.get("wave")
+        source_task_num = source_info.get("task_num")
 
-            if source_wave is None:
+        if source_wave is None:
+            continue
+
+        flow = step_data.get("flow", [])
+        targets = extract_flow_targets(flow)
+
+        for target_ref in targets:
+            target_id = resolve_target_id_flat(target_ref, step_info)
+            if target_id is None:
                 continue
 
-            flow = step_data.get("flow", [])
-            targets = extract_flow_targets(flow)
+            target_info = step_info[target_id]
+            target_wave = target_info.get("wave")
+            target_task_num = target_info.get("task_num")
 
-            for target_ref in targets:
-                target_id = resolve_target_id(target_ref, alg_name, step_info)
-                if target_id is None:
-                    continue
+            if target_wave is None:
+                continue
 
-                target_info = step_info[target_id]
-                target_wave = target_info.get("wave")
-                target_task_num = target_info.get("task_num")
+            # Межволновой возврат (W3 → W1)
+            if target_wave < source_wave:
+                cross_wave_backward.append({
+                    "source": step_name,
+                    "source_task": source_info.get("task"),
+                    "target": target_id,
+                    "target_task": target_info.get("task"),
+                })
 
-                if target_wave is None:
-                    continue
-
-                # Межволновой возврат (W3 → W1)
-                if target_wave < source_wave:
-                    cross_wave_backward.append({
-                        "source": source_id,
+            # Внутриволновой обратный переход (2.5 → 2.1)
+            elif target_wave == source_wave and target_task_num is not None and source_task_num is not None:
+                if target_task_num < source_task_num:
+                    backward_flows.append({
+                        "source": step_name,
                         "source_task": source_info.get("task"),
                         "target": target_id,
                         "target_task": target_info.get("task"),
                     })
-
-                # Внутриволновой обратный переход (2.5 → 2.1)
-                elif target_wave == source_wave and target_task_num is not None and source_task_num is not None:
-                    if target_task_num < source_task_num:
-                        backward_flows.append({
-                            "source": source_id,
-                            "source_task": source_info.get("task"),
-                            "target": target_id,
-                            "target_task": target_info.get("task"),
-                        })
 
     return {
         "backward_flows": backward_flows,
@@ -1516,20 +1612,20 @@ def validate_task_gaps(data: dict, include_hidden: bool = False) -> dict:
             "is_valid": bool
         }
     """
-    algorithms = filter_algorithms(data, include_hidden)
-    step_info = collect_step_info(algorithms)
+    steps = filter_steps(data, include_hidden)
+    step_info = collect_step_info_flat(steps)
 
     # Собираем task по волнам
     wave_tasks: Dict[int, Set[int]] = defaultdict(set)
     steps_without_task = []
 
-    for node_id, info in step_info.items():
+    for step_name, info in step_info.items():
         wave_num = info.get("wave")
         task_num = info.get("task_num")
 
         if wave_num is None:
-            steps_without_task.append(node_id)
-        else:
+            steps_without_task.append(step_name)
+        elif task_num is not None:
             wave_tasks[wave_num].add(task_num)
 
     # Проверяем пропуски в каждой волне
@@ -1674,7 +1770,7 @@ def print_connectivity_report(result: dict):
         print(f"  Изолированных: {colored('0', Colors.GREEN)}")
 
     if hidden > 0:
-        print(f"  Скрытых алгоритмов (hidden): {hidden} (не проверяются)")
+        print(f"  Скрытых шагов (hidden): {hidden} (не проверяются)")
     print()
 
     # Битые ссылки
@@ -1688,19 +1784,18 @@ def print_connectivity_report(result: dict):
 
     # Изолированные узлы
     isolated_nodes = result.get("isolated_nodes", [])
-    isolated_by_alg = result.get("isolated_by_algorithm", {})
+    # Поддерживаем оба ключа для обратной совместимости
+    isolated_by_module = result.get("isolated_by_module", result.get("isolated_by_algorithm", {}))
 
     if isolated_nodes:
         print(colored("  ✗ ИЗОЛИРОВАННЫЕ УЗЛЫ:", Colors.RED))
         print()
 
-        # Группируем по алгоритмам
-        for alg, nodes in sorted(isolated_by_alg.items()):
-            print(f"    {colored('•', Colors.RED)} {colored(alg, Colors.BOLD)}")
+        # Группируем по модулям
+        for module, nodes in sorted(isolated_by_module.items()):
+            print(f"    {colored('•', Colors.RED)} {colored(module, Colors.BOLD)}")
             for node in nodes[:5]:
-                # Показываем только имя шага без алгоритма
-                step_name = node.split('/')[-1] if '/' in node else node
-                print(f"      └─ {step_name}")
+                print(f"      └─ {node}")
             if len(nodes) > 5:
                 print(f"      └─ ... и ещё {len(nodes) - 5}")
         print()
@@ -1727,6 +1822,13 @@ def print_connectivity_report(result: dict):
 
 def main():
     """Главная функция"""
+    global args
+
+    # Инициализируем args только при запуске как скрипт
+    args = parse_args()
+
+    # Конфигурируем пути на основе проекта
+    _configure_paths(args.project)
 
     # ═══════════════════════════════════════════════════════════════
     # РЕЖИМ: CODE-DETAIL (отдельный путь, не использует algorithms.yaml)
@@ -1857,91 +1959,83 @@ def main():
     with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
         f.write(mermaid_code)
 
-    # Расширенная статистика
-    all_algorithms = data.get("algorithms", {})
+    # Расширенная статистика (работает с плоской структурой)
+    normalized = normalize_to_flat(data)
+    all_steps = normalized.get("steps", {})
 
-    # Подсчёт по категориям
-    logic_count = 0
-    infrastructure_count = 0
+    # Подсчёт по модулям (первая часть имени шага)
+    modules: Set[str] = set()
     hidden_count = 0
 
-    for alg_data in all_algorithms.values():
-        category = alg_data.get("category", "logic")
-        is_hidden = alg_data.get("hidden", False)
-
-        if category == "infrastructure":
-            infrastructure_count += 1
-        else:
-            logic_count += 1
-
-        if is_hidden:
+    for step_name, step_data in all_steps.items():
+        module = step_name.split('-')[0] if '-' in step_name else step_name
+        modules.add(module)
+        if step_data.get("hidden", False):
             hidden_count += 1
 
-    # Подсчёт шагов (только для показанных алгоритмов)
+    # Фильтрация видимых шагов
     if show_all:
-        visible_algorithms = all_algorithms
+        visible_steps = all_steps
     else:
-        visible_algorithms = {
-            name: alg for name, alg in all_algorithms.items()
-            if not alg.get("hidden", False)
+        visible_steps = {
+            name: step for name, step in all_steps.items()
+            if not step.get("hidden", False)
         }
 
-    # Проверяем результат фильтрации (после определения visible_algorithms)
+    # Проверяем результат фильтрации
     if pack_filter is not None:
         has_pack_steps = any(
             step_data.get("pack", "") == pack_filter
-            for alg_data in visible_algorithms.values()
-            for step_data in alg_data.get("steps", {}).values()
+            for step_data in visible_steps.values()
         )
         if not has_pack_steps:
             print(colored(f"  ⚠️  PACK '{pack_filter}' не найден! Диаграмма пустая.", Colors.YELLOW))
     elif wave_filter is not None:
         has_wave_steps = any(
             parse_task(step_data.get("task", ""))[0] == wave_filter
-            for alg_data in visible_algorithms.values()
-            for step_data in alg_data.get("steps", {}).values()
+            for step_data in visible_steps.values()
         )
         if not has_wave_steps:
             print(colored(f"  ⚠️  Волна {wave_filter} не найдена! Диаграмма пустая.", Colors.YELLOW))
 
-    total_steps = sum(
-        len(alg.get("steps", {}))
-        for alg in visible_algorithms.values()
-    )
+    total_steps = len(visible_steps)
 
     # Подсчёт шагов по волнам
     wave_stats: Dict[int, int] = defaultdict(int)
     no_wave_count = 0
-    for alg in visible_algorithms.values():
-        for step_data in alg.get("steps", {}).values():
-            task = step_data.get("task", "")
-            wave_num, _ = parse_task(task)
-            if wave_num is not None:
-                wave_stats[wave_num] += 1
-            else:
-                no_wave_count += 1
+    for step_data in visible_steps.values():
+        task = step_data.get("task", "")
+        wave_num, _ = parse_task(task)
+        if wave_num is not None:
+            wave_stats[wave_num] += 1
+        else:
+            no_wave_count += 1
 
     # Подсчёт шагов по PACK
     pack_stats: Dict[str, int] = defaultdict(int)
     no_pack_count = 0
-    for alg in visible_algorithms.values():
-        for step_data in alg.get("steps", {}).values():
-            pack = step_data.get("pack", "")
-            if pack:
-                pack_stats[pack] += 1
-            else:
-                no_pack_count += 1
+    for step_data in visible_steps.values():
+        pack = step_data.get("pack", "")
+        if pack:
+            pack_stats[pack] += 1
+        else:
+            no_pack_count += 1
+
+    # Подсчёт модулей в диаграмме
+    visible_modules: Set[str] = set()
+    for step_name in visible_steps.keys():
+        module = step_name.split('-')[0] if '-' in step_name else step_name
+        visible_modules.add(module)
 
     print(f"")
     print(f"Готово!")
     print(f"")
-    print(f"  Всего алгоритмов: {len(all_algorithms)}")
-    print(f"    - logic: {logic_count}")
-    print(f"    - infrastructure: {infrastructure_count}")
+    print(f"  Всего шагов: {len(all_steps)}")
+    print(f"  Модулей: {len(modules)}")
     if not show_all and hidden_count > 0:
         print(f"    - скрыто (hidden): {hidden_count}")
     print(f"")
-    print(f"  В диаграмме: {len(visible_algorithms)} алгоритмов, {total_steps} шагов")
+    print(f"  В диаграмме: {len(visible_modules)} модулей, {total_steps} шагов")
 
     # Статистика по волнам
     if wave_stats:
