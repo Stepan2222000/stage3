@@ -95,6 +95,10 @@ principles:
       МОЖНО ДОБАВЛЯТЬ:
       - Реальные случаи, которые на практике скорее всего будут
       - Детали, важные для понимания логики
+    api_keys_in_code: |
+      API ключи хранятся в коде (src/config.py) — это НЕ проблема.
+      
+      Для данного проекта допустимо хранить ключи в конфигурационном файле.
   waves: {}
 steps:
   orchestrator-start:
@@ -2381,6 +2385,7 @@ steps:
     pack: pack-websearch-serper
     title: Проверка статуса processing
     type: decision
+    file: src/stages/web_search/results_storage.py
     impl_status: full
     verified: true
     description: |
@@ -2513,7 +2518,7 @@ steps:
       (Orchestrator определил что цена ранее не искалась).
 
       Подготовка запроса:
-      - Запрос: '"{article}" OEM price buy in usa'
+      - Запрос: '{article} OEM price buy in usa' (БЕЗ кавычек — обязательное требование)
 
       Параметры Serper API (в конфиге):
       - Количество результатов, страна, язык
@@ -2902,9 +2907,8 @@ steps:
       - brand не в OEM_BRANDS → цена невалидна (не OEM)
 
       is_oem COERCION:
-      - is_oem = null/unknown/missing → coerce в false
-      - Логика: AI не уверен = не OEM = риск = не берём цену
-      - is_oem = false → цена невалидна
+      - Если brand есть → проверяем по OEM_BRANDS (наша проверка важнее AI)
+      - Если brand нет → используем is_oem от AI как fallback
 
       ВАЛИДАЦИЯ АРТИКУЛА:
       - Нормализация: удаление спецсимволов, uppercase
@@ -2964,7 +2968,7 @@ steps:
 
       ЦЕНА США (min_price_usa):
       - Минимальная из найденных ВАЛИДНЫХ цен
-      - Валидная цена: is_oem=true, brand в OEM_BRANDS, в границах
+      - Валидная цена: brand в OEM_BRANDS (или is_oem=true если brand нет), в границах
       - Если не найдены — null (не определена)
       - Сохраняем URL и бренд источника минимальной цены
 
@@ -3307,10 +3311,10 @@ docs:
       - Нормализация артикула (удаление спецсимволов)
 
       ФОРМАТ ЗАПРОСА (цена):
-      q = '"{article}" OEM price buy in usa'
+      q = '{article} OEM price buy in usa' (БЕЗ кавычек — обязательное требование)
 
       ФОРМАТ ЗАПРОСА (вес):
-      q = '"{article}" weight'
+      q = '{article} weight' (БЕЗ кавычек — обязательное требование)
       (БЕЗ "kg" — отсекает источники с lb/oz, конвертация в extraction)
 
       СОХРАНЯТЬ ИЗ ОТВЕТА:
