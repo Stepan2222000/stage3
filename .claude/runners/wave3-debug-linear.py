@@ -38,9 +38,33 @@ logger = logging.getLogger("wave3-debug")
 
 # Тестовые артикулы
 TEST_ARTICLES = [
-    "A0009052504",  # Mercedes radar sensor
-    "LR011710",     # Land Rover
+    "31305A3C0D0",
+    "A6420948897",
+    "31446791",
+    "A6421403487",
+    "A2709060500",
+    "A2224200772",
+    "11127553210",
+    "A222330680064",
+    "009153502864",
+    "3W0601025"
 ]
+
+# ВРЕМЕННО: Исключаем маркетплейсы из JSON (не загрязняют аналитику)
+EXCLUDED_DOMAINS = [
+    "amazon.com",
+    "amazon.co",
+    # "ebay.com",  # ВРЕМЕННО включён для анализа
+    # "ebay.co",
+    "aliexpress.com",
+    "alibaba.com",
+]
+
+
+def _is_excluded_marketplace(url: str) -> bool:
+    """Проверить является ли URL маркетплейсом (исключаем из аналитики)."""
+    url_lower = url.lower()
+    return any(domain in url_lower for domain in EXCLUDED_DOMAINS)
 
 
 def build_linear_urls(result: WebSearchResult) -> list[dict]:
@@ -52,6 +76,8 @@ def build_linear_urls(result: WebSearchResult) -> list[dict]:
     - pending: флаги Scrapfly (needs_price, needs_weight)
     - scrapfly: результат скрейпинга
     - validation: результат валидации (price и/или weight)
+
+    ВРЕМЕННО: Исключает amazon, ebay, aliexpress, alibaba.
     """
     # Индексируем данные по URL для быстрого доступа
     serper_by_url = {r["url"]: r for r in result.debug_serper_results}
@@ -67,13 +93,16 @@ def build_linear_urls(result: WebSearchResult) -> list[dict]:
 
     # Сначала из serper (порядок поиска)
     for r in result.debug_serper_results:
-        if r["url"] not in seen:
-            all_urls.append(r["url"])
-            seen.add(r["url"])
+        url = r["url"]
+        # ВРЕМЕННО: Пропускаем маркетплейсы
+        if url not in seen and not _is_excluded_marketplace(url):
+            all_urls.append(url)
+            seen.add(url)
 
     # Затем из pending (если есть)
     for p in result.pending_urls:
-        if p.url not in seen:
+        # ВРЕМЕННО: Пропускаем маркетплейсы
+        if p.url not in seen and not _is_excluded_marketplace(p.url):
             all_urls.append(p.url)
             seen.add(p.url)
 
@@ -122,6 +151,7 @@ def build_linear_urls(result: WebSearchResult) -> list[dict]:
                 "weight": sf.get("weight"),
                 "weight_unit": sf.get("weight_unit"),
                 "error": sf.get("error"),
+                "exception": sf.get("exception"),  # Полный текст ошибки (без ограничения)
             }
 
         # Validation данные (price и/или weight)

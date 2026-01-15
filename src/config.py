@@ -304,7 +304,6 @@ DOMAIN_FILTER_USE_ALLOWLIST: bool = False
 
 # Blocklist — китайские маркетплейсы и ненадёжные источники
 DOMAIN_BLOCKLIST: list[str] = [
-    "ebay",
     "0086parts",
     "123spareparts",
     "2407",
@@ -489,12 +488,10 @@ DOMAIN_BLOCKLIST: list[str] = [
     "blindblokes",
     "blueskymobiledetailing",
     "bmiparts",
-    "bms-racing",
     "bnsf",
     "boat-parts",
     "bobsmithscommercialcleaning",
     "boigevis",
-    "bonanza",
     "boodmo",
     "boost77.en.made-in-china",
     "boschmotor",
@@ -505,7 +502,6 @@ DOMAIN_BLOCKLIST: list[str] = [
     "brakebook",
     "brickfinder",
     "brickset",
-    "britcar",
     "british4wd",
     "britishlandroverparts",
     "britishparts",
@@ -621,7 +617,6 @@ DOMAIN_BLOCKLIST: list[str] = [
     "dencodiesel",
     "denniskirk",
     "depannagessukru",
-    "desertcart",
     "design911",
     "detali",
     "dfwmts",
@@ -742,7 +737,6 @@ DOMAIN_BLOCKLIST: list[str] = [
     "finsmiths",
     "fire.lacounty",
     "fixmyservice",
-    "fixmytoys",
     "fixparts-online",
     "fjcruiserforums",
     "fjyoubisheng.en.made-in-china",
@@ -829,7 +823,6 @@ DOMAIN_BLOCKLIST: list[str] = [
     "hi-autoparts",
     "hi.bossgoo",
     "hifftechnologies",
-    "highlifter",
     "hitchrite",
     "hk.mfans2",
     "hkmdc",
@@ -1231,7 +1224,6 @@ DOMAIN_BLOCKLIST: list[str] = [
     "size",
     "sjwzcn",
     "skarab",
-    "skidoooutlet",
     "skv",
     "skwatches",
     "smaroadsafety",
@@ -1383,7 +1375,7 @@ DOMAIN_BLOCKLIST: list[str] = [
     "venetian-village-il.dsdumpsters",
     "vi.made-in-china",
     "viamoto",
-    "vipcycle",
+    "ebay",
     "vipps",
     "vitesse-ltd",
     "viva-lavanda",
@@ -1502,7 +1494,7 @@ AFTERMARKET_PATTERNS: list[str] = [
 SCRAPFLY_API_KEY: str = "scp-live-85c9a80817ea44dab6f853aa2d9cdf86"
 
 # Параллельные запросы к Scrapfly API
-SCRAPFLY_SEMAPHORE: int = 2
+SCRAPFLY_SEMAPHORE: int = 5
 
 # Модель для AI extraction
 SCRAPFLY_EXTRACTION_MODEL: str = "LLM/GPT4o"
@@ -1516,7 +1508,7 @@ SCRAPFLY_RETRY_BASE_DELAY: float = 2.0  # секунды
 
 # JS Render настройки
 # Режимы: "all" (всегда), "none" (никогда), "allowlist", "blocklist"
-JS_RENDER_MODE: str = "blocklist"
+JS_RENDER_MODE: str = "none"
 JS_RENDER_DOMAINS: list[str] = [
     # Домены НЕ требующие JS (статические страницы)
     "partzilla.com",
@@ -1634,7 +1626,10 @@ OEM_BRANDS: set[str] = {
     'BRP', 'CAN AM', 'CAN-AM', 'CANAM', 'SEA DOO', 'SEA-DOO', 'SEADOO',
     'SKI DOO', 'SKI-DOO', 'SKIDOO', 'LYNX', 'OUTLANDER', 'MAVERICK', 'SPARK',
     'COMMANDER', 'DEFENDER', 'RENEGADE', 'SUMMIT', 'XPS', 'LINQ', 'G3',
-    'CAN AM SPYDER', 'SPYDER', 'RYKER', 'ROTAX', 'EVINRUDE', 'SEA', 'DOO',
+    'CAN AM SPYDER', 'SPYDER', 'RYKER', 'ROTAX', 'EVINRUDE',
+    # Powersports / Polaris
+    'POLARIS', 'RZR', 'RANGER', 'SPORTSMAN', 'SCRAMBLER', 'GENERAL',
+    'SLINGSHOT', 'INDIAN', 'INDIAN MOTORCYCLE',
     # Marine / Mercury
     'MERCURY', 'MERCURY MARINE', 'QUICKSILVER', 'VESSELVIEW', 'SMARTCRAFT',
     'ACTIVE TRIM', 'DTS', 'NMEA',

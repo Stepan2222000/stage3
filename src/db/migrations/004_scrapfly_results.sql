@@ -37,8 +37,7 @@ CREATE TABLE image_scraper.scrapfly_results (
     weight_unit VARCHAR(10),
 
     -- Статус и ошибки
-    error VARCHAR(255),
-    raw_response TEXT,
+    error TEXT,
 
     -- Временные метки
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
