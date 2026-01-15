@@ -2799,34 +2799,7 @@ steps:
     - scrapfly-api
     - scrapfly-results-storage
     flow:
-    - web-search-check-scrapfly-status
-  web-search-check-scrapfly-status:
-    task: '3.15'
-    pack: pack-websearch-scrapfly
-    title: Проверка состояния Scrapfly
-    type: decision
-    description: |
-      Проверка статуса лимитов Scrapfly.
-      Credits исчерпаны — сохранить собранные данные, завершить досрочно.
-    flow:
-    - web-search-extract-validate-data: обработка завершена
-    - web-search-exit-credits-exhausted: лимиты исчерпаны
-  web-search-exit-credits-exhausted:
-    task: '3.16'
-    pack: pack-websearch-scrapfly
-    title: 'EXIT: Лимиты Scrapfly исчерпаны'
-    type: exit
-    description: |
-      Лимит API Scrapfly исчерпан — credits закончились.
-      STOP BATCH — прерываем обработку всего пакета.
-
-      Данные для восстановления:
-      - pending_urls ОСТАЮТСЯ (необработанные URL)
-      - scrapfly_results сохранены (что успели обработать)
-
-      При следующем batch → режим ВОССТАНОВЛЕНИЕ с pending_urls.
-    flow:
-    - orchestrator-abort-batch-websearch
+    - web-search-extract-validate-data
   web-search-extract-validate-data:
     task: '3.17'
     pack: pack-websearch-scrapfly
@@ -2842,7 +2815,7 @@ steps:
 
       Конвертация в USD:
       - Внешний API курсов валют
-      - При ошибке API — переход к exit-exchange-rate-failed
+      - При ошибке API — параем с ошибкой
       - Fallback курсы НЕ используем (устаревшие курсы хуже отсутствия)
 
       Валидация цены (границы в конфиге):
@@ -2874,22 +2847,6 @@ steps:
 
       Результат: независимые списки prices[] и weights[].
       Каждая цена — отдельный элемент (не группируем по URL).
-    impl: |
-      import re
-      from difflib import SequenceMatcher
-
-      def normalize_article(article: str) -> str:
-          """Удаляет спецсимволы, uppercase.
-          'ABC123-XY' → 'ABC123XY'
-          '06E 103 483 Q' → '06E103483Q'
-          """
-          return re.sub(r'[^A-Z0-9]', '', article.upper())
-
-      def match_article(found: str, expected: str) -> bool:
-          """Сравнение после нормализации."""
-          norm_found = normalize_article(found)
-          norm_expected = normalize_article(expected)
-          return norm_found == norm_expected
     docs:
     - exchange-api
     - weight-conversion
@@ -2969,7 +2926,7 @@ steps:
       - smart_article (идентификатор)
       - min_price_usa (может быть null — искали, не нашли)
       - min_price_source_url + min_price_brand
-      - all_prices (JSON массив для аудита)
+      - all_prices 
       - weight_kg, weight_source (snippet / scrapfly)
       - status: done (единственный успешный статус)
       - search_stats (статистика поиска)
@@ -3010,9 +2967,7 @@ steps:
       - all_prices: list[PriceInfo]
       - weight_kg: float | null
       - weight_source: "web_search" | null
-      - volume_cm3: float | null
-      - dimensions: dict | null
-      - search_stats: SearchStats
+      ё- search_stats: SearchStats
 
       Структура SearchStats (предварительная):
       - serper_requests, urls_from_price_search, urls_from_weight_search
@@ -3639,7 +3594,7 @@ docs:
       ПАРАМЕТРЫ:
       - key: {SCRAPFLY_API_KEY}
       - url: URL для скрейпинга
-      - extraction_model: "LLM/GPT4o"
+      - extraction_model: "LLM/GPT4o" (или другуая, надо сдлеать так, чтобы можно было менять модель в конфиге)
       - extraction_prompt: промпт для извлечения
       - cache: false (отключаем кэш)
       - render_js: true/false (в зависимости от домена)
@@ -3667,13 +3622,9 @@ docs:
       Частичный результат (цена есть, вес нет) — НЕ ошибка, сохраняем что есть.
 
       ОБРАБОТКА ОШИБОК:
-      - 503 / 429: бесконечное ожидание (10 сек интервал)
-      - 404, 500, timeout: fail, пропускаем URL
       - Невалидный JSON: логируем raw, пропускаем
 
-      СТОИМОСТЬ:
-      - 5 credits за extraction
-      - 1000 credits = $25
+
   weight-conversion:
     title: Конвертация единиц веса
     content: |
@@ -3692,32 +3643,7 @@ docs:
 
       ПРИМЕНЯЕТСЯ В:
       - web-search/extract-validate-data (после AI extraction)
-  iqr-filter:
-    title: IQR фильтр выбросов
-    content: |
-      Статистический метод удаления выбросов из массива цен.
-      Interquartile Range (межквартильный размах).
 
-      АЛГОРИТМ:
-      1. Отсортировать массив цен
-      2. Q1 = 25-й перцентиль (нижняя граница)
-      3. Q3 = 75-й перцентиль (верхняя граница)
-      4. IQR = Q3 - Q1
-      5. Нижняя граница: Q1 - 1.5 × IQR
-      6. Верхняя граница: Q3 + 1.5 × IQR
-      7. Значения вне границ — выбросы (удаляются)
-
-      ПРИМЕР:
-      Цены: [15, 18, 20, 22, 25, 28, 100]
-      Q1 = 18, Q3 = 28, IQR = 10
-      Границы: [18 - 15, 28 + 15] = [3, 43]
-      Результат: [15, 18, 20, 22, 25, 28] (100 удалено)
-
-      МИНИМУМ ДЛЯ ПРИМЕНЕНИЯ:
-      - 3 значения (иначе возвращаем без фильтрации)
-
-      ПРИМЕНЯЕТСЯ В:
-      - web-search/aggregate-results (фильтрация цен перед медианой)
   exchange-api:
     title: 'Exchange API: Курсы валют'
     content: |
