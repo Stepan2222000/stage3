@@ -1,0 +1,2011 @@
+{
+  "meta": {
+    "test_name": "Wave 3 Debug Runner (Linear)",
+    "start_time": "2026-01-15T22:37:24.447854",
+    "end_time": "2026-01-15T22:49:26.151075",
+    "duration_seconds": 721.7,
+    "articles_count": 5
+  },
+  "results": [
+    {
+      "article": "LR000997",
+      "success": true,
+      "error": null,
+      "duration_seconds": 113.34,
+      "urls": [
+        {
+          "url": "https://www.ebay.com/itm/222840460427",
+          "serper": {
+            "title": "Land Rover Freelander 2 Diesel 2.2 EGR Valve LR000997 OEM",
+            "snippet": "EGR Valve Suitable for - All Freelander 2 2.2 Diesel Models. Part Number- LR000997 OEM Branded. Part numbers are used for identification purposes only.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://miamibritish.com/shop/exhaust-system/land-rover-egr-valve-gasket-lr2-freelander-2-range-evoque-diesel-2-2l-lr000997-lr000998-oem/",
+          "serper": {
+            "title": "LAND ROVER EGR VALVE & GASKET LR2 FREELANDER 2 ...",
+            "snippet": "EGR VALVE & GASKET. FOR DIESEL 2.2L ENGINES. PART # LR000997 – EGR (EXHAUST GAS RECIRCULATION). PART # LR000998 – GASKET. FITS: LR2 / FREELANDER 2; RANGE ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 575.05,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Land Rover",
+            "article_found": "LR000997",
+            "in_stock": false,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 575.05,
+              "currency": "USD",
+              "price_usd": 575.05,
+              "brand": "Land Rover",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://germaxparts.com/land-rover-part/egr-valve-2-2l-diesel-lr000997-gl1496-1/",
+          "serper": {
+            "title": "EGR Valve 2.2L Diesel LR000997 C2Z30039 - germax Parts",
+            "snippet": "Product Name: EGR Valve. Fit for Auto Model: Land Rover Freelander 2 2006-2014 Discovery Sport 2015-2019 Range Rover Evoque 2012-2019 Jaguar XF 2009-2015 ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 50,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Land Rover",
+            "article_found": "LR000997",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 50,
+              "currency": "USD",
+              "price_usd": 50.0,
+              "brand": "Land Rover",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://parts.jaguarlandroverclassic.com/lr000997-valve-exhaust-gas-recirculation.html",
+          "serper": {
+            "title": "LR000997 - Land Rover Valve - Exhaust Gas Recirculation",
+            "snippet": "Genuine LR000997 - Land Rover Valve - Exhaust Gas Recirculation available from Jaguar Land Rover Classic Parts. We supply authentic parts for classic ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 436.91,
+            "currency": "GBP",
+            "is_oem": true,
+            "brand": "Land Rover",
+            "article_found": "LR000997",
+            "in_stock": true,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 436.91,
+              "currency": "GBP",
+              "price_usd": 587.24,
+              "brand": "Land Rover",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://livenaturallymagazine.com/Land-Rover-2-2-Diesel-EGR-Valve-LR000997-k-400443",
+          "serper": {
+            "title": "Land Rover 2.2 Diesel EGR Valve LR000997",
+            "snippet": "... OEM Number: LR000997 Fits Freelander 2 (06-14) 2.2D & Evoque 2.2D (11-16) New Egr Valve-Lr000997. £84.95 Buy It Now 1d 21h. See... Brand: LR Trade Parts ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": false,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": "HTTP 500 - ERR::SCRAPE::BAD_UPSTREAM_RESPONSE: The website you target respond with an unexpected status code (>400) - The scrapped url: https://livenaturallymagazine.com/Land-Rover-2-2-Diesel-EGR-Valve-LR000997-k-400443 respond with 500 - Internal Server Error: ",
+            "exception": "{'code': 'ERR::SCRAPE::BAD_UPSTREAM_RESPONSE', 'http_code': 500, 'links': {'Related Error Doc': 'https://scrapfly.io/docs/scrape-api/error/ERR::SCRAPE::BAD_UPSTREAM_RESPONSE'}, 'message': 'The website you target respond with an unexpected status code (>400) - The scrapped url: https://livenaturallymagazine.com/Land-Rover-2-2-Diesel-EGR-Valve-LR000997-k-400443 respond with 500 - Internal Server Error: ', 'retryable': True}"
+          }
+        },
+        {
+          "url": "https://www.lr-parts.co/product/land-rover-range-rover-freelander-2-2-diesel-oem-egr-exhaust-valve-lr000997/",
+          "serper": {
+            "title": "Land Rover Range Rover Freelander 2.2 Diesel OEM EGR Exhaust ...",
+            "snippet": "Land Rover Range Rover Freelander 2.2 Diesel OEM EGR Exhaust Valve LR000997. $531.82. *SEEN IT CHEAPER? Seen it cheaper? Cheaper price* ... CONTACT US. PO Box ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:lr-parts"
+          }
+        },
+        {
+          "url": "https://landycars.com/collections/parts_fuel-system/products/egr-valve?srsltid=AfmBOorUvcfodZeWl42kGMDzttoY1dB6Jy1NgPF6p5My94L8JfXmhKsP",
+          "serper": {
+            "title": "EGR Valve (LR000997) - Landy Cars",
+            "snippet": "EGR Valve. PIERBURG | SKU: LR000997. EGR Valve. 388,26€. Unit price /. Unavailable. Tax included Shipping calculated at checkout. Qty. - +. Add to cart. Buy it ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 256.7,
+            "currency": "EUR",
+            "is_oem": true,
+            "brand": "PIERBURG",
+            "article_found": "LR000997",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 256.7,
+              "currency": "EUR",
+              "price_usd": 298.84,
+              "brand": "PIERBURG",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://britcar.com/product.php/148816/5497/exhaust_gas_recirculation_valve___2_2l_cr_di_16_v_diesel___evoque___freelander_2___discovery_sport",
+          "serper": {
+            "title": "EXHAUST GAS RECIRCULATION VALVE - 2.2L CR DI 16 V DIESEL",
+            "snippet": "LR000997. Product Info; Weight & Dimensions. Product Info. Details of LR000997. Weight & Dimensions. Weight. 1.556 Kg. Dimentions. 19cm x 13cm x 21cm. Sign-up ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:britcar"
+          }
+        },
+        {
+          "url": "https://www.bearmach.es/en/productos/3/land-rover-parts/producto/7222/lr000997/?srsltid=AfmBOorCCA3hXVdMO94k-A5cnTITXOj6LAQMMSPr6nJVmpHwSS8htWFD",
+          "serper": {
+            "title": "EGR Valve PIERBURG (LR000997) - LAND ROVER PARTS",
+            "snippet": "Product code: LR000997 ; Brand: PIERBURG ; Packaging dimensions: 0.2x0.18x0.13 ; Weight: 1.556 Kg ; Dimensions: Height: 0.18 m Width: 0.20 m Depth: 0.13 m.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          }
+        },
+        {
+          "url": "https://www.britishparts.co.uk/land-rover/discovery-sport-l550/engine-diesel/egr-valve-lr000997",
+          "serper": {
+            "title": "LR000997 Land Rover 2.2 TD EGR Valve - British Parts UK",
+            "snippet": "EGR VALVE LR000997 ; Brand. Direct Replacement ; Weight. 1.56 KG ; Condition. New ; Engine Type. Diesel ; Guarantee. 12 Months.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:britishparts"
+          }
+        },
+        {
+          "url": "https://britishlandroverparts.be/product/egr-cooler-2-2l-diesel-lr057662",
+          "serper": {
+            "title": "EGR VALVE 2.2L DIESEL LR000997",
+            "snippet": "EGR VALVE 2.2L DIESEL LR000997. 270. Weight, 2 kg. Dimensions, 36 × 20 × 20 cm. Model. Discovery, Discovery 5 (B5) 2015-, Freelander, Freelander 2 (C2) 2006 ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:britishlandroverparts"
+          }
+        },
+        {
+          "url": "https://www.advancedfactors.co.uk/lr000997-oem-pierburg-egr-valve-aj811155-429427-p?srsltid=AfmBOoo5tlrL4pLGng_8u15vHqyT_NJ3SPfy1UQaK3siSYbM8q5MX49b",
+          "serper": {
+            "title": "LR000997 OEM Pierburg EGR Valve AJ811155 - Advanced Factors",
+            "snippet": "Weight. 1.69 kg. Information. LR000997 OEM Pierburg EGR Valve AJ811155. Product Code. 7.00578.12.0. Part Number. LR000997, 7.00578.12.0. Brand. Pierburg.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:advancedfactors"
+          }
+        },
+        {
+          "url": "https://mdlautoparts.co.uk/product/pierburg-egr-valve-lr000997/",
+          "serper": {
+            "title": "Pierburg EGR Valve | LR000997 - MDL Auto Parts",
+            "snippet": "The LR000997 EGR Valve is a key component for the EGR system that ... Additional information. Weight, 1.6 kg. Car Brand. Range Rover. Reviews. There are ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          }
+        },
+        {
+          "url": "https://www.engineyourlife.de/en/article-list/oe-list/LR000997",
+          "serper": {
+            "title": "Items for cross-reference number LR000997 - Engine Your Life GmbH",
+            "snippet": "PIERBURG. Title: EGR Valve. Car: CITROEN. Weight : 1,69 kg. Detail. Records; 10; 25 · 50. Choose country for delivery. Country: Loading... Loading... info@ ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          }
+        }
+      ],
+      "snippet_weights": [
+        {
+          "url": "https://www.bearmach.es/en/productos/3/land-rover-parts/producto/7222/lr000997/?srsltid=AfmBOorCCA3hXVdMO94k-A5cnTITXOj6LAQMMSPr6nJVmpHwSS8htWFD",
+          "value": 1.556,
+          "unit": "kg",
+          "value_kg": 1.556,
+          "source": "snippet"
+        },
+        {
+          "url": "https://mdlautoparts.co.uk/product/pierburg-egr-valve-lr000997/",
+          "value": 1.6,
+          "unit": "kg",
+          "value_kg": 1.6,
+          "source": "snippet"
+        },
+        {
+          "url": "https://www.engineyourlife.de/en/article-list/oe-list/LR000997",
+          "value": 1.69,
+          "unit": "kg",
+          "value_kg": 1.69,
+          "source": "snippet"
+        }
+      ],
+      "final_result": {
+        "min_price_usd": 50.0,
+        "min_price_source": "https://germaxparts.com/land-rover-part/egr-valve-2-2l-diesel-lr000997-gl1496-1/",
+        "min_price_brand": "Land Rover",
+        "weight_kg": 1.556,
+        "weight_source": "snippet",
+        "status": "done"
+      },
+      "stats": {
+        "serper_results": 19,
+        "filtered_passed": 8,
+        "filtered_rejected": 11,
+        "pending_urls": 5,
+        "scrapfly_scraped": 5,
+        "validated_prices": 4,
+        "validated_weights": 0
+      }
+    },
+    {
+      "article": "860201000",
+      "success": true,
+      "error": null,
+      "duration_seconds": 172.71,
+      "urls": [
+        {
+          "url": "https://ski-doo-shop.brp.com/us/en/ski-doo-extra-high-one-piece-windshield-860201000.html",
+          "serper": {
+            "title": "Ski-Doo Extra High One-Piece Windshield",
+            "snippet": "Technical Specifications. Copy SKU 860201000. 19\" (48 cm) in height. One-piece with integrated deflectors. Maximum wind protection, for extreme cold ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": false,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": "HTTP 403 - ERR::SCRAPE::BAD_UPSTREAM_RESPONSE: The website you target respond with an unexpected status code (>400) - The scrapped url: https://ski-doo-shop.brp.com/us/en/ski-doo-extra-high-one-piece-windshield-860201000.html respond with 403 - Forbidden: ",
+            "exception": "{'code': 'ERR::SCRAPE::BAD_UPSTREAM_RESPONSE', 'http_code': 403, 'links': {'Related Error Doc': 'https://scrapfly.io/docs/scrape-api/error/ERR::SCRAPE::BAD_UPSTREAM_RESPONSE'}, 'message': 'The website you target respond with an unexpected status code (>400) - The scrapped url: https://ski-doo-shop.brp.com/us/en/ski-doo-extra-high-one-piece-windshield-860201000.html respond with 403 - Forbidden: ', 'retryable': True}"
+          }
+        },
+        {
+          "url": "https://www.ebay.com/itm/197655807557",
+          "serper": {
+            "title": "Ski-Doo OEM Extra High One-Piece Windshield Assembly ... - eBay",
+            "snippet": "SKU#: 860201000. Ready to receive windshield mount mirrors (517304628). No windshield base required. Maximum wind protection. See full description.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://www.partzilla.com/product/ski-doo/860201000?srsltid=AfmBOopuzWGuPPdGzmm_4DBNPCSGE5BisSSMsiOHLdkvCjaELyhJpYzv",
+          "serper": {
+            "title": "SKI-DOO OEM WINDSHIELD - 860201000 | Partzilla.com",
+            "snippet": "SKI-DOO OEM WINDSHIELD ; Part #: 860201000 ; BEST PRICE GUARANTEED. We guarantee you won't find a better price on parts online! ; PARTS SHIPPED FAST. Most popular ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 209.99,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "SKI-DOO",
+            "article_found": "860201000",
+            "in_stock": true,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 209.99,
+              "currency": "USD",
+              "price_usd": 209.99,
+              "brand": "SKI-DOO",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://www.walmart.com/ip/Ski-Doo-New-OEM-Extra-High-One-Piece-Windshield-23-Inch-In-Length-860201000/415524073",
+          "serper": {
+            "title": "Ski-Doo OEM Extra High One-Piece Windshield Assembly ... - Walmart",
+            "snippet": "23\" (58 cm) in length. · One-piece with integrated deflectors · Maximum wind protection, for extreme cold conditions · Ready to receive Windshield-Mount Mirrors ( ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:walmart"
+          }
+        },
+        {
+          "url": "https://www.cyclepartsnation.com/oemcatalogs/p/all/ski_doo_accessories-windshield-windshields/5318edb96d81f5416cf3cf20/extra-high-one-piece-windshield",
+          "serper": {
+            "title": "Extra High One Piece Windshield - Cycle Parts Nation",
+            "snippet": "Item: 860201000. Primary Color: Clear. Marketing Color: Clear. Your Price: $209.99. Qty: Product Description. One-piece with integrated deflectors. Maximum wind ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://fixmytoys.com/products/ski-doo-860201000?srsltid=AfmBOopAsMdYll51cg4DW8CAhx2No7rSDJfPtDeBOYnvMJqSuhMQ4CQ6",
+          "serper": {
+            "title": "Ski-Doo 860201000 - FixMyToys",
+            "snippet": "Ski-DooSKU: 12BRP_860201000. Price: Sale price$283.95. /. Quantity: Sold out. Buy with. More payment options. This item is a recurring or deferred purchase.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 283.95,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Ski-Doo",
+            "article_found": "860201000",
+            "in_stock": false,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 283.95,
+              "currency": "USD",
+              "price_usd": 283.95,
+              "brand": "Ski-Doo",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://leadersrpmshop.com/ski-doo-new-oem-extra-high-one-piece-windshield-23-inch-in-length-860201000/?srsltid=AfmBOooGPU65b9-eaDjA7figOxzl6NLJw4CSadbaYSPh7LHgPZkhymjm",
+          "serper": {
+            "title": "Ski-Doo OEM Extra High One-Piece Windshield Assembly ...",
+            "snippet": "Ski-Doo OEM Extra High One-Piece Windshield Assembly, 860201000 ; MSRP: $209.99 ; Contact Us. Leaders RPM Shop 12033 US-131. Schoolcraft, MI 49087 ; © 2026 ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 207.94,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Ski-Doo",
+            "article_found": "860201000",
+            "in_stock": true,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 207.94,
+              "currency": "USD",
+              "price_usd": 207.94,
+              "brand": "Ski-Doo",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://www.partspitstoponline.com/oemcatalogs/p/all/ski_doo_accessories-windshield-windshields/5318edb96d81f5416cf3cf20/extra-high-one-piece-windshield",
+          "serper": {
+            "title": "Extra High One Piece Windshield - BRP OEM Parts",
+            "snippet": "Extra High One-Piece Windshield - (REV-XR, XU). Item: 860201000. Primary Color: Clear. Marketing Color: Clear. Your Price: $209.99.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://www.ebay.com/itm/127324412408",
+          "serper": {
+            "title": "BRP Ski-Doo 860201000 Windshield Renegade GTX Tundra 900 ...",
+            "snippet": "Ski-Doo 860201000 - Replacement MPN: 517304287860200000 Maximum wind protection. For extreme cold conditions One-piece with integrated deflectors.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://www.ronniesmailorder.com/oemcatalogs/p/all/ski_doo_accessories-windshield-windshields/5318edb96d81f5416cf3cf20/extra-high-one-piece-windshield",
+          "serper": {
+            "title": "Extra High One Piece Windshield - Ronnie's Mail Order",
+            "snippet": "... 860201000. Primary Color: Clear. Marketing Color: Clear. Your Price: $209.99. Qty: Product Description. One-piece with integrated deflectors. Maximum wind ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "860201000",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://oneclickwarehouse.net/product/oem-ski-doo-860201000-extra-high-windshield-23-fits-2008-2016-ski-doo-summit/?srsltid=AfmBOop5fKvertliPeFj8BUfXBrDbaa_fAGTxIIMF8wxI72P8U1KBUyW",
+          "serper": {
+            "title": "OEM Ski-Doo 860201000 Extra High Windshield 23\" fits 2008-2016 ...",
+            "snippet": "Weight, 5 lbs. Dimensions, 30 × 32 × 22 in. Brand. Ski-Doo. MPN. 860201000. UPC. na. Color. Clear. Material. Plastic. Type. Windshield. Shipping and handling.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          }
+        },
+        {
+          "url": "https://polyurethan.com/product/steklo-vetrovoe-dlja-snegohoda-brp-skandic-2012-50-44-429pk/",
+          "serper": {
+            "title": "Buy Snowmobile windshield BRP Skandic 2012- | 50-44-429PK",
+            "snippet": "BRP: 860200555, 860201000. Manufacturer, LLC Polyurethan. Country of production, Russia. Weight, 1.28 kg. Package size, 740×630×850 mm. Size Information.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:polyurethan"
+          }
+        },
+        {
+          "url": "https://skidoooutlet.com/products/2020-ski-doo-extra-high-one-piece-windshield-rev-xr-xu-860201000?srsltid=AfmBOorygtgnA6pcuSX9T18BdMrkG35DonpFGcHFS0_tSJWMf9i4X-gR",
+          "serper": {
+            "title": "Extra High One-Piece Windshield (REV-XR, XU) 860201000 Ski-Doo",
+            "snippet": "SKU: 860201000 ; $209 ; Description. 23\" (58 cm) in length. One-piece with integrated deflectors. Maximum wind protection, for extreme cold conditions. Ready to ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "860201000",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://renze-power-sports.mybigcommerce.com/extra-high-one-piece-windshield/",
+          "serper": {
+            "title": "Extra High One-Piece Windshield - Renze Power Sports",
+            "snippet": "23\" (58 cm) in length. One-piece with integrated deflectors. Maximum wind protection, for extreme cold conditions. Ready to receive Windshield-Mount Mirrors ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "860201000",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://shop.notredamerecreation.ca/ski-doo-extra-high-one-piece-windshield-detail.htm?productid=27256617",
+          "serper": {
+            "title": "Extra High One Piece Windshield - NOTRE DAME Recreation Centre",
+            "snippet": "Total (Tax not included), $229.99 ; Total (Tax not included) ; Inventory Status: Call for Info ; Product Specs: Part #: 860201000",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "860201000",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://www.dootalk.com/threads/xu-windshield-woes.1602333/",
+          "serper": {
+            "title": "XU windshield woes | Ski-Doo Snowmobiles Forum",
+            "snippet": "A few too many flips and my windshield is feeling it. I was running about half those push pins and half the between the windshield tab, ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:dootalk"
+          }
+        },
+        {
+          "url": "https://www.brp-world.com/content/dam/brp-world/shopping-tools/brochures/my25/en/ski-doo/SKI-MY25-Spec-Book-ENEMEA-LR-ENEMEA.pdf",
+          "serper": {
+            "title": "[PDF] PRODUCT SPEC BOOK - BRP World",
+            "snippet": "Dry weight 20 in. track (kg). 303.5. 291.7. Dry weight 24 in. track (kg). 313 ... 860201000 • Clear. • 19” (48 cm) in height. • One piece with integrated ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": false,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": "http_422",
+            "exception": null
+          }
+        }
+      ],
+      "snippet_weights": [
+        {
+          "url": "https://oneclickwarehouse.net/product/oem-ski-doo-860201000-extra-high-windshield-23-fits-2008-2016-ski-doo-summit/?srsltid=AfmBOop5fKvertliPeFj8BUfXBrDbaa_fAGTxIIMF8wxI72P8U1KBUyW",
+          "value": 5.0,
+          "unit": "lb",
+          "value_kg": 2.268,
+          "source": "snippet"
+        }
+      ],
+      "final_result": {
+        "min_price_usd": 207.94,
+        "min_price_source": "https://leadersrpmshop.com/ski-doo-new-oem-extra-high-one-piece-windshield-23-inch-in-length-860201000/?srsltid=AfmBOooGPU65b9-eaDjA7figOxzl6NLJw4CSadbaYSPh7LHgPZkhymjm",
+        "min_price_brand": "Ski-Doo",
+        "weight_kg": 2.268,
+        "weight_source": "snippet",
+        "status": "done"
+      },
+      "stats": {
+        "serper_results": 19,
+        "filtered_passed": 13,
+        "filtered_rejected": 6,
+        "pending_urls": 11,
+        "scrapfly_scraped": 11,
+        "validated_prices": 3,
+        "validated_weights": 0
+      }
+    },
+    {
+      "article": "A2760502416",
+      "success": true,
+      "error": null,
+      "duration_seconds": 201.46,
+      "urls": [
+        {
+          "url": "https://mbparts.mbusa.com/oem-parts/mercedes-benz-camshaft-chain-2760502416?srsltid=AfmBOooVND6llEPjGECeGw2mLWV5jlXVZgN9IzO-W6rNMAiVAo6VsT19",
+          "serper": {
+            "title": "Chain Tensioning Rail - Mercedes-Benz (276-050-24-16)",
+            "snippet": "Chain Tensioning Rail - Mercedes-Benz (276-050-24-16). (2760502416). Mercedes-Benz logo. No image available. Sale Price: $190.00. Mercedes-Benz Parts.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 190,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Mercedes-Benz",
+            "article_found": "276-050-24-16",
+            "in_stock": true,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 190,
+              "currency": "USD",
+              "price_usd": null,
+              "brand": "Mercedes-Benz",
+              "is_valid": false,
+              "reason": "article_mismatch"
+            }
+          }
+        },
+        {
+          "url": "https://www.ebay.com/itm/193766260018",
+          "serper": {
+            "title": "Genuine MERCEDES Chain tensioning rail 2760502416",
+            "snippet": "Part Brand: MERCEDES ; OEM Numbers: 2760502416 / A 276 050 24 16 / A2760502416 ; Important: The listing only includes the item(s) highlighted with the red number ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://www.fcpeuro.com/products/mercedes-engine-timing-chain-right-mer-2760502416",
+          "serper": {
+            "title": "Mercedes Engine Timing Chain - Genuine ...",
+            "snippet": "High Quality Genuine & OEM Mercedes-Benz parts. Free Shipping and available now! See OE cross references for MER-2760502416.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": false,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": "HTTP 403 - ERR::SCRAPE::BAD_UPSTREAM_RESPONSE: The website you target respond with an unexpected status code (>400) - The scrapped url: https://www.fcpeuro.com/products/mercedes-engine-timing-chain-right-mer-2760502416 respond with 403 - Forbidden: ",
+            "exception": "{'code': 'ERR::SCRAPE::BAD_UPSTREAM_RESPONSE', 'http_code': 403, 'links': {'Related Error Doc': 'https://scrapfly.io/docs/scrape-api/error/ERR::SCRAPE::BAD_UPSTREAM_RESPONSE'}, 'message': 'The website you target respond with an unexpected status code (>400) - The scrapped url: https://www.fcpeuro.com/products/mercedes-engine-timing-chain-right-mer-2760502416 respond with 403 - Forbidden: ', 'retryable': True}"
+          }
+        },
+        {
+          "url": "https://www.ecstuning.com/b-genuine-mercedes-benz-parts/timing-chain-with-tensioning-rail-right/2760502416/",
+          "serper": {
+            "title": "Timing Chain with Tensioning Rail - Right",
+            "snippet": "Save with Aftermarket. Timing Chain With Tensioning Rail - Right. In Stock at Vendor Ina. $87.99. View Product. ECS Images; Upload.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "aftermarket:\\baftermarket\\b"
+          }
+        },
+        {
+          "url": "https://www.vividracing.com/ina-automotive-timing-chain-2760502416-p-156311332.html?srsltid=AfmBOoq99_xJabpNC9MTqVPfO-sLy7dzVHCz6BDGl0C-P0QFezjG2Pd3",
+          "serper": {
+            "title": "INA Automotive Timing Chain 276-050-24-16",
+            "snippet": "Order the INA Automotive Timing Chain 276-050-24-16 for the Mercedes-Benz at Vivid Racing. Find the perfect INA Automotive parts for your Mercedes-Benz, ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 190,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "INA Automotive",
+            "article_found": "276-050-24-16",
+            "in_stock": true,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 190,
+              "currency": "USD",
+              "price_usd": null,
+              "brand": "INA Automotive",
+              "is_valid": false,
+              "reason": "article_mismatch"
+            }
+          }
+        },
+        {
+          "url": "https://eurosporttuning.com/mercedes-benz-timing-chain-genuine-mercedes-2760502416/?srsltid=AfmBOooII4Asq8bBHJWuoGSpRODiJlTWntZGEMHItZ2cwTLkTmPcb0oz",
+          "serper": {
+            "title": "Mercedes-Benz Timing Chain - GENUINE ...",
+            "snippet": "Mercedes-Benz Timing Chain - GENUINE MERCEDES 2760502416. GENUINE MERCEDES. MSRP: Was: Now: US$191.86. or 4 payments of US$47.97 with Sezzle.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:eurosporttuning"
+          }
+        },
+        {
+          "url": "https://www.fastpartz.com/products/a2760502416-genuine-oem-mercedes-benz-parts-chain-tensioning-rail",
+          "serper": {
+            "title": "A2760502416 Genuine OEM Mercedes-Benz Parts chain ...",
+            "snippet": "A2760502416 Genuine OEM Mercedes-Benz Parts chain tensioning rail. $248.55. Decrease quantity. Increase quantity. Add to cart Added. Buy with.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 248.55,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Mercedes-Benz",
+            "article_found": "A2760502416",
+            "in_stock": true,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 248.55,
+              "currency": "USD",
+              "price_usd": 248.55,
+              "brand": "Mercedes-Benz",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://www.walmart.com/ip/SINOCMP-Engine-Timing-Chain-Kit-Replace-Part-OE-2760502416-2760502316-0009931378-2760520503-Compatible-M276-E350-GL450-E400-ML350-GLK350-3-0L-3-5L/16596160120",
+          "serper": {
+            "title": "SINOCMP Engine Timing Chain Kit Replace Part OE ...",
+            "snippet": "... Kit Replace Part OE# 2760502416 2760502316 0009931378. View All Media. +2. Black Friday Deals .. Current price is USD$229.99$22999. Price when purchased online ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:walmart"
+          }
+        },
+        {
+          "url": "https://www.mypartsguy.ca/products/mercedes-benz-timing-chain-a2760502416?srsltid=AfmBOoqVpmZuGc9I8dr81UT_9yXegz2X090SW7hSXjkkPt_IR-L5MlPX",
+          "serper": {
+            "title": "Mercedes-Benz Timing Chain A2760502416",
+            "snippet": "Timing ChainMercedes-Benz Timing Chain A2760502416 This Part Fits: Year Make Model Submodel Notes 2013 Mercedes-Benz C300 4Matic 2014 Mercedes-Benz C300 ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 192,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Mercedes-Benz",
+            "article_found": "A2760502416",
+            "in_stock": true,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 192,
+              "currency": "USD",
+              "price_usd": 192.0,
+              "brand": "Mercedes-Benz",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://spareto.com/oe/a2760502416",
+          "serper": {
+            "title": "A2760502416 - Timing chain, timing chain kit OE number ...",
+            "snippet": "A2760502416 - Timing chain, timing chain kit OE number by MERCEDES-BENZ. OE Number - stands for Original Equipment Number - the number of complete component or ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:spareto"
+          }
+        },
+        {
+          "url": "https://partsouq.com/en/search/all?q=2760502416&srsltid=AfmBOoqWjbgd3lZYfrec07209_5-PE6ORGNlHVEzdoAReHIFYLL9ke-0",
+          "serper": {
+            "title": "TIMING CHAIN KIT DB M276 MX02050105",
+            "snippet": "Part number: A2760502416. Availability: 2. Weight, kg: 0.842. Processing: 2-3 days. Make: MERCEDES.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "A2760502416",
+            "in_stock": null,
+            "weight": 0.842,
+            "weight_unit": "kg",
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "weight": {
+              "weight": null,
+              "weight_unit": "kg",
+              "weight_kg": 0.842,
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://megaparts.cy/en/parts/MERCEDES-BENZ/A2760502416/?source=related_products",
+          "serper": {
+            "title": "MERCEDES-BENZ A2760502416",
+            "snippet": "MERCEDES-BENZ A2760502416 ; Length, mm: 50 ; Width, mm: 130 ; Height, mm: 340 ; Weight, kg: 0.74 ; Description:.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "A2760502416",
+            "in_stock": null,
+            "weight": 0.74,
+            "weight_unit": "kg",
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "weight": {
+              "weight": null,
+              "weight_unit": "kg",
+              "weight_kg": 0.74,
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://www.autodoc.parts/car-parts/oem/a2760502416",
+          "serper": {
+            "title": "A 276 050 24 16 AIC, BGA | A2760502416 in AUTODOC",
+            "snippet": "Timing chain, Timing chain kit A2760502416 · Length [mm]: 205 · Width [mm]: 110 · Weight [kg]: 0,66 · Height: 20 · Item number: C1310116 · Our price: 101,49 € ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:autodoc"
+          }
+        },
+        {
+          "url": "https://www.ebay.com/itm/176907796700",
+          "serper": {
+            "title": "RACEORLY Timing Chain Kit for Mercedes Benz ML350 ...",
+            "snippet": "Brand New. Warranty: 2 Years. Package Size: 24*24*12CM. Package Weight: 3.33KG/7.34LB. Package Type: Box. OE Number: A0009930776 A2760502600 A2760520100",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://www.autodoc.co.uk/car-parts/oem/a2760502416",
+          "serper": {
+            "title": "A 276 050 24 16 AIC, BGA | A2760502416 in AUTODOC",
+            "snippet": "Weight [kg]: 0,407; Timing Chain Size: Z53AI-3; Item number: 172524; Our price: £67.49; Manufacturer: FEBI BILSTEIN; EAN number: 4054224725245; Condition: New ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:autodoc"
+          }
+        },
+        {
+          "url": "https://partzbiz.com/ce/index.php?route=product/product&language=en-gb&product_id=1012865",
+          "serper": {
+            "title": "Timing Chain Guide Kit - Mercedes-Benz (Zentech)",
+            "snippet": "MPN: A2760502416. Weight: 0.00 kg; Length: 0 mm; Width: 0 mm; Height: 0 mm. ฿10,044.54. Qty. Add to Cart. Description; Catalog; Other References; Specification",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:partzbiz"
+          }
+        },
+        {
+          "url": "https://partsouq.com/en/search/all?q=A2760502416&srsltid=AfmBOoq6b4zPJyJIom_Xo-EUghhgGyxuW80cKwkK6i2lUWuj_3e1Ss2T",
+          "serper": {
+            "title": "CHAIN TENSIONING RAIL RHT-W222 A2760502416",
+            "snippet": "Part number: A2760502416. Availability: 2. Weight, kg: 0.842. Processing: 2-3 days. Make: MERCEDES. Made in: France. Compatibility: Amg C 43 4Matic; Amg E43 ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          }
+        },
+        {
+          "url": "https://www.pelicanparts.com/More_Info/2760502416.htm?pn=276-050-24-16-M40&srsltid=AfmBOoq2Hysb30MqZ1v5WBWT04s8eKDZjV5OJVrUmOTpFjcK1de27XqT",
+          "serper": {
+            "title": "Mercedes-Benz Timing Chain with Tensioning Rail",
+            "snippet": "Mercedes-Benz Timing Chain with Tensioning Rail - 2760502416 - INA 5530332100. Quantity in Stock: Time to Ship: Brand: INA; Weight: 2.01; Warranty Info: ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://japanautoparts.lv/parts/MERCEDES-BENZ/A2760502416/?source=related_products",
+          "serper": {
+            "title": "MERCEDES-BENZ A2760502416",
+            "snippet": "Weight, kg: 0.74. Description: Piemērojamība; Atsauksmes. Nav informācijas par pielietojamību. Внимание! Если вы измените текст своего отзыва, то будут удалены ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": false,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": "http_422",
+            "exception": null
+          }
+        }
+      ],
+      "snippet_weights": [],
+      "final_result": {
+        "min_price_usd": 192.0,
+        "min_price_source": "https://www.mypartsguy.ca/products/mercedes-benz-timing-chain-a2760502416?srsltid=AfmBOoqVpmZuGc9I8dr81UT_9yXegz2X090SW7hSXjkkPt_IR-L5MlPX",
+        "min_price_brand": "Mercedes-Benz",
+        "weight_kg": 0.74,
+        "weight_source": "scrapfly",
+        "status": "done"
+      },
+      "stats": {
+        "serper_results": 20,
+        "filtered_passed": 10,
+        "filtered_rejected": 10,
+        "pending_urls": 9,
+        "scrapfly_scraped": 9,
+        "validated_prices": 4,
+        "validated_weights": 2
+      }
+    },
+    {
+      "article": "8U0941329",
+      "success": true,
+      "error": null,
+      "duration_seconds": 191.5,
+      "urls": [
+        {
+          "url": "https://parts.audiusa.com/p/Audi__/Headlight-Control-Module/52049713/8U0941329.html?srsltid=AfmBOoqhqz8eGlp4k88PqzZNG5sRWNNKiBY61Qr4tLIdtdVKYg9KJIUf",
+          "serper": {
+            "title": "8U0941329 - Headlight Control Module - Genuine Audi Part",
+            "snippet": "Dealer Info. Dealer Price $ 577.48.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 641.65,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Audi",
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 641.65,
+              "currency": "USD",
+              "price_usd": 641.65,
+              "brand": "Audi",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://www.ebay.com/itm/256881436889",
+          "serper": {
+            "title": "OEM Volkswagen Eos Touareg LED Headlight AFS ...",
+            "snippet": "OEM Volkswagen Eos Touareg LED Headlight AFS Cornering Control Module 8U0941329. 4 interest-free payments of $25.00 available with.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://audi.oempartsonline.com/oem-parts/audi-power-module-8u0941329",
+          "serper": {
+            "title": "Power Module 8U0-941-329 - Audi OEM Parts Online",
+            "snippet": "All of our parts are genuine OEM parts so we guarantee your Power Module will perfectly fit your vehicle, and you'll get your parts for less than you would pay ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 445.82,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Audi",
+            "article_found": "8U0-941-329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 445.82,
+              "currency": "USD",
+              "price_usd": 445.82,
+              "brand": "Audi",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://parts.vw.com/p/Volkswagen__/Headlight-Control-Module/52049713/8U0941329.html",
+          "serper": {
+            "title": "8U0941329 - Headlight Control Module - Genuine Volkswagen Part",
+            "snippet": "A module that controls and monitors the functions of a vehicle's headlights. box. support. Ballast. Circuit board. Headlight. LED lamp. LED unit. Ler. Light ( ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 641.65,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Volkswagen",
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 641.65,
+              "currency": "USD",
+              "price_usd": 641.65,
+              "brand": "Volkswagen",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://parts.vwriverside.com/p/Volkswagen_2016_/Headlight-Control-Module/52049713/8U0941329.html?srsltid=AfmBOorUCGj0lD6dJh2oWdWdjqyxPuuozrQe965dAHlXPfSvbyukIcmI",
+          "serper": {
+            "title": "2016 Volkswagen Headlight Control Module - 8U0941329",
+            "snippet": "Genuine 2016 Volkswagen Part # 8U0941329 (8U0-941-329) - Headlight Control Module. Ships from Riverside Volkswagen, Riverside CA.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 481.24,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Volkswagen",
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 481.24,
+              "currency": "USD",
+              "price_usd": 481.24,
+              "brand": "Volkswagen",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://www.ebay.com/itm/336300108875",
+          "serper": {
+            "title": "Volkswagen Eos Touareg 2012-2017 Headlight Ballast Control ...",
+            "snippet": "Part number: 8U0941329. Fits model years 2012–2017. Product Details ⚡. Brand: Volkswagen; Model: Eos / Touareg; Type: Headlight Ballast Module; Weight: 1 lb.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://parts.volkswagenofbellingham.com/p/_2020_/Headlight-Control-Module/52049713/8U0941329.html?srsltid=AfmBOootXF4etKKTzSpOIKZDMgOAEhca0ILMV6cB9xcbFsAQmWYyZwk0",
+          "serper": {
+            "title": "2020 Volkswagen Headlight Control Module - 8U0941329",
+            "snippet": "Genuine 2020 Volkswagen Part # 8U0941329 (8U0-941-329) - Headlight Control Module. Ships from Volkswagen Bellingham, Bellingham WA.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 519.74,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Volkswagen",
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 519.74,
+              "currency": "USD",
+              "price_usd": 519.74,
+              "brand": "Volkswagen",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://parts.atlantavolkswagen.com/p/Volkswagen_2002_/Headlight-Control-Module/52049713/8U0941329.html",
+          "serper": {
+            "title": "2002 Volkswagen Headlight Control Module - 8U0941329",
+            "snippet": "Genuine 2002 Volkswagen Part # 8U0941329 (8U0-941-329) - Headlight Control Module. Ships from Heritage Volkswagen, Inc., Union City GA.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 481.24,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Volkswagen",
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 481.24,
+              "currency": "USD",
+              "price_usd": 481.24,
+              "brand": "Volkswagen",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://parts.audibethesda.com/p/Audi__/Headlight-Control-Module/52049713/8U0941329.html?srsltid=AfmBOoqCm87vZC8Qim7SUYbNXy320ZOycsCzwkhham6LjtBS5LS9h9uh",
+          "serper": {
+            "title": "8U0941329 - Audi Headlight Control Module",
+            "snippet": "Your Price. $ 513.32. All Discounts: $ 128.33 (20% off). MSRP: $ 641.65.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": 513.32,
+            "currency": "USD",
+            "is_oem": true,
+            "brand": "Audi",
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          },
+          "validation": {
+            "price": {
+              "price_original": 513.32,
+              "currency": "USD",
+              "price_usd": 513.32,
+              "brand": "Audi",
+              "is_valid": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "url": "https://parts.venturavw.com/p/Volkswagen_2017_/Headlight-Control-Module/52049713/8U0941329.html",
+          "serper": {
+            "title": "2017 Volkswagen Headlight Control Module - 8U0941329",
+            "snippet": "Genuine 2017 Volkswagen Part # 8U0941329 (8U0-941-329) - Headlight Control Module. Ships from Ventura Volkswagen, Ventura CA.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": true,
+            "brand": "Volkswagen",
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://parts.volkswagenofbellingham.com/p/_2020_/Headlight-Control-Module/52049713/8U0941329.html?srsltid=AfmBOopLx5yBWJ2DWDgUGsPfzu52t_G4IrwyPfVChEZJDDddV8rEe_lN",
+          "serper": {
+            "title": "2020 Volkswagen Headlight Control Module - 8U0941329",
+            "snippet": "Options may increase the price of this product, or have special shipping requirements due to size or weight. If this is the case, it will be noted alongside ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          }
+        },
+        {
+          "url": "https://www.fcpeuro.com/products/audi-vw-headlight-control-module-genuine-audi-vw-8u0941329",
+          "serper": {
+            "title": "Audi VW Headlight Control Module - Genuine Audi VW 8U0941329",
+            "snippet": "Audi VW Headlight Control Module - Genuine Audi VW 8U0941329 ; Available. Ships in 7 business days ; Price each: $523.99 ; Details. SKU: VAG-8U0941329; FCP Euro ID ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": false,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": "HTTP 403 - ERR::SCRAPE::BAD_UPSTREAM_RESPONSE: The website you target respond with an unexpected status code (>400) - The scrapped url: https://www.fcpeuro.com/products/audi-vw-headlight-control-module-genuine-audi-vw-8u0941329 respond with 403 - Forbidden: ",
+            "exception": "{'code': 'ERR::SCRAPE::BAD_UPSTREAM_RESPONSE', 'http_code': 403, 'links': {'Related Error Doc': 'https://scrapfly.io/docs/scrape-api/error/ERR::SCRAPE::BAD_UPSTREAM_RESPONSE'}, 'message': 'The website you target respond with an unexpected status code (>400) - The scrapped url: https://www.fcpeuro.com/products/audi-vw-headlight-control-module-genuine-audi-vw-8u0941329 respond with 403 - Forbidden: ', 'retryable': True}"
+          }
+        },
+        {
+          "url": "https://eurocarupgrades.com.au/power-module-for-cornering-light-dynamic-afs-8u0941329-8u0941329.html?srsltid=AfmBOopHAMtSsfodz0V_P6r7nnLqw7IdG5WkFTc1KLnbfNBTwJAicUXL",
+          "serper": {
+            "title": "Power module for cornering light - Dynamic AFS - Euro Car Upgrades",
+            "snippet": "Power module for cornering light / Dynamic AFS. OEM Part No.: 8U0941329. Scope of delivery : 1x Control Unit 8U0941329 ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "8U0941329",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        }
+      ],
+      "snippet_weights": [],
+      "final_result": {
+        "min_price_usd": 445.82,
+        "min_price_source": "https://audi.oempartsonline.com/oem-parts/audi-power-module-8u0941329",
+        "min_price_brand": "Audi",
+        "weight_kg": null,
+        "weight_source": null,
+        "status": "done"
+      },
+      "stats": {
+        "serper_results": 18,
+        "filtered_passed": 12,
+        "filtered_rejected": 6,
+        "pending_urls": 10,
+        "scrapfly_scraped": 10,
+        "validated_prices": 7,
+        "validated_weights": 0
+      }
+    },
+    {
+      "article": "538080710",
+      "success": true,
+      "error": null,
+      "duration_seconds": 42.7,
+      "urls": [
+        {
+          "url": "https://www.ebay.com/itm/375477565430",
+          "serper": {
+            "title": "Water Pump FOR VW JETTA 150bhp IV 2.0 14->17 CUUB ...",
+            "snippet": "FOR VW JETTA IV. Part specifications. This is an original quality part manufactured by Vaico. Vehicle compatibility.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://www.trendyol.com/en/ina/engine-cooling-water-pump-vw-crafter-bus-syi-syj-2016-2024-538080710-diesel-p-1031292544",
+          "serper": {
+            "title": "İna Engine cooling water pump VW CRAFTER bus (SYI SYJ) ...",
+            "snippet": "İna Engine cooling water pump VW CRAFTER bus (SYI SYJ) 2016-2024 538080710 (Diesel). Only 1 left! Card. ADCB Exclusive: Up to 30% off!",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://www.ebay.com/itm/193884114429",
+          "serper": {
+            "title": "Metzger Wasserpumpe 4007043 für man VW for sale online",
+            "snippet": "Metzger Wasserpumpe 4007043 für man VW ; Approx. $153.16. + $82.15 shipping ; Returns. Accepted within 1 month. Buyer pays return shipping. If you use an eBay ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://www.auto-doc.ie/hepu/11824570?srsltid=AfmBOopD7lKgOZix1l8vN01T1eTMyW4EGT6xiBxtIZ9jSJ2UzQHOyXJF",
+          "serper": {
+            "title": "P669M HEPU Water pump | AUTODOC price and review",
+            "snippet": "HEPU P669M Water pump with gasket/seal, without integrated regulator, non-switchable Water pump, with bolts/screws, without integrated disabling contact, ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:auto-doc"
+          }
+        },
+        {
+          "url": "https://restauto.com.ua/en/product/251086-14246677505/",
+          "serper": {
+            "title": "538080710 Water pump other 538080710 pl dystrybucja",
+            "snippet": "538080710 Spare Parts – EU, UK, USA Buy Water pump other 538080710 pl dystrybucja - new spare part ➜ PROFITABLY✓ Europe, (EU), USA, UK (England, ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:restauto"
+          }
+        },
+        {
+          "url": "https://www.autodoc.parts/car-parts/water-pump-10191/vw/crafter/crafter-bus-sy/125093-2-0-tdi",
+          "serper": {
+            "title": "VW Crafter Minibus 2.0 TDI Water pump (140 hp Diesel DAUA)",
+            "snippet": "Price per item. price incl. 19% VAT. excl. delivery costs. Buy ... INA 538080710 Water pump VW CRAFTER Bus (SY_) 2.0 TDI 140 hp Diesel 2020 ... Reference number OEM.",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:autodoc"
+          }
+        },
+        {
+          "url": "https://www.xdalys.lt/en/oem-catalog/04l121011m/1/",
+          "serper": {
+            "title": "Original pump waters vw crafter t6 04l121011m ...",
+            "snippet": "Original pump waters vw crafter t6 04l121011m 04l121011m - OE Number. Condition. All New Used. Sort by. New Price: lowest first ... Pump waters ina 538080710 pl ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:xdalys"
+          }
+        },
+        {
+          "url": "https://www.ebay.co.uk/itm/267018648757",
+          "serper": {
+            "title": "INA Water Pump - Part No - 538080710",
+            "snippet": "Price : 57.93. About Us Payment Shipping Returns Contact Us. About Us. Arnold Clark Autoparts has been selling parts for over 60 years ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://www.trendyol.com/en/ina/engine-cooling-water-pump-vw-crafter-platform-chassis-sz-2016-2024-538080710-diesel-p-1031226257",
+          "serper": {
+            "title": "İna Engine cooling water pump VW CRAFTER platform / chassis ...",
+            "snippet": "İna Engine cooling water pump VW CRAFTER platform / chassis (SZ_) 2016-2024 538080710 (Diesel). Only 1 left! Card. ADCB Exclusive: Up to 30% off!",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": true,
+            "needs_weight": false
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": null,
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://www.autodoc.co.uk/car-parts/oem/04l121011m",
+          "serper": {
+            "title": "04L 121 011 M SKF, CONTITECH | 04L121011M in ...",
+            "snippet": "Timing belt kit, Water pump, Water pump and timing belt kit OEM 04L 121 011 M: Cost and Alternatives ; Price, £30.49 - £240.00 ; OEM Brand, SKF, CONTITECH, AIRTEX ...",
+            "source": "price_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:autodoc"
+          }
+        },
+        {
+          "url": "https://www.jgbautoparts.com.mt/products/0/538080710/204",
+          "serper": {
+            "title": "Schaeffler INA Water Pump, engine cooling",
+            "snippet": "Weight [kg]:. 0.617. Packaging length [cm]:. 13. Packaging width [cm]:. 13. Packaging height [cm]:. 16. Supplementary Article/Supplementary Info 2: non- ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:jgbautoparts"
+          }
+        },
+        {
+          "url": "https://www.ebay.co.uk/itm/196870531652",
+          "serper": {
+            "title": "Fits INA 538 0807 10 Water Pump UK Stock",
+            "snippet": "See more INA 538080710 Water Pump. Postage. Delivery to 76123 ... Weight. 0.75. Category. Vehicle Parts & Accessories > Car Tuning & Styling > Engine, Tuning ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:ebay"
+          }
+        },
+        {
+          "url": "https://alvadi.com/item/ina-538-0807-10",
+          "serper": {
+            "title": "Water Pump, engine cooling INA 538 0807 10 - Alvadi",
+            "snippet": "Product: Water Pump, engine cooling, Manufacturer: INA, Code: 538080710, Properties: with seal, for toothed belt drive. Order on ALVADI.COM now.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:alvadi"
+          }
+        },
+        {
+          "url": "https://www.partsinmotion.co.uk/car-parts/cooling-heating/water-pump/ina-538080710-water-pump-538080710-detail?srsltid=AfmBOoq-F8Py4_7wuv-crQhL3XmPUhXr9gjYAqMhRmHJ3Hl9tQ0wY2N7",
+          "serper": {
+            "title": "INA 538080710 Water Pump",
+            "snippet": "Part number: INA 538080710. Please enter your vehicle information above to check this fits your vehicle!",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:partsinmotion"
+          }
+        },
+        {
+          "url": "https://www.xdalys.lt/en/product/14246677505/",
+          "serper": {
+            "title": "Pump waters ina 538080710 pl distribution",
+            "snippet": "Product weight: 0.93 kg. Shipping. Online store Xdalys.lt provides the best service and quality parts to customers all over the globe every day. We understand ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:xdalys"
+          }
+        },
+        {
+          "url": "https://automotivesuperstore.com.au/schaeffler-ina-538080710?srsltid=AfmBOooES8w_ldqv1wBlfMYd1WDXSRFK9IO9YGbHEtHmC6GlutILb7UR",
+          "serper": {
+            "title": "Schaeffler INA Water Pump 538080710",
+            "snippet": "Schaeffler INA Water Pump 538080710. Part No. 538 0807 10. Schaeffler INA Water Pump 538080710. Add to Compare. Special Price $127.20 Regular Price $158.99.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": true,
+            "reason": null
+          },
+          "pending": {
+            "needs_price": false,
+            "needs_weight": true
+          },
+          "scrapfly": {
+            "success": true,
+            "price": null,
+            "currency": null,
+            "is_oem": null,
+            "brand": null,
+            "article_found": "538080710",
+            "in_stock": null,
+            "weight": null,
+            "weight_unit": null,
+            "error": null,
+            "exception": null
+          }
+        },
+        {
+          "url": "https://www.autodoc.co.uk/ina/14366569",
+          "serper": {
+            "title": "INA 538 0807 10 Water pump with gasket/seal, for timing ...",
+            "snippet": "Water Pump Type: for timing belt drive; Supplementary Article / Supplementary Info: with gasket / seal; Item number: 538 0807 10; Our price: £61.49 ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:autodoc"
+          }
+        },
+        {
+          "url": "https://www.metelligroup.it/en/Home/ProductDetail?code=24-1360-8&brand=kwp",
+          "serper": {
+            "title": "ProductDetail",
+            "snippet": "... Weight: 0,85. Packaging Dimension: 115 X 98 X 156. Pack pieces number: 1. Type ... HP. 102, 538080710, INA. 103, VW079, INTERBRAKES. 104, PQ-0919, JAPANPARTS. 105 ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:metelligroup"
+          }
+        },
+        {
+          "url": "https://www.trodo.com/water-pump-dayco-dp884",
+          "serper": {
+            "title": "Water Pump DAYCO DP884",
+            "snippet": "Weight [kg]:. 1,1. Supplementary Article/Info 2: non-switchable water pump ... 538080710. SKF. VKPC81178. SWAG. 30103078. TOPRAN. 620675. TRISCAN. 860029065. VW.",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "aftermarket:\\bswag\\b"
+          }
+        },
+        {
+          "url": "https://www.autodoc.parts/ina/14366569",
+          "serper": {
+            "title": "INA 538 0807 10 Water pump with gasket/seal, for timing ...",
+            "snippet": "Water Pump Type: for timing belt drive; Supplementary Article / Supplementary Info: with gasket / seal; Item number: 538 0807 10; Our price: 64,99 ...",
+            "source": "weight_search"
+          },
+          "filter": {
+            "passed": false,
+            "reason": "blocklist:autodoc"
+          }
+        }
+      ],
+      "snippet_weights": [],
+      "final_result": {
+        "min_price_usd": null,
+        "min_price_source": null,
+        "min_price_brand": null,
+        "weight_kg": null,
+        "weight_source": null,
+        "status": "done"
+      },
+      "stats": {
+        "serper_results": 20,
+        "filtered_passed": 3,
+        "filtered_rejected": 17,
+        "pending_urls": 3,
+        "scrapfly_scraped": 3,
+        "validated_prices": 0,
+        "validated_weights": 0
+      }
+    }
+  ]
+}

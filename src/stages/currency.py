@@ -1,8 +1,14 @@
 """
-Модуль конвертации валют RUB → USD.
+Модуль конвертации валют.
 
-Использует Exchange Rate API для получения актуального курса.
-Кэширует курс на 1 час для снижения нагрузки на API.
+@alg: web-search/extract-validate-data (exchange)
+
+Поддерживает конвертацию любой валюты в USD.
+Использует Exchange Rate API для получения актуальных курсов.
+Кэширует курсы на 1 час для снижения нагрузки на API.
+
+ВАЖНО: Fallback курсов НЕ используем! Устаревшие курсы хуже отсутствия данных.
+При ошибке API → raise ExchangeAPIError.
 """
 import asyncio
 import time
@@ -12,82 +18,157 @@ import logging
 
 import aiohttp
 
+from src.config import (
+    EXCHANGE_CACHE_TTL,
+    EXCHANGE_API_TIMEOUT,
+    SUPPORTED_CURRENCIES,
+)
+
 logger = logging.getLogger(__name__)
 
-# Кэш курса
-_rate_cache: Optional[Decimal] = None
-_rate_cache_time: float = 0.0
-_CACHE_TTL_SECONDS: float = 3600.0  # 1 час
-_rate_lock = asyncio.Lock()
 
+class ExchangeAPIError(Exception):
+    """Ошибка API курсов валют (STOP, не fallback!)."""
+    pass
+
+
+# Кэш курсов (все валюты к USD)
+_rates_cache: Optional[dict[str, Decimal]] = None
+_rates_cache_time: float = 0.0
+_rates_lock = asyncio.Lock()
+
+
+async def get_all_rates() -> dict[str, Decimal]:
+    """@alg: web-search/extract-validate-data (exchange)
+
+    Получить все курсы валют к USD.
+
+    Кэширует результат на EXCHANGE_CACHE_TTL секунд.
+    При ошибке API — raise ExchangeAPIError (не fallback!).
+
+    Returns:
+        dict с курсами: {"USD": 1.0, "EUR": 0.92, "RUB": 90.5, ...}
+        Значение = сколько единиц валюты за 1 USD
+    """
+    global _rates_cache, _rates_cache_time
+
+    async with _rates_lock:
+        # Проверяем кэш
+        if _rates_cache is not None and (time.time() - _rates_cache_time) < EXCHANGE_CACHE_TTL:
+            return _rates_cache
+
+        # Запрашиваем курсы через API
+        url = "https://api.exchangerate-api.com/v4/latest/USD"
+
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(
+                    url,
+                    timeout=aiohttp.ClientTimeout(total=EXCHANGE_API_TIMEOUT)
+                ) as response:
+                    if response.status == 200:
+                        data = await response.json()
+
+                        # Парсим все поддерживаемые валюты
+                        rates: dict[str, Decimal] = {"USD": Decimal("1.0")}
+                        for currency in SUPPORTED_CURRENCIES:
+                            if currency in data["rates"]:
+                                rates[currency] = Decimal(str(data["rates"][currency]))
+
+                        # Обновляем кэш
+                        _rates_cache = rates
+                        _rates_cache_time = time.time()
+
+                        logger.info(f"Exchange rates updated: {len(rates)} currencies")
+                        return rates
+                    else:
+                        # HTTP ошибка — НЕ fallback, а исключение!
+                        raise ExchangeAPIError(
+                            f"Exchange API HTTP error: status={response.status}"
+                        )
+        except aiohttp.ClientError as e:
+            # Сетевая ошибка — НЕ fallback, а исключение!
+            raise ExchangeAPIError(f"Exchange API network error: {e}") from e
+        except asyncio.TimeoutError as e:
+            raise ExchangeAPIError("Exchange API timeout") from e
+
+
+async def convert_to_usd(
+    amount: int | float | Decimal | None,
+    currency: str | None,
+) -> Optional[Decimal]:
+    """@alg: web-search/extract-validate-data (exchange)
+
+    Конвертировать сумму в USD.
+
+    Формула: price_usd = price_original / rates[currency]
+    (rates содержит: сколько единиц валюты за 1 USD)
+
+    Args:
+        amount: Сумма в исходной валюте
+        currency: Код валюты (USD, EUR, RUB, etc.)
+
+    Returns:
+        Сумма в USD (Decimal с 2 знаками) или None если нельзя конвертировать
+
+    Raises:
+        ExchangeAPIError: если API недоступен
+    """
+    if amount is None or currency is None:
+        return None
+
+    currency = currency.upper().strip()
+
+    # Неизвестная валюта — возвращаем None (не ошибка)
+    if currency not in SUPPORTED_CURRENCIES:
+        logger.warning(f"Unknown currency: {currency}")
+        return None
+
+    # USD → USD без конвертации
+    if currency == "USD":
+        return Decimal(str(amount)).quantize(Decimal("0.01"))
+
+    # Получаем курсы (может бросить ExchangeAPIError)
+    rates = await get_all_rates()
+
+    if currency not in rates:
+        logger.warning(f"Currency not in rates: {currency}")
+        return None
+
+    rate = rates[currency]
+    if rate == 0:
+        return None
+
+    # Конвертация: amount / rate
+    result = Decimal(str(amount)) / rate
+    return result.quantize(Decimal("0.01"))
+
+
+# ============================================================================
+# Legacy functions (для обратной совместимости с Agent1)
+# ============================================================================
 
 async def get_usd_rate() -> Decimal:
     """
     Получить курс USD/RUB (сколько рублей за 1 доллар).
 
-    Кэширует результат на 1 час. Thread-safe через asyncio.Lock.
-
-    Returns:
-        Курс USD/RUB (например, Decimal('90.5') означает 90.5 рублей за 1 доллар)
+    Legacy функция для совместимости с Agent1.
     """
-    global _rate_cache, _rate_cache_time
-
-    async with _rate_lock:
-        # Проверяем кэш внутри Lock
-        if _rate_cache is not None and (time.time() - _rate_cache_time) < _CACHE_TTL_SECONDS:
-            return _rate_cache
-
-        # Запрашиваем курс через API
-        url = "https://api.exchangerate-api.com/v4/latest/USD"
-
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        rate = Decimal(str(data["rates"]["RUB"]))
-
-                        # Обновляем кэш
-                        _rate_cache = rate
-                        _rate_cache_time = time.time()
-
-                        logger.info(f"Exchange rate updated: rate={float(rate)}")
-                        return rate
-                    else:
-                        logger.warning(f"Exchange API error: status={response.status}, using fallback")
-                        return _get_fallback_rate()
-        except Exception as e:
-            logger.warning(f"Exchange API exception: error={e}, using fallback")
-            return _get_fallback_rate()
-
-
-def _get_fallback_rate() -> Decimal:
-    """Возвращает fallback курс если API недоступен."""
-    # Если есть кэшированный курс — используем его даже если устарел
-    if _rate_cache is not None:
-        return _rate_cache
-    # Иначе используем примерный курс
-    return Decimal("90.0")
+    rates = await get_all_rates()
+    return rates.get("RUB", Decimal("90.0"))
 
 
 def rub_to_usd(rub_amount: int | float | Decimal, rate: Decimal) -> Decimal:
     """
     Конвертировать рубли в доллары.
 
-    Args:
-        rub_amount: Сумма в рублях
-        rate: Курс USD/RUB (сколько рублей за 1 доллар)
-
-    Returns:
-        Сумма в долларах (Decimal с 2 знаками после запятой)
+    Legacy функция для совместимости с Agent1.
     """
     if rub_amount is None or rate is None or rate == 0:
         return Decimal("0.00")
 
     amount = Decimal(str(rub_amount))
     result = amount / rate
-
-    # Округляем до 2 знаков
     return result.quantize(Decimal("0.01"))
 
 
@@ -95,13 +176,7 @@ async def convert_price_rub_to_usd(rub_price: int | float | Decimal | None) -> O
     """
     Конвертировать цену из рублей в доллары.
 
-    Удобная функция которая сама получает курс и конвертирует.
-
-    Args:
-        rub_price: Цена в рублях (или None)
-
-    Returns:
-        Цена в долларах (или None если входная цена None)
+    Legacy функция для совместимости с Agent1.
     """
     if rub_price is None:
         return None
@@ -111,7 +186,7 @@ async def convert_price_rub_to_usd(rub_price: int | float | Decimal | None) -> O
 
 
 def clear_cache() -> None:
-    """Очистить кэш курса (для тестов)."""
-    global _rate_cache, _rate_cache_time
-    _rate_cache = None
-    _rate_cache_time = 0.0
+    """Очистить кэш курсов (для тестов)."""
+    global _rates_cache, _rates_cache_time
+    _rates_cache = None
+    _rates_cache_time = 0.0

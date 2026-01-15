@@ -1,0 +1,629 @@
+{
+  "meta": {
+    "generated": "2026-01-12T02:33:29.242386",
+    "filters": {
+      "ebay_excluded": true,
+      "selection": "best_position_per_domain"
+    },
+    "description": "Неясные домены - требуют ручной проверки",
+    "classification": {
+      "status": "completed",
+      "classified_at": "2026-01-12T17:33:42.609634",
+      "stats": {
+        "oem": 6,
+        "aftermarket": 26,
+        "unclear": 23
+      }
+    }
+  },
+  "summary": {
+    "total_domains": 55
+  },
+  "domains": [
+    {
+      "domain": "mbzparts.com",
+      "link": " ",
+      "title": "Climate Control Heater Servo Replacement Kit New C107 ...",
+      "snippet": "This item includes a 2-year manufacturer warranty. Mercedes Part Number: 8309984, 0008300684, 0008300384. Current Stock: Quantity: Decrease Quantity ...",
+      "position": 1,
+      "search_type": "price",
+      "price": 1000,
+      "currency": "US$",
+      "result": "unclear"
+    },
+    {
+      "domain": "autodoc.parts",
+      "link": "https://www.autodoc.parts/car-parts/oem/a0009053005",
+      "title": "Sensor, Exhaust gas temperature A0009053005",
+      "snippet": "Sensor, Exhaust gas temperature A0009053005 · Weight [g]: 76 · Number of pins: 2 · Sensor Type: PTC · Cable Length [mm]: 735 · Quality: OE ...",
+      "position": 1,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "autodoc.co.uk",
+      "link": "https://www.autodoc.co.uk/car-parts/oem/1351g7",
+      "title": "1351.G7 FARE SA, Metalcaucho | 1351G7 in AUTODOC",
+      "snippet": "Weight [kg]: 0,09 · Item number: 22785 · Our price: £93.99 · Manufacturer: FARE SA · EAN number: 843568222878 · Condition: New · Reference number OEM: 1351G7.",
+      "position": 1,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "guam.ubuy.com",
+      "link": "https://www.guam.ubuy.com/en/product/3V915E6DS-genuine-oem-31112-1r000-filter-fuel-pump-311121r000-for-select-hyundai-kia-models",
+      "title": "OEM Fuel Pump Filter for Hyundai Elantra 2011-2016 Guam",
+      "snippet": "OEM Fuel Pump Filter for Hyundai Elantra 2011-2016 Tucson 2014-2015 · USD 109 · What Stands Out · Product Details · Dangerous Goods · Who Should Buy? · Product ...",
+      "position": 1,
+      "search_type": "price",
+      "price": 109,
+      "currency": "US$",
+      "result": "unclear"
+    },
+    {
+      "domain": "salparts.com",
+      "link": "https://salparts.com/bmw-g20-spare-parts/?srsltid=AfmBOoohkRCjw0tImYZgIH_4pgQYvrMMT8UgfN-nlHjNAsI_m78MdTJ5",
+      "title": "BMW G20 Spare Parts",
+      "snippet": "BMW 3 SERIES G20 CARRIER RIGHT 31206878610-C. AED1.000,0. Replace ...",
+      "position": 1,
+      "search_type": "price",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "super-parts.eu",
+      "link": "https://www.super-parts.eu/3g0857511ac-interior-mirror-with-automatic-dimming/",
+      "title": "3G0857511AC Interior mirror with automatic dimming",
+      "snippet": "3G0857511AC Interior mirror with automatic dimming ... Additional parameters. Category: Mirrors. Weight: 0.6 kg. Be the first who will post an article to ...",
+      "position": 1,
+      "search_type": "weight",
+      "price": 144.81,
+      "currency": "€",
+      "result": "unclear"
+    },
+    {
+      "domain": "jgbautoparts.com.mt",
+      "link": "https://www.jgbautoparts.com.mt/search?q=90592",
+      "title": "Search Result For 90592",
+      "snippet": "Found Via OE Numbers: 9059200, 0009059200, A0009059200... Show More. Packaging Unit : 1. Quantity Per Packing Unit : 1. Out of Stock. Product Details. Quality ...",
+      "position": 1,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "wdpart.com",
+      "link": "https://wdpart.com/products/a0009053009-a0009058011-0009058011-nox-sensor-for-mercedes-benz-w213-w222-w238-w257-w447-vito-sprinter?srsltid=AfmBOopsHUIq6FSsZQlrbo5cVAvwYoSmQ5u5gelp9o2g2N4l4_12Ypz_",
+      "title": "A0009053009 A0009058011 Nox Sensor 12V for Benz",
+      "snippet": "12V Nox Sensor A0009053009 A0009058011 0009058011 for Mercedes-Benz W213 W222 W238 W257 W447 Vito Sprinter. Save $-190.80. WDPART ...",
+      "position": 1,
+      "search_type": "price",
+      "price": 190.8,
+      "currency": "US$",
+      "result": "aftermarket"
+    },
+    {
+      "domain": "ak24parts.com",
+      "link": "https://www.ak24parts.com/en/spareparts/oe/A1694201720",
+      "title": "OE A1694201720 products",
+      "snippet": "OE A1694201720 products ; Height, 41.2mm ; Length, 95.75mm ; Thickness 1, 14.5mm ; Weight, 0.67kg ; Appr. stamp, E9 90R - 01824/1208.",
+      "position": 1,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "picclick.com",
+      "link": "https://picclick.com/eBay-Motors/Parts-Accessories/Car-Truck-Parts-Accessories/Advanced-Driver-Assistance-Systems/Cruise-Control-Components/",
+      "title": "Cruise Control Components",
+      "snippet": "... OEM - Genuine OEM used part, fully inspected and ready to install. ... 2020 2021 Mercedes Benz Gle - Cla Distance Radar Sensor Oem A0009053011 *M134 - Location ...",
+      "position": 1,
+      "search_type": "price",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "picclick.it",
+      "link": "https://picclick.it/Auto-e-moto-ricambi-e-accessori/Moto-accessori/Elettronica-e-navigazione/Altro-elettronica-navigazione/",
+      "title": "Altro elettronica, navigazione",
+      "snippet": "Mercedes C-Class W204 Comand Head UNIT Hight ECE APS Radio Navi DVD A2049062900 - Mercedes Benz * Cambia CD/DVD originale Mercedes Comand Head UNIT ECE da 6 ...",
+      "position": 1,
+      "search_type": "price",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "restauto.com.ua",
+      "link": "https://restauto.com.ua/en/product/255521-13662305119/",
+      "title": "Tube air duct to air filter mercedes gle x167 - new spare part",
+      "snippet": "Weight product with packaging jednostkowym, 4 kg. Catalog number spare parts, A6560941400. Rooms catalog analogues, DOLOT RURA WLOT POWIETRZA MERCEDES GLE 656 3 ...",
+      "position": 1,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "msparts.eu",
+      "link": "https://www.msparts.eu/en/101-mercedes-benz",
+      "title": "Mercedes-Benz",
+      "snippet": "ITEM DESCRIPTION · NEW MERCEDES-BENZ GLS X167 FRONT LEFT ARCH LINER FRONT PANEL · Original Numbers: · A1676900910 · Fitment: Mercedes GLS W167 Please, make ...",
+      "position": 1,
+      "search_type": "price",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "autopartsway.com",
+      "link": "https://www.autopartsway.com/Brake/2006_Mercedes-ds-Benz_B200_Disc-Brake-Pad-Set_Brembo_P50090.html?g=1&srsltid=AfmBOorQ7LVWg-EkuGDGwO_8Flzyd3AzsZ0vb6CUoVHQgTxRYcpn2LID",
+      "title": "2011 Mercedes-Benz B200 Brembo Disc Brake Pad Set ...",
+      "snippet": "... A1694201720, D1358 8467, DG1358, FDB1782, GDB1481, PFB PF8467M, PGD1358M ... Best Price: Limited-Time Offer. $96.02 USD. $115.22 USD. Brand, Brembo. Part ...",
+      "position": 1,
+      "search_type": "price",
+      "price": 96.02,
+      "currency": "US$",
+      "result": "oem"
+    },
+    {
+      "domain": "picclick.co.uk",
+      "link": "https://picclick.co.uk/RADIO-STEREO-CD-PLAYER-SAT-NAV-HEAD-UNIT-294897254169.html",
+      "title": "RADIO/STEREO CD PLAYER SAT NAV HEAD UNIT - Jaguar XJ ...",
+      "snippet": "Mercedes W204 Navigation CD Player Radio Stereo Sat Nav Head Unit A2049062900. 5 watchers. Top-Rated Seller Mercedes W204 Navigation CD Player Radio Stereo ...",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "auto-doc.ie",
+      "link": "https://www.auto-doc.ie/car-parts/oem/04c103170n?srsltid=AfmBOoquc4AfmkFKnlXaDa5MY7ZhnKiLI7BWep4G-gmJFS29ow-5lREZ",
+      "title": "04C 103 170 N BOGAP, Borsehung | 04C103170N in ...",
+      "snippet": "OEM 04C103170N Equivalents, 04C103170N, 04C 103 170 N, 04C 103 170N ... Weight [kg]: 0,22; Length [mm]: 175; Item number: A1119115; Our price: €104.49 ...",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "trodo.com",
+      "link": "https://www.trodo.com/sensor-exhaust-gas-temperature-denso-det-2026",
+      "title": "Sensor, exhaust gas temperature DENSO DET-2026",
+      "snippet": "Weight [g]. 76. Gross Weight [g]. 106. Brand class. Premium. Manufacturer. DENSO ... A0071533428 A0009053005 A0071539528 A0009058804 A0051532228 A0009050132.",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "oem"
+    },
+    {
+      "domain": "megaparts.cy",
+      "link": "https://megaparts.cy/en/parts/VAG/60U809606/?source=related_products",
+      "title": "VAG 60U809606 SIDE PANEL",
+      "snippet": "VAG 60U809606. SIDE PANEL ; From ABCP database. Weight, kg: 38.44. Description: SIDE PANEL ; Weight, kg: 38.44 ; Description: SIDE PANEL.",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "oem"
+    },
+    {
+      "domain": "amazon.de",
+      "link": "https://www.amazon.de/-/en/Exhaust-Temperature-Sensor-Suitable-A0009053101/dp/B078H9XMCT",
+      "title": "Exhaust Gas Temperature Sensor Suitable for A0009053101",
+      "snippet": "Item weight. 0.12 Kilograms. Style. Temperature sensor. Maximum supply ... Easy to install, quick response. Other Part Number:A0009059207, A 000 905 92 07 ...",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "partzbiz.com",
+      "link": "https://partzbiz.com/ce/index.php?route=product/product&language=en-gb&product_id=1012662",
+      "title": "Nitrogen Oxide Sensor (Mercedes-Benz)",
+      "snippet": "MPN: A0009056814 A0009053019 A0009052012. Weight: 0.00 kg; Length: 0 mm; Width: 0 mm; Height: 0 mm. ฿19,511.10. Qty. Add to Cart. Description; Catalog; Other ...",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "rinoparts.com",
+      "link": "https://www.rinoparts.com/nezaradene/a0009059205-exhaust-gas-temperature-sensor",
+      "title": "A0009059205 exhaust gas temperature sensor",
+      "snippet": "A0009059205 exhaust gas temperature sensor. Manufacturer: Meat Doria. Product number: A0009059205, 0009059205, 12605. Weight: 0.08 kg. Availability:.",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "amazon.se",
+      "link": "https://www.amazon.se/-/en/Frankberg-Exhaust-Temperature-Compatible-A0009055302/dp/B0F83KJBDT",
+      "title": "Frankberg Exhaust Exhaust Sensor, Exhaust Temperature ...",
+      "snippet": "‎A0009055302, 0009055302, 0009058605, 0009059605, A0009058605, A0009059605. Item Weight, ‎100 g. Additional Information. ASIN: B0F83KJBDT; Date First Available ...",
+      "position": 2,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "britcar.com",
+      "link": "https://britcar.com/product.php/435974/5497/tube___active_roll_bar_system___pump_side___pump_to_valve___range_rover_vogue___sport_2013_on",
+      "title": "TUBE - ACTIVE ROLL BAR SYSTEM - PUMP SIDE",
+      "snippet": "LR056319. Product Info; Weight & Dimensions. Product Info. Details of LR056319. Weight & Dimensions. Weight. 0.605 Kg. Dimentions. 95cm x 5cm x 5cm. Sign-up to ...",
+      "position": 2,
+      "search_type": "weight",
+      "price": 223.48,
+      "currency": "£",
+      "result": "unclear"
+    },
+    {
+      "domain": "onlinecarparts.co.uk",
+      "link": "https://www.onlinecarparts.co.uk/car-brands/spare-parts-vw/golf-viii-cd1/140004/10889/crankshaft-seal.html",
+      "title": "Crankshaft seal Volkswagen Golf VIII Hatchback (CD1) 1.0 TSI ...",
+      "snippet": "Weight [kg]: 0,009 ... 04C103170H 04E103170A 04E103085AF 04C103085B 04E103170D 04C103170N 04C103170G 04C103085 04C103085C 04E103170C. More. Top Prices.",
+      "position": 3,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "xdalys.lt",
+      "link": "https://www.xdalys.lt/en/product/13662305119/",
+      "title": "Pipe intake . filter air mercedes gle x167 - Car part Online❱ ...",
+      "snippet": "Product weight from opakowaniem jednostkowym: 4 kg. Part number: A6560941400 ... Original catalog number: A6560941400, A6540940597. Categories of cars: Air ...",
+      "position": 3,
+      "search_type": "weight",
+      "price": 459,
+      "currency": "€",
+      "result": "unclear"
+    },
+    {
+      "domain": "picclick.fr",
+      "link": "https://picclick.fr/Popular/porsche-cayman-718-s",
+      "title": "Porsche Cayman 718 S À VENDRE!",
+      "snippet": "Porsche 718 Cayman S Aluminium Paper Weight ... 9P1035225 module électronique PORSCHE 718 CAYMAN TYP 982 S lvaap17013465. EUR ...",
+      "position": 3,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "amazon.es",
+      "link": "https://www.amazon.es/-/en/SWAG-Exhaust-pressure-sensor-0824/dp/B0C31QB7Q1",
+      "title": "SWAG Exhaust gas pressure sensor 33 10 0824 0.05 kg",
+      "snippet": "... A0009053003, 0091535228, 0009050308, 0009053003 ... Additional details. Product Details Number of connections: 3. Weight [kg]: 0,034 ... Product Details Number of ...",
+      "position": 3,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "motor-doctor.co.uk",
+      "link": "https://www.motor-doctor.co.uk/products/24472875-sensor-exhaust-gas-temperature",
+      "title": "Sensor, exhaust gas temperature HJS 92 09 4325",
+      "snippet": "A0009059605. Suitable cars. SENSOR, EXHAUST GAS TEMPERATURE 4012588817280 is ... Weight [g]: 33; Gross Weight [g]: 61; Condition: New. Details. In stock. Add ...",
+      "position": 3,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "picclick.ca",
+      "link": "https://picclick.ca/Support-boite-%C3%A0-fusibles-de-remplacement-pour-Nissan-297642914318.html",
+      "title": "SUPPORT BOITE À fusibles de remplacement pour Nissan pour ...",
+      "snippet": "Support boîte à fusibles pour unités de commande MERCEDES-BENZ EQC A2535450100. Top-Rated Seller Support boîte à fusibles pour unités de commande MERCEDES ...",
+      "position": 3,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "amazon.com.be",
+      "link": "https://www.amazon.com.be/-/en/117-444-TOPRAN-crankshaft-seal/dp/B07X548LL1",
+      "title": "TOPRAN crankshaft seal ring",
+      "snippet": "OE number: 04C103170G, 04C103170H, 04C103170N, 04E103170A, 04E103170B, 04E103170C, 04E103170D, 04E103170L ... Item Weight, ‎254 g. Product Dimensions, ‎17.8 x ...",
+      "position": 4,
+      "search_type": "weight",
+      "price": 29.32,
+      "currency": "€",
+      "result": "aftermarket"
+    },
+    {
+      "domain": "porza.co.uk",
+      "link": "https://www.porza.co.uk/car-parts/radiator-hoses-pipes-543/citroEn/zx/zx-break-n2",
+      "title": "Radiator hoses / Pipes for citroËn ZX Break-N2 Buy online",
+      "snippet": "Weight 0.27 kg. View all specifications · OE numbers Applicability ... Weight 0.834 ... Voor oe nummer 1351g7. View all specifications · OE numbers Applicability.",
+      "position": 4,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "happycar.com.ua",
+      "link": "https://happycar.com.ua/en/parts/MERCEDES-BENZ/A1676901110",
+      "title": "MERCEDES-BENZ A1676901110 ПОДКРЫЛОК - HappyCar",
+      "snippet": "MERCEDES-BENZ A1676900910 · НАКЛАДКА АРКИ КОЛЕСА · MERCEDES-BENZ A1676982002 · MERCEDES-BENZ A1678850606 · МОЛДИНГ · MERCEDES-BENZ A1678852606 · НАКЛАДКА ...",
+      "position": 4,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "partsinmotion.co.uk",
+      "link": "https://www.partsinmotion.co.uk/car-parts/ecu/switches-and-sensors/intermotor-exhaust-temperature-sensor-27394-detail?srsltid=AfmBOopWqnQbmsBGrqkp0kL3hhoyjRjHsHZ2H9uVNfuAq30lbEMElRy0",
+      "title": "Intermotor 27394 Exhaust Temperature Sensor",
+      "snippet": "Net weight, 0.054 kg. Cable Length, 225 mm. Thread Size ... Weight, 0.078 kg. Angle, 90 °. Spanner Size, 17 ... A0009053805. MERCEDES-BENZ, A0009054208. MERCEDES ...",
+      "position": 4,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "rg-gmbh.de",
+      "link": "https://www.rg-gmbh.de/en/abgastemperatursensor-neuteil-kabellange-25-cm-made-in-bulgarien-a0009059205.html",
+      "title": "Exhaust gas temperature sensor (new) cablelength: 25 cm ...",
+      "snippet": "Exhaust gas temperature sensor (new) cablelength: 25 cm A0009059205. delivery ... Weight, 0.050000. delivery time, 2-3 Tage. Vehicle use, MERCEDES BENZ ...",
+      "position": 4,
+      "search_type": "weight",
+      "price": 59.5,
+      "currency": "€",
+      "result": "aftermarket"
+    },
+    {
+      "domain": "spareto.com",
+      "link": "https://spareto.com/products/esen-skv-sensor-exhaust-gas-temperature/30skv112",
+      "title": "30SKV112 - Sensor, exhaust gas temperature",
+      "snippet": "MEAT & DORIA. 12115 12115E ; MERCEDES-BENZ. 0009058900 0051534028 0071534828 0071537428 0081534028 A0009058900 A0051534028 A0071534828 A0071537428 A0081534028.",
+      "position": 5,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "exist.ae",
+      "link": "https://exist.ae/tubes-and-connectors-cooling-system/renault-cars/scenic-1-van-fa0-ja0-1-10990-16960/modif-135544/?srsltid=AfmBOop33vJ9pqBNocIcuSfrOG_8Tdo49ys10DymRLYsCXCEmaACYWTT",
+      "title": "Renault Scenic 1 (FA0_, JA0/1_) Hatchback 1.9 (FA0J) F8Q 788, ...",
+      "snippet": "Weight [g]:, 201. 021895 Gates Refrigerant pipe. Refrigerant ... 1351G7 Citroen/Peugeot Refrigerant pipe Citroen/Peugeot. Refrigerant ...",
+      "position": 5,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "wholesalepartsexpress.com",
+      "link": "https://www.wholesalepartsexpress.com/product/2053309905-front-intermediate-shaft-mercedes-benz-c-e-glc-class-205-213-253/?srsltid=AfmBOopzAzBWcAwx3wY_x_hlp2VOEzatmQ3we5nwMDfgtgZkzW5cvZc5",
+      "title": "2053309905 205330990564 Front Intermediate Shaft For ...",
+      "snippet": "... A205330990564, BASE, Benz, C, C 300, C 350e, C 63 AMG, C43 AMG, C63 AMG S ... 2016 - 2023. MERCEDES-BENZ, GLC43 AMG, 2017 - 2023. Weight, 15 lbs. Dimensions ...",
+      "position": 5,
+      "search_type": "weight",
+      "price": 100,
+      "currency": "$",
+      "result": "unclear"
+    },
+    {
+      "domain": "amazon.ae",
+      "link": "https://www.amazon.ae/Kia-31112-1R000-Filter-Fuel-Pump-311121R000/dp/B07PGV8NNX",
+      "title": "Filter-Fuel Pump @311121R000",
+      "snippet": "Buy Filter-Fuel Pump @311121R000 online on Amazon.ae at best prices. ✓ Fast and free shipping ✓ free returns ✓ cash on delivery available on eligible ...",
+      "position": 6,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "eurostocks.com",
+      "link": "https://www.eurostocks.com/ru/chasti-avtomobilya/zerkala-i-aksessuary/vnutrennee-zerkalo/product/3570016",
+      "title": "Volkswagen - 2643553",
+      "snippet": "Please contact us, we are happy to assist you. SPECIFICATIONS. Weight: 1 kg; Part number. 3G0857511AC. Also interesting for you. EuroStocks footer logo. Shop in ...",
+      "position": 6,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "online-parts.co.uk",
+      "link": "https://www.online-parts.co.uk/mini-spare-parts/51487458549_Sound-Insulation-Windshield-Windscreen.html",
+      "title": "51 48 7 458 549 Sound Insulation Windshield - Windscreen",
+      "snippet": "Sound Insulation Windshield - Windscreen 51487458549: parts group R19 weight 0.04 kg L=1465MM Sound insulation windshield - windscreen Teilegruppe ...",
+      "position": 6,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "oem"
+    },
+    {
+      "domain": "buycarparts.co.uk",
+      "link": "https://www.buycarparts.co.uk/mercedes-benz/marco-polo-camper-w447/143280/13514/exhaust-pressure-sensor",
+      "title": "Exhaust pressure sensor (DPF) MERCEDES-BENZ Marco Polo ...",
+      "snippet": "Weight [kg]: 0,05; Fitting Position: before soot ... Weight [kg]: 0,05; Always compare old and new ... for OE number: A0009053007; Condition: Brand new.",
+      "position": 6,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "unclear"
+    },
+    {
+      "domain": "shrautoparts.com",
+      "link": "https://www.shrautoparts.com/shop/mercedes-benz-nox-sensor/a0009053009-nox-sensor-sns381b-mb-a2c15462900-02-mercedes-benz/",
+      "title": "A0009053009 Nox Sensor SNS381B MB A2C15462900 ...",
+      "snippet": "MERCEDES BENZ NOX SENSOR FOR BENZ E, C, G. OE: A0009053009 SNS381B A2C15462900-02. The NOx sensor is used to check the nitrogen oxide content of ...",
+      "position": 6,
+      "search_type": "weight",
+      "price": 250.8,
+      "currency": "$",
+      "result": "unclear"
+    },
+    {
+      "domain": "letao.com.sg",
+      "link": "https://www.letao.com.sg/yahoojp/auctions/item.php?aID=m1156135595",
+      "title": "新品 マセラティ FIAT 並行輸入車用 433MHz 4個セット TPMS ...",
+      "snippet": "... Weight, KG. International Shipping Methods, EMS ... Weight, Shipping Fee. ≤ 50g, 140円. ≤ 100g, 180円. ≤ 150g ... A0009058513. 14,000円. 新品 日産 フーガ Y51 ...",
+      "position": 6,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "amazon.com.au",
+      "link": "https://www.amazon.com.au/bilstein-170370-Exhaust-Temperature-Sensor/dp/B08CLMK42T",
+      "title": "febi bilstein 170370 Exhaust Temperature Sensor",
+      "snippet": "Male Thread: M14 x 1.5, Spanner Size (metric): 17 mm, Cable Length: 270 mm, Weight: 0.035 kg ... Item Weight ... MERCEDES-BENZ A0009058900; MERCEDES-BENZ ...",
+      "position": 6,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "sparepartstore24.co.uk",
+      "link": "https://www.sparepartstore24.co.uk/oen-a0009059603",
+      "title": "NOx Sensor, urea injection A 000 905 96 03",
+      "snippet": "... A0009059603 in stock for MERCEDES-BENZ, SMART ... Article №: 206.283. NOx Sensor, urea injection SAMPA A 000 905 96 03206283. Details. Weight [kg]: 0,326 ... Weight ...",
+      "position": 7,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "amazon.co.jp",
+      "link": "https://www.amazon.co.jp/-/en/Pressure-A0009053011-A0009057011-Adaptive-Distronic/dp/B0BBDND9T3",
+      "title": "Intake Pressure Sensor A0009053011 A0009057011-For ...",
+      "snippet": "Intake Pressure Sensor A0009053011 A0009057011-For W205 W253 W177 W118 W167 ... Product specifications. Color, ‎OneColor. Manufacturer, ‎DENJAY. Item Weight ...",
+      "position": 7,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "daytonparts.com",
+      "link": "https://www.daytonparts.com/exhaust-gas-temperature-bung-repair-kit-female",
+      "title": "Exhaust Gas Temperature Bung Repair Kit - Female",
+      "snippet": "Unit Weight. 0.119 LB. Exhaust Gas Temperature Bung ... Specifications. Specifications. Description ... A0009050905. MERCEDES-BENZ. Indirect. A0009052205.",
+      "position": 7,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "pieseauto.ro",
+      "link": "https://www.pieseauto.ro/senzor-temperatura-gaze-evacuare/senzor-temperatura-gaze-evacuare-meyle-014-800-783359865.html",
+      "title": "Senzor, temperatura gaze evacuare MEYLE 014 800 0172",
+      "snippet": "MERCEDES-BENZ A 000 905 30 05 (A0009053005) MERCEDES-BENZ 000 905 30 05 (0009053005). Lungime: 13,40; Înălţime: 4,60; Greutate: 0,11; Lăţime: 10,20; Weight ...",
+      "position": 7,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "winparts.ie",
+      "link": "https://www.winparts.ie/exhaust-system/lambda-sensor/c1627/sensor-exhaust-gas-temperature/p2010630.html",
+      "title": "Sensor, exhaust gas temperature",
+      "snippet": "Specifications. Quality, Denso. Thread Size, M14x1.5. Weight [g], 60. Sensor ... Original part numbers. A0051531928, MERCEDES-BENZ. A0009053805, MERCEDES-BENZ.",
+      "position": 7,
+      "search_type": "weight",
+      "price": 82,
+      "currency": "€",
+      "result": "oem"
+    },
+    {
+      "domain": "amazon.fr",
+      "link": "https://www.amazon.fr/-/en/016-050-0203/dp/B0C31QH8LS",
+      "title": "MEYLE Bras de suspension Essieu arrière gauche avant ...",
+      "snippet": "Numéro OE: A1673502900, 1673502900; Veuillez ... Item Weight, ‎1.79 Kilograms. Product Dimensions ... ‎1673502900, A1673502900. Position, ‎Unknown ...",
+      "position": 7,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    },
+    {
+      "domain": "europarts360.com",
+      "link": "https://europarts360.com/es/products/mercedes-benz-glk250-glk350-front-brake-pads-set-with-sensor-a0074207420?srsltid=AfmBOool5Sb0_QNrkWLgPLRJd4dQ4KdLW3tSkaTjbpPhIwcfeGw8wgRf",
+      "title": "Pastillas de freno delanteras con sensor para Mercedes ...",
+      "snippet": "Manufacturer Part Number, A0074207420, 0074207420, A2115401717, 2115401717 ; Type, JUEGO DE PASTILLAS DE FRENO CON SENSOR ; Condition, Nuevo ...",
+      "position": 7,
+      "search_type": "price",
+      "price": 109,
+      "currency": "$",
+      "result": "unclear"
+    },
+    {
+      "domain": "partslinkent.com",
+      "link": "https://partslinkent.com/2014-2022-range-rover-sport-active-power-sway-bar-fluid-lines-hose-pipe-tube-set-rs101321/",
+      "title": "2014-22 range rover sport active power sway bar fluid lines ...",
+      "snippet": "RS101321-257. Condition: Used. Placement on Vehicle: Front. Color: Black,Silver. Interchange Part Number: LR056319,LR035465. Condition: Weight: Availability ...",
+      "position": 7,
+      "search_type": "weight",
+      "price": 349.99,
+      "currency": "US$",
+      "result": "aftermarket"
+    },
+    {
+      "domain": "agngdiesel.com",
+      "link": "https://agngdiesel.com/denso-sensor-exhaust-gas-temperature-det-2038",
+      "title": "Denso Sensor, exhaust gas temperature DET-2038",
+      "snippet": "Weight [g]. 60. Quantity in pack. 1. GTIN. 8717613176597. OE Number. OE A0009053805 - MERCEDES-BENZ. OE A0009055105 - MERCEDES-BENZ. OE A0009056704 - MERCEDES ...",
+      "position": 8,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "oem"
+    },
+    {
+      "domain": "ubuy.co.bw",
+      "link": "https://www.ubuy.co.bw/product/3V915E6DS-genuine-oem-31112-1r000-filter-fuel-pump-311121r000-for-select-hyundai-kia-models",
+      "title": "OEM Fuel Pump Filter for Hyundai Elantra 2011-2016 ...",
+      "snippet": "Item Weight, ‎9.9 ounces ; Package Dimensions, ‎5.2 x 4.84 x 4.53 inches ; Item model number, ‎31112 1R000 ; Manufacturer Part Number, ‎311121R000 ; Hyundai Owners.",
+      "position": 9,
+      "search_type": "weight",
+      "price": 1199,
+      "currency": "BWP",
+      "result": "unclear"
+    },
+    {
+      "domain": "lazada.com.ph",
+      "link": "https://www.lazada.com.ph/products/sjjo-mallnox-sensor-a0009053903-5wk96771b-nitrogen-oxygen-sensor-for--c207-c218-e320-e400-cls320-cls400-i5308595046.html",
+      "title": "【SJJO MALL】NOx Sensor A0009053903 5WK96771B Nitrogen ...",
+      "snippet": "... A0009053903 5WK96771B Nitrogen Oxygen Sensor for - C207 C218 E320 E400 CLS320 CLS400. Description. 【SJJO MALL】Durable material. Light weight and durability",
+      "position": 9,
+      "search_type": "weight",
+      "price": null,
+      "currency": null,
+      "result": "aftermarket"
+    }
+  ]
+}

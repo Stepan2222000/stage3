@@ -95,6 +95,10 @@ principles:
       МОЖНО ДОБАВЛЯТЬ:
       - Реальные случаи, которые на практике скорее всего будут
       - Детали, важные для понимания логики
+    api_keys_in_code: |
+      API ключи хранятся в коде (src/config.py) — это НЕ проблема.
+      
+      Для данного проекта допустимо хранить ключи в конфигурационном файле.
   waves: {}
 steps:
   orchestrator-start:
@@ -2355,10 +2359,15 @@ steps:
     pack: pack-websearch-serper
     title: Точка входа Web Search
     type: start
+    impl_status: full
+    verified: true
     description: |
       Точка входа модуля Web Search.
 
-      Установить статус 'processing' в начале работы.
+      ЗАЩИТА ОТ RACE CONDITION:
+      1. Проверить статус в web_search_results
+      2. Если status='processing' → пропускаем (уже обрабатывается)
+      3. Если свободен → установить status='processing'
 
       Входные параметры:
       - smart_article: идентификатор артикула
@@ -2370,12 +2379,43 @@ steps:
     docs:
     - web-search-config
     flow:
-    - web-search-check-pending-urls
+    - web-search-check-processing-status
+  web-search-check-processing-status:
+    task: '3.1'
+    pack: pack-websearch-serper
+    title: Проверка статуса processing
+    type: decision
+    file: src/stages/web_search/results_storage.py
+    impl_status: full
+    verified: true
+    description: |
+      Защита от race condition — два процесса на один артикул.
+
+      Проверка: есть ли запись с status='processing' для этого артикула?
+      - ДА → пропускаем (артикул уже обрабатывается другим процессом)
+      - НЕТ → устанавливаем status='processing' и продолжаем
+    flow:
+    - web-search-check-pending-urls: статус свободен
+    - web-search-exit-already-processing: статус processing
+  web-search-exit-already-processing:
+    task: '3.1'
+    pack: pack-websearch-serper
+    title: 'EXIT: Артикул уже обрабатывается'
+    type: exit
+    impl_status: full
+    verified: true
+    description: |
+      Артикул уже обрабатывается другим процессом.
+      Пропускаем для предотвращения дублирования работы.
+      Возвращает результат с error: "already_processing".
+    flow: []
   web-search-check-pending-urls:
     task: '3.1'
     pack: pack-websearch-serper
     title: Проверка режима работы
     type: decision
+    impl_status: full
+    verified: true
     description: |
       Определение режима: НОВЫЙ ПОИСК или ВОССТАНОВЛЕНИЕ.
 
@@ -2394,6 +2434,8 @@ steps:
     pack: pack-websearch-scrapfly
     title: Загрузка pending URLs
     type: process
+    impl_status: full
+    verified: true
     description: |
       Загрузка необработанных URL из pending_urls.
 
@@ -2412,6 +2454,8 @@ steps:
     pack: pack-websearch-serper
     title: Проверка флагов поиска
     type: decision
+    impl_status: full
+    verified: true
     description: |
       Проверка какие поиски запрошены.
 
@@ -2425,16 +2469,20 @@ steps:
     pack: pack-websearch-serper
     title: 'EXIT: Нет целей поиска (аномалия)'
     type: exit
+    impl_status: full
+    verified: true
     description: |
       Модуль вызван без указания что искать.
-      Аномалия — STOP BATCH, логировать ошибку.
-    flow:
-    - orchestrator-abort-batch-websearch
+      Аномалия — логировать ошибку.
+      Возвращает результат с error: "no_search_flags".
+    flow: []
   web-search-run-searches:
     task: '3.4'
     pack: pack-websearch-serper
     title: Параллельный запуск поисков
     type: process
+    impl_status: full
+    verified: true
     description: |
       Параллельный запуск поисковых запросов (одновременно).
 
@@ -2461,6 +2509,8 @@ steps:
     pack: pack-websearch-serper
     title: Поиск цены через Serper
     type: process
+    impl_status: full
+    verified: true
     description: |
       Запрос к Serper.dev для поиска цены OEM в США.
 
@@ -2468,7 +2518,7 @@ steps:
       (Orchestrator определил что цена ранее не искалась).
 
       Подготовка запроса:
-      - Запрос: '"{article}" OEM price buy in usa'
+      - Запрос: '{article} OEM price buy in usa' (БЕЗ кавычек — обязательное требование)
 
       Параметры Serper API (в конфиге):
       - Количество результатов, страна, язык
@@ -2497,6 +2547,8 @@ steps:
     pack: pack-websearch-serper
     title: Поиск веса через Serper
     type: process
+    impl_status: full
+    verified: true
     description: |
       Запрос к Serper.dev для поиска веса.
 
@@ -2525,6 +2577,8 @@ steps:
     pack: pack-websearch-serper
     title: Проверка ошибок поисков
     type: decision
+    impl_status: full
+    verified: true
     description: |
       Проверка результатов параллельных поисков.
 
@@ -2551,6 +2605,8 @@ steps:
     pack: pack-websearch-serper
     title: Извлечение веса из title/snippet
     type: process
+    impl_status: full
+    verified: true
     description: |
       Извлечение веса из title И snippet результатов Serper.
 
@@ -2646,6 +2702,8 @@ steps:
     pack: pack-websearch-serper
     title: Фильтрация aftermarket результатов
     type: process
+    impl_status: full
+    verified: true
     description: |
       Отсеивание URL с aftermarket товарами перед Scrapfly.
       Оптимизация: экономия credits на заведомо неподходящих страницах.
@@ -2661,7 +2719,7 @@ steps:
       Аудит:
       - Сохранять отфильтрованные URL в БД
       - Тип события: "filtered", подтип: причина фильтрации
-          
+
     docs:
     - aftermarket-patterns
     - domain-filtering
@@ -2672,6 +2730,8 @@ steps:
     pack: pack-websearch-serper
     title: Проверка результатов после фильтрации
     type: decision
+    impl_status: full
+    verified: true
     description: |
       Проверка URL после фильтрации aftermarket.
 
@@ -2690,17 +2750,20 @@ steps:
     pack: pack-websearch-serper
     title: 'EXIT: Постоянная ошибка API Serper'
     type: exit
+    impl_status: full
+    verified: true
     description: |
       API Serper недоступен (запрещённый доступ, неверные параметры).
       Ошибка не исправится повторными попытками.
-      STOP BATCH — прерываем обработку всего пакета.
-    flow:
-    - orchestrator-abort-batch-websearch
+      Возвращает результат с error: "fatal_api_error".
+    flow: []
   web-search-save-pending-urls:
     task: '3.12'
     pack: pack-websearch-serper
     title: Сохранение URL в pending
     type: process
+    impl_status: full
+    verified: true
     description: |
       Сохранение отфильтрованных URL в pending_urls.
 
@@ -2723,6 +2786,8 @@ steps:
     pack: pack-websearch-serper
     title: Объединение и приоритизация URL
     type: process
+    impl_status: full
+    verified: true
     description: |
       Объединение и приоритизация URL из всех запросов.
 
@@ -2736,13 +2801,14 @@ steps:
 
       Лимит: на уровне Serper API (параметр num), НЕ здесь.
 
-      ДИНАМИЧЕСКИЙ ПРОМПТ:
-      - Структура URL: (url, needs_price, needs_weight)
-      - Один вызов Scrapfly с промптом на основе флагов
-      - Частичный результат (цена есть, вес нет) — НЕ ошибка
+      ОПРЕДЕЛЕНИЕ ФЛАГОВ ПО ИСТОЧНИКУ:
+      - needs_price = URL пришёл из price-поиска (Google нашёл по запросу цены)
+      - needs_weight = URL пришёл из weight-поиска (Google нашёл по запросу веса)
+      - URL в обоих результатах → оба флага true
+      - Google выступает как предварительный фильтр для экономии Scrapfly credits
 
-      Учёт оптимизаций предыдущих шагов:
-      - URL с извлечённым весом из snippet → needs_weight=false
+      ОПТИМИЗАЦИЯ:
+      - URL с извлечённым весом из snippet → needs_weight=false (вес уже известен)
       - Aftermarket URL исключены на предыдущем шаге
 
       Важно:
@@ -2755,6 +2821,9 @@ steps:
     pack: pack-websearch-scrapfly
     title: Скрейпинг страниц через Scrapfly
     type: process
+    file: src/stages/web_search/scrapfly_client.py
+    impl_status: full
+    verified: true
     description: |
       Параллельный скрейпинг страниц с AI extraction через Scrapfly.
 
@@ -2762,9 +2831,10 @@ steps:
       - До N запросов одновременно
       - Баланс между скоростью и rate limit API
 
-      ВНЕШНИЕ ОШИБКИ (стандартный retry):
-      - 3 попытки по умолчанию
-      - Не получилось → NULL (внешняя проблема)
+      RETRY ЛОГИКА (различаем типы ошибок):
+      - ВНЕШНИЕ ошибки (timeout, 503, сеть) → retry до 3 раз
+      - JSON невалидный → НЕ retry, сразу null (AI не понял страницу)
+      - После 3 попыток внешней ошибки → null с сохранением причины
 
       Стоимость: платная операция (см. docs scrapfly-api).
       Кэш: ОТКЛЮЧЁН. Одну страницу не парсим дважды.
@@ -2779,53 +2849,33 @@ steps:
       - blocklist — рендерим для всех кроме доменов из списка
 
       ДЛЯ КАЖДОГО URL:
-      1. Вызвать Scrapfly с AI extraction
-      2. Валидация JSON Schema (СТРОГАЯ — точное соответствие полей и типов)
-      3. Если JSON невалидный → пропустить URL, логировать raw для отладки
-      4. Сохранить результат в scrapfly_results (ДАЖЕ если null!)
-      5. Удалить URL из pending_urls
-      6. Если credits кончились → СТОП, статус NULL
+      1. Вызвать Scrapfly с AI extraction (retry для внешних ошибок)
+      2. Валидация JSON Schema (настраивается в конфиге, Pydantic)
+      3. JSON невалидный → error="invalid_json", сохранить raw_response для анализа
+      4. АТОМАРНАЯ ТРАНЗАКЦИЯ: сохранить в scrapfly_results + удалить из pending_urls
+      5. Если credits кончились → СТОП, статус NULL
 
-      scrapfly_results хранит СЫРЫЕ данные:
-      - price, currency, is_oem, article_found
+      АТОМАРНОСТЬ ТРАНЗАКЦИИ:
+      - Сохранение результата + удаление из pending — ОДНА транзакция
+      - Гарантирует консистентность при падении
+      - Если транзакция не закоммитилась — URL остаётся в pending
+
+      scrapfly_results хранит:
+      - price, currency, is_oem, brand, article_found, weight (если валидный)
+      - error: причина если данные не получены
+      - raw_response: сырой ответ AI (при ошибке — для анализа)
       - Конвертация и валидация — при агрегации
 
       ПУСТОЙ РЕЗУЛЬТАТ ≠ ОШИБКА:
-      - AI не нашёл данные — URL обработан успешно, данных нет
-      - Запись есть, result=null → "обработали, ничего не нашли"
-      - Записи нет → "не обработали"
+      - AI не нашёл данные — result=null, error=null
+      - JSON невалидный — error="invalid_json", raw_response сохранён
+      - Внешняя ошибка — error="timeout" / "http_503" / etc.
+      - Записи нет в scrapfly_results → URL не обработан (в pending)
     docs:
     - scrapfly-api
     - scrapfly-results-storage
     flow:
-    - web-search-check-scrapfly-status
-  web-search-check-scrapfly-status:
-    task: '3.15'
-    pack: pack-websearch-scrapfly
-    title: Проверка состояния Scrapfly
-    type: decision
-    description: |
-      Проверка статуса лимитов Scrapfly.
-      Credits исчерпаны — сохранить собранные данные, завершить досрочно.
-    flow:
-    - web-search-extract-validate-data: обработка завершена
-    - web-search-exit-credits-exhausted: лимиты исчерпаны
-  web-search-exit-credits-exhausted:
-    task: '3.16'
-    pack: pack-websearch-scrapfly
-    title: 'EXIT: Лимиты Scrapfly исчерпаны'
-    type: exit
-    description: |
-      Лимит API Scrapfly исчерпан — credits закончились.
-      STOP BATCH — прерываем обработку всего пакета.
-
-      Данные для восстановления:
-      - pending_urls ОСТАЮТСЯ (необработанные URL)
-      - scrapfly_results сохранены (что успели обработать)
-
-      При следующем batch → режим ВОССТАНОВЛЕНИЕ с pending_urls.
-    flow:
-    - orchestrator-abort-batch-websearch
+    - web-search-extract-validate-data
   web-search-extract-validate-data:
     task: '3.17'
     pack: pack-websearch-scrapfly
@@ -2834,61 +2884,49 @@ steps:
     description: |
       Обработка результатов скрейпинга от Scrapfly.
 
-      Валидация валюты:
-      - Поддерживаемые: USD, EUR, GBP, CAD, AUD, JPY, RUB
-      - Если AI не определил валюту (currency=null) — ПРОПУСКАЕМ цену
-      - Неизвестная валюта — пропускаем цену
+      ВАЛИДАЦИЯ ВАЛЮТЫ:
+      - Поддерживаемые: USD, EUR, GBP, CAD, AUD, JPY, RUB и так далее
+      - currency=null или неизвестная → пропускаем цену
 
-      Конвертация в USD:
-      - Внешний API курсов валют
-      - При ошибке API — переход к exit-exchange-rate-failed
-      - Fallback курсы НЕ используем (устаревшие курсы хуже отсутствия)
+      КОНВЕРТАЦИЯ В USD (гибридный подход):
+      - Загрузка курсов в начале batch: /v6/{KEY}/latest/USD
+      - Кэш в памяти на время batch
+      - Формула: price_usd = price_original / rates[currency]
+      - Fallback: Pair Conversion API для редких валют
+      - При ошибке API → exit-exchange-api-failed
 
-      Валидация цены (границы в конфиге):
+      ВАЛИДАЦИЯ ЦЕНЫ (границы в конфиге):
       - Минимальная граница (отсекаем мусор)
       - Максимальная граница (отсекаем явные ошибки)
       - Цена вне границ — пропускаем с логированием
 
-      OEM фильтр:
-      - Только оригинальные запчасти (is_oem = true)
-      - is_oem = false — пропускаем цену (не оригинал)
-      - is_oem = null — ПРОПУСКАЕМ цену (неизвестно = риск)
+      ВАЛИДАЦИЯ БРЕНДА:
+      - brand = null → ПРОПУСКАЕМ цену (обязательное поле)
+      - Проверка OEM: brand в OEM_BRANDS (регистронезависимо)
+      - OEM_BRANDS содержит все оригинальные бренды
+      - brand не в OEM_BRANDS → цена невалидна (не OEM)
 
-      Валидация артикула:
+      is_oem COERCION:
+      - Если brand есть → проверяем по OEM_BRANDS (наша проверка важнее AI)
+      - Если brand нет → используем is_oem от AI как fallback
+
+      ВАЛИДАЦИЯ АРТИКУЛА:
       - Нормализация: удаление спецсимволов, uppercase
       - Точное совпадение после нормализации
       - Substring допускается ТОЛЬКО с разделителями:
         "ABC123" в "ABC123-NEW" — ОК (есть разделитель "-")
         "ABC123" в "ABC123456" — НЕ ОК (нет разделителя)
-      - Цель: найти "06E 103 483 Q" по запросу "06E103483Q"
-      - Не совпадает — цена от другого товара, пропускаем
+      - Не совпадает → цена от другого товара, пропускаем
 
-      Нормализация веса в килограммы:
-      - Если вес в фунтах или унциях — преобразовать
-      - Единицы не указаны — данные неполные, пропускаем
+      НОРМАЛИЗАЦИЯ ВЕСА:
+      - Конвертация в килограммы (фунты, унции)
+      - Единицы не указаны → пропускаем
 
       Граничные случаи:
       - Цена строкой — парсим число
       - Частичный результат (цена есть, вес нет) — сохраняем что есть
 
       Результат: независимые списки prices[] и weights[].
-      Каждая цена — отдельный элемент (не группируем по URL).
-    impl: |
-      import re
-      from difflib import SequenceMatcher
-
-      def normalize_article(article: str) -> str:
-          """Удаляет спецсимволы, uppercase.
-          'ABC123-XY' → 'ABC123XY'
-          '06E 103 483 Q' → '06E103483Q'
-          """
-          return re.sub(r'[^A-Z0-9]', '', article.upper())
-
-      def match_article(found: str, expected: str) -> bool:
-          """Сравнение после нормализации."""
-          norm_found = normalize_article(found)
-          norm_expected = normalize_article(expected)
-          return norm_found == norm_expected
     docs:
     - exchange-api
     - weight-conversion
@@ -2911,18 +2949,15 @@ steps:
     title: 'EXIT: API курсов валют недоступен'
     type: exit
     description: |
-      КРИТИЧЕСКАЯ ОШИБКА: API курсов валют недоступен.
-      STOP BATCH — прерываем обработку всего пакета.
-
+      API курсов валют недоступен.
       Без конвертации min_price_usa ненадёжна.
 
       Данные для восстановления:
       - pending_urls ОСТАЮТСЯ
       - scrapfly_results сохранены
 
-      При следующем batch → попробуем конвертацию снова.
-    flow:
-    - orchestrator-abort-batch-websearch
+      Возвращает результат с error: "exchange_api_failed".
+    flow: []
   web-search-aggregate-results:
     task: '3.20'
     pack: pack-websearch-save
@@ -2931,14 +2966,15 @@ steps:
     description: |
       Объединение данных из всех источников Web Search.
 
-      Цена США (min_price_usa):
-      - Минимальная из найденных валидных цен
+      ЦЕНА США (min_price_usa):
+      - Минимальная из найденных ВАЛИДНЫХ цен
+      - Валидная цена: brand в OEM_BRANDS (или is_oem=true если brand нет), в границах
       - Если не найдены — null (не определена)
       - Сохраняем URL и бренд источника минимальной цены
 
-      Вес (weight_kg):
-      - Агрегация: МИНИМАЛЬНЫЙ из найденных
-      - Алгоритм предварительный, может измениться
+      ВЕС (weight_kg):
+      - Агрегация: МИНИМАЛЬНЫЙ из найденных (из РАЗНЫХ URL)
+      - По одному URL — один вес (конфликта невозможен)
       - Источники: title/snippet (Serper) + scrapfly (страницы)
 
       Объём (volume_cm3):
@@ -2962,20 +2998,28 @@ steps:
     title: Сохранение результатов поиска
     type: process
     description: |
-      Сохранение результатов в БД.
+      Сохранение результатов в БД (таблица web_search_results).
 
       Сохраняемые данные:
       - smart_article (идентификатор)
       - min_price_usa (может быть null — искали, не нашли)
       - min_price_source_url + min_price_brand
-      - all_prices (JSON массив для аудита)
+      - all_prices (ВСЕ цены — валидные и невалидные)
       - weight_kg, weight_source (snippet / scrapfly)
       - status: done (единственный успешный статус)
       - search_stats (статистика поиска)
 
-      Формат all_prices (предварительный, может измениться):
-      - Список цен с информацией об источнике и валидации
-      - Для каждой: цена, валюта, URL, бренд, статус валидации
+      ФОРМАТ all_prices (для аудита и анализа):
+      Сохраняем ВСЕ найденные цены с причиной валидации:
+      - price_usd: конвертированная цена
+      - original_price: исходная цена
+      - currency: исходная валюта
+      - url: источник
+      - brand: бренд товара
+      - is_valid: true/false
+      - validation_reason: причина (null если валидна)
+        Возможные причины: "brand_null", "brand_not_oem", "is_oem_false",
+        "price_out_of_range", "currency_unknown", "article_mismatch"
 
       Важно:
       - Сохраняем ДАЖЕ если ничего не найдено (min_price_usa=null)
@@ -2997,367 +3041,27 @@ steps:
       - weight_kg может быть null
       - Повторный вызов НЕ выполняется
 
-      ⚠️ ПРЕДВАРИТЕЛЬНЫЕ СТРУКТУРЫ:
-      Модели данных ниже — черновик.
-
-      Структура WebSearchResult (предварительная):
-      - smart_article: str
-      - status: "done" (единственный успешный статус)
-      - min_price_usa: float | null
-      - min_price_source_url: str | null
-      - min_price_brand: str | null
-      - all_prices: list[PriceInfo]
-      - weight_kg: float | null
-      - weight_source: "web_search" | null
-      - volume_cm3: float | null
-      - dimensions: dict | null
-      - search_stats: SearchStats
-
-      Структура SearchStats (предварительная):
-      - serper_requests, urls_from_price_search, urls_from_weight_search
-      - urls_merged_unique, urls_scraped_success, urls_scraped_failed
-      - scrapfly_credits_used, prices_found, prices_valid
-      - weights_found, duration_sec, errors
-    flow:
-    - orchestrator-point-3-usa-price
+      Возвращает WebSearchResult с error: null.
+    flow: []
   agent-2-start:
     task: '4.1'
-    pack: pack-agent2-prepare
+    pack: pack-agent2
     title: Точка входа Agent 2
     type: start
     description: |
-      Точка входа Agent 2.
-      Режим: PER-ARTICLE. Timeout: 5 минут.
+      Заглушка Agent 2. Будет доработана позже.
+      Режим: PER-ARTICLE.
     flow:
-    - agent-2-prepare-prompt
-  agent-2-prepare-prompt:
-    task: '4.2'
-    pack: pack-agent2-prepare
-    title: Подготовка prompt для модели
-    type: process
-    description: |
-      Формирование полного prompt для Agent 2.
-
-      SYSTEM PROMPT:
-      - Роль: эксперт по автозапчастям
-      - Порядок анализа (строго по шагам)
-      - Критерии OEM/FAKE
-      - Список OEM брендов
-      - Формула расчёта экономики
-      - Формат ответа (JSON)
-      - Примеры ответов
-
-      USER MESSAGE:
-      - Данные eBay объявления:
-        ebay_item_id, title, description, condition,
-        seller_name, seller_location, ebay_price, item_specifics
-
-      - Экономика (предрассчитано):
-        min_price_avito_usd, formula_max_price,
-        weight_kg, weight_source, volume_cm3,
-        delivery_to_russia, required_margin, min_price_usa
-
-      - История решений (последние 10):
-        ТОЛЬКО оригиналы + clarify (подделки НЕ учитываются!)
-        decision, ebay_price, agent_max_price, reasoning_summary
-
-      - Текущий agent_max_price (если устанавливался)
-
-      - Статистика по артикулу
-    docs:
-    - margin-formula
-    flow:
-    - agent-2-encode-images
-  agent-2-encode-images:
-    task: '4.3'
-    pack: pack-agent2-prepare
-    title: Кодирование изображений в Base64
-    type: process
-    description: |
-      Подготовка изображений для отправки в модель.
-
-      Порядок фото в prompt:
-      1. Фото eBay объявления (с пометкой "eBay photos")
-      2. Эталонные фото (с пометкой "Reference photos — эталоны")
-
-      Формат: Base64 encoding, inline в prompt.
-      Нет лимита на количество.
-
-      Источник эталонных фото:
-      - Из БД по артикулу (smart_article)
-    docs:
-    - siliconflow-vision
-    flow:
-    - agent2-reasoning-start
-  agent-2-call-qwen-model:
-    task: '4.11'
-    pack: pack-agent2-analyze
-    title: Вызов модели Qwen
-    type: decision
-    description: |
-      Отправка запроса в модель.
-
-      Параметры:
-      - model: "qwen"
-      - timeout: 300 секунд
-
-      Модель получает:
-      - Фото eBay товара (Base64)
-      - Эталонные фото от Agent 1
-      - Экономические данные
-
-      Модель выполняет анализ по шагам из agent2-reasoning.
-      Техническая спецификация: см. docs (siliconflow-api).
-    docs:
-    - siliconflow-api
-    flow:
-    - agent-2-parse-model-response: ответ получен
-    - agent-2-exit-batch-stopped: ошибка API или таймаут
-  agent-2-parse-model-response:
-    task: '4.12'
-    pack: pack-agent2-decision
-    title: Парсинг ответа модели
-    type: decision
-    description: |
-      Парсинг JSON ответа от модели.
-
-      ЧТО МОДЕЛЬ ДОЛЖНА ВЕРНУТЬ:
-      1. РЕШЕНИЕ: финальное, тип отклонения, сообщение продавцу
-      2. ЦЕНА: максимальная за оригинал (ВСЕГДА), менялась ли
-      3. РАЗМЫШЛЕНИЯ: полная цепочка рассуждений (chain-of-thought)
-      4. ОЦЕНКА ВЕСА: какой использовала, переопределяла ли
-      5. ПЕРЕСЧЁТ ЭКОНОМИКИ: изменился ли вес, новая доставка, выгодно ли
-      6. ОЦЕНКА ОРИГИНАЛЬНОСТИ: оригинал/подделка, факторы
-      7. ПРОВЕРКА КОМПЛЕКТНОСТИ: ожидалось, видно, полный ли
-
-      КРИТИЧНО:
-      Невалидный JSON — ВЕСЬ BATCH ОСТАНАВЛИВАЕТСЯ.
-      Это сигнал о проблеме с промптом (нужна отладка).
-    flow:
-    - agent-2-exit-decision: JSON валиден
-    - agent-2-exit-batch-stopped: невалидный JSON
-  agent-2-exit-batch-stopped:
-    task: '4.13'
-    pack: pack-agent2-decision
-    title: 'EXIT: Batch остановлен (критическая ошибка)'
-    type: exit
-    description: |
-      Критическая ошибка: невалидный JSON от модели.
-      ФИНАЛЬНЫЙ EXIT — конец всей системы при критической ошибке.
-
-      Действия:
-      1. Сохранить сырой ответ для отладки
-      2. Сохранить контекст запроса
-      3. Остановить ВЕСЬ пакет
-      4. Пометить сессию как завершённую с ошибкой
-
-      Причина остановки:
-      - Невалидный JSON = проблема с промптом
-      - Продолжение пакета бессмысленно
-
-      Важно: только Agent 2 останавливает пакет при невалидном JSON.
+    - agent-2-exit-decision
   agent-2-exit-decision:
-    task: '4.14'
-    pack: pack-agent2-decision
-    title: 'EXIT: Решение принято'
+    task: '4.2'
+    pack: pack-agent2
+    title: 'EXIT: Решение Agent 2'
     type: exit
     description: |
       Возврат решения Agent 2 в Orchestrator.
-
-      Возвращаемые данные:
-      - Решение: купить / отклонить / уточнить
-      - Причина отклонения (если отклонено)
-      - Полный chain-of-thought анализ
-      - Финальный вес (возможно пересчитанный)
-      - Максимальная цена покупки (возможно пересчитанная)
-      - Сообщение продавцу (если нужно уточнение)
-      - Полный JSON ответа модели (для аудита)
-      - Время обработки
-
-      Следующий шаг: Обработка решения в Orchestrator.
     flow:
     - orchestrator-handle-agent2-decision
-  agent2-reasoning-start:
-    task: '4.4'
-    pack: pack-agent2-prompt
-    title: Формирование промпта Agent 2
-    type: start
-    description: |
-      Точка входа формирования промпта Agent 2.
-      Промпт сложнее Agent 1: 5 шагов chain-of-thought.
-    flow:
-    - agent2-reasoning-step-1-weight-instructions
-  agent2-reasoning-step-1-weight-instructions:
-    task: '4.5'
-    pack: pack-agent2-prompt
-    title: 'Инструкция: Оценка веса и объёма'
-    type: process
-    description: |
-      Инструкции для модели: как оценить вес визуально.
-
-      Шаг 1 в chain-of-thought модели.
-
-      Что модель МОЖЕТ переопределить:
-      - weight — по массивности детали на фото
-      - volume — по габаритам на фото
-
-      Что модель НЕ МОЖЕТ переопределить:
-      - min_price_usa — цену модель не знает (только из данных)
-
-      Приоритет источников веса:
-      1. Smart таблица — НЕ переопределять (доверяем справочнику)
-      2. Web Search — можно переопределить если видит явное расхождение
-      3. null — определять визуально (это fallback)
-
-      Формат ответа:
-      - weight_assessment.override: да/нет
-      - weight_assessment.override_value: новый вес (если override)
-      - weight_assessment.override_reason: причина переопределения
-    flow:
-    - agent2-reasoning-step-2-economics-instructions
-  agent2-reasoning-step-2-economics-instructions:
-    task: '4.6'
-    pack: pack-agent2-prompt
-    title: 'Инструкция: Пересчёт экономики'
-    type: process
-    description: |
-      Инструкции для модели: как пересчитать экономику.
-
-      Шаг 2 в chain-of-thought модели.
-
-      Если вес изменён на шаге 1:
-      - new_delivery = new_weight × $18/кг
-      - new_max_buy_price = min_price_avito - new_delivery - margin
-      - is_profitable = ebay_price ≤ new_max_buy_price
-
-      Если вес НЕ изменён:
-      - Использовать предрассчитанные значения из входных данных
-      - is_profitable = ebay_price ≤ formula_max_price
-
-      Формат ответа:
-      - economics_recalculated.weight_changed: да/нет
-      - economics_recalculated.new_delivery: число (если пересчёт)
-      - economics_recalculated.new_max_price: число (если пересчёт)
-      - economics_recalculated.is_profitable: да/нет
-    docs:
-    - margin-formula
-    flow:
-    - agent2-reasoning-step-3-originality-instructions
-  agent2-reasoning-step-3-originality-instructions:
-    task: '4.7'
-    pack: pack-agent2-prompt
-    title: 'Инструкция: Проверка оригинальности'
-    type: process
-    description: |
-      Инструкции для модели: как определить оригинал eBay.
-
-      Шаг 3 в chain-of-thought модели.
-
-      OEM (оригинал) — ВСЕ условия:
-      - Упаковка/маркировка производителя (Toyota, Denso, Bosch и др.)
-      - Визуальное соответствие эталонным фото от Agent 1
-      - Новое состояние (не б/у, не refurbished)
-
-      FAKE (подделка) — ЛЮБОЙ признак:
-      - Маркетинговое фото (белый фон + рекламный текст)
-      - Refurbished / Used / Б/У (любые признаки использования)
-      - Aftermarket бренд (не OEM производитель)
-      - Безымянная коробка (нет маркировки)
-
-      Особенности eBay:
-      - Сравнивать с эталонными фото от Agent 1
-      - Учитывать seller_location (Китай = подозрительно)
-      - Смотреть item_specifics: Brand, MPN, OEM
-
-      Формат ответа:
-      - originality_assessment.is_original: да/нет
-      - originality_assessment.confidence_factors: [список причин уверенности]
-      - originality_assessment.suspicious_factors: [список подозрений]
-    docs:
-    - oem-brands-list
-    flow:
-    - agent2-reasoning-step-4-completeness-instructions
-  agent2-reasoning-step-4-completeness-instructions:
-    task: '4.8'
-    pack: pack-agent2-prompt
-    title: 'Инструкция: Проверка комплектности'
-    type: process
-    description: |
-      Инструкции для модели: как проверить комплектность.
-
-      Шаг 4 в chain-of-thought модели.
-
-      Набор деталей (пример: 4 свечи):
-      - Видно все 4 на фото? → OK
-      - Видно только 1-2? → CLARIFY (уточнить у продавца)
-      - Явно написано "1 шт" в названии? → REJECT (некомплект)
-
-      Одиночная деталь:
-      - Комплект = 1 по умолчанию → OK
-
-      Закрытая коробка:
-      - OEM упаковка с количеством → OK (доверяем)
-      - Непонятно что внутри → CLARIFY
-
-      Формат ответа:
-      - completeness_check.expected_quantity: число
-      - completeness_check.visible_quantity: число или "unknown"
-      - completeness_check.is_complete: да/нет/unclear
-    flow:
-    - agent2-reasoning-step-5-decision-instructions
-  agent2-reasoning-step-5-decision-instructions:
-    task: '4.9'
-    pack: pack-agent2-prompt
-    title: 'Инструкция: Принятие решения'
-    type: process
-    description: |
-      Инструкции для модели: как принять финальное решение.
-
-      Шаг 5 в chain-of-thought модели.
-
-      BUY (покупать) — ВСЕ условия:
-      - is_original = true (оригинал)
-      - is_complete = true (полный комплект)
-      - is_profitable = true (выгодно)
-
-      REJECT (отклонить) — причины:
-      - fake: is_original = false
-      - price: is_profitable = false
-      - quality: видны дефекты на фото
-      - incomplete: некомплект (is_complete = false)
-      - usa_cheaper: min_price_usa < ebay_price
-
-      CLARIFY (уточнить) — причины:
-      - Фото размытые, не видно деталей
-      - Не видно маркировку производителя
-      - Непонятна комплектность
-      - Подозрительно, но не точно FAKE
-
-      Формат ответа:
-      - decision.final: BUY / REJECT / CLARIFY
-      - decision.reject_reason: причина (если REJECT)
-      - decision.clarify_message: сообщение продавцу (если CLARIFY)
-      - decision.agent_max_price: максимальная цена покупки (ВСЕГДА)
-    flow:
-    - agent2-reasoning-exit-prompt-ready
-  agent2-reasoning-exit-prompt-ready:
-    task: '4.10'
-    pack: pack-agent2-prompt
-    title: 'EXIT: Промпт сформирован'
-    type: exit
-    description: |
-      Промпт для Agent 2 готов к отправке в модель.
-
-      Промпт содержит:
-      - System: роль эксперта, 5 шагов анализа, критерии, формат JSON
-      - User: данные eBay, фото (Base64), экономика, история
-
-      Модель выполнит chain-of-thought по шагам 1-5
-      и вернёт структурированный JSON ответ.
-
-      Следующий шаг: вызов модели Qwen.
-    flow:
-    - agent-2-call-qwen-model
   results-storage-start:
     task: '5.9'
     pack: pack-results-storage
@@ -3607,10 +3311,10 @@ docs:
       - Нормализация артикула (удаление спецсимволов)
 
       ФОРМАТ ЗАПРОСА (цена):
-      q = '"{article}" OEM price buy in usa'
+      q = '{article} OEM price buy in usa' (БЕЗ кавычек — обязательное требование)
 
       ФОРМАТ ЗАПРОСА (вес):
-      q = '"{article}" weight'
+      q = '{article} weight' (БЕЗ кавычек — обязательное требование)
       (БЕЗ "kg" — отсекает источники с lb/oz, конвертация в extraction)
 
       СОХРАНЯТЬ ИЗ ОТВЕТА:
@@ -3638,7 +3342,7 @@ docs:
       ПАРАМЕТРЫ:
       - key: {SCRAPFLY_API_KEY}
       - url: URL для скрейпинга
-      - extraction_model: "LLM/GPT4o"
+      - extraction_model: "LLM/GPT4o" (или другуая, надо сдлеать так, чтобы можно было менять модель в конфиге)
       - extraction_prompt: промпт для извлечения
       - cache: false (отключаем кэш)
       - render_js: true/false (в зависимости от домена)
@@ -3666,13 +3370,9 @@ docs:
       Частичный результат (цена есть, вес нет) — НЕ ошибка, сохраняем что есть.
 
       ОБРАБОТКА ОШИБОК:
-      - 503 / 429: бесконечное ожидание (10 сек интервал)
-      - 404, 500, timeout: fail, пропускаем URL
       - Невалидный JSON: логируем raw, пропускаем
 
-      СТОИМОСТЬ:
-      - 5 credits за extraction
-      - 1000 credits = $25
+
   weight-conversion:
     title: Конвертация единиц веса
     content: |
@@ -3691,32 +3391,7 @@ docs:
 
       ПРИМЕНЯЕТСЯ В:
       - web-search/extract-validate-data (после AI extraction)
-  iqr-filter:
-    title: IQR фильтр выбросов
-    content: |
-      Статистический метод удаления выбросов из массива цен.
-      Interquartile Range (межквартильный размах).
 
-      АЛГОРИТМ:
-      1. Отсортировать массив цен
-      2. Q1 = 25-й перцентиль (нижняя граница)
-      3. Q3 = 75-й перцентиль (верхняя граница)
-      4. IQR = Q3 - Q1
-      5. Нижняя граница: Q1 - 1.5 × IQR
-      6. Верхняя граница: Q3 + 1.5 × IQR
-      7. Значения вне границ — выбросы (удаляются)
-
-      ПРИМЕР:
-      Цены: [15, 18, 20, 22, 25, 28, 100]
-      Q1 = 18, Q3 = 28, IQR = 10
-      Границы: [18 - 15, 28 + 15] = [3, 43]
-      Результат: [15, 18, 20, 22, 25, 28] (100 удалено)
-
-      МИНИМУМ ДЛЯ ПРИМЕНЕНИЯ:
-      - 3 значения (иначе возвращаем без фильтрации)
-
-      ПРИМЕНЯЕТСЯ В:
-      - web-search/aggregate-results (фильтрация цен перед медианой)
   exchange-api:
     title: 'Exchange API: Курсы валют'
     content: |
