@@ -269,6 +269,90 @@ AGENT1_KEYWORDS_EN: list[str] = [
 ]
 
 
+# ============================================================================
+# Web Search Configuration (Serper API)
+# ============================================================================
+
+# API ключ Serper
+SERPER_API_KEY: str = "8793c058bbb23f3d7083d4bb5a7b517daa7af812"
+
+# Параллельные запросы к Serper API
+SERPER_SEMAPHORE: int = 5
+
+# Количество результатов на запрос
+SERPER_NUM_RESULTS: int = 10
+
+# Геолокация и язык
+SERPER_GL: str = "us"  # США
+SERPER_HL: str = "en"  # Английский
+
+# Таймауты
+WEB_SEARCH_ARTICLE_TIMEOUT: int = 300  # секунд на артикул
+WEB_SEARCH_LOCK_TIMEOUT: int = 310     # таймаут для lock (чуть больше)
+
+# Retry политика для Serper
+SERPER_RETRY_COUNT: int = 3
+SERPER_RETRY_BASE_DELAY: float = 2.0  # секунды
+
+# ============================================================================
+# Domain Filtering Configuration
+# ============================================================================
+
+# Режимы фильтрации
+DOMAIN_FILTER_USE_BLOCKLIST: bool = True
+DOMAIN_FILTER_USE_ALLOWLIST: bool = False
+
+# Blocklist — китайские маркетплейсы и ненадёжные источники
+DOMAIN_BLOCKLIST: list[str] = [
+    "alibaba",
+    "aliexpress",
+    "made-in-china",
+    "dhgate",
+    "wish",
+    "banggood",
+]
+
+# Allowlist — надёжные источники OEM (пустой = пропускать всё)
+DOMAIN_ALLOWLIST: list[str] = []
+
+# Приоритетные домены (влияют на порядок скрейпинга)
+PRIORITY_DOMAINS: list[str] = [
+    "rockauto",
+    "amazon",
+    "partzilla",
+    "boats",
+]
+
+# ============================================================================
+# Aftermarket Patterns (regex для фильтрации)
+# ============================================================================
+
+AFTERMARKET_PATTERNS: list[str] = [
+    # Прямое указание
+    r"\baftermarket\b",
+    r"\bnon[-\s]?oem\b",
+    # Замена OEM
+    r"\bcompatible\s+with\b",
+    r"\breplaces\s+oem\b",
+    r"\boem\s+replacement\b",
+    # Китай/Опт
+    r"\bchina\s+factory\b",
+    r"\bfactory\s+direct\b",
+    r"\bfob\s+price\b",
+    r"\bmoq\b",
+    # Б/У
+    r"\bused\s+(part|oem|genuine)\b",
+    r"\brefurbished\b",
+    r"\breconditioned\b",
+    # Бренды aftermarket
+    r"\bfebi\s*bilstein\b",
+    r"\bmeyle\b",
+    r"\bswag\b",
+    r"\btopran\b",
+    r"\bvaico\b",
+]
+
+
 # OEM бренды (производители оригинальных запчастей)
 # Используется для валидации и классификации
 OEM_BRANDS: set[str] = {
