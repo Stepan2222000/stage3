@@ -179,6 +179,10 @@ async def process_article(article: str, index: int, total: int) -> dict:
             all_results = price_results + weight_results
             result["serper_results"] = len(all_results)
 
+            # Собираем множества URL по источникам
+            price_urls = {r.link for r in price_results}
+            weight_urls = {r.link for r in weight_results}
+
             if not all_results:
                 result["error"] = "No results from Serper"
                 print(f"    ⚠️  Нет результатов от Serper")
@@ -214,8 +218,8 @@ async def process_article(article: str, index: int, total: int) -> dict:
                 for w in extracted
             ]
 
-            # Формирование pending URLs
-            pending = _merge_prioritize_urls(passed, True, True, urls_with_weight)
+            # Формирование pending URLs с флагами по источнику
+            pending = _merge_prioritize_urls(passed, price_urls, weight_urls, urls_with_weight)
 
             result["pending_urls_count"] = len(pending)
             result["pending_urls"] = [
