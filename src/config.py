@@ -1494,6 +1494,70 @@ AFTERMARKET_PATTERNS: list[str] = [
 ]
 
 
+# ============================================================================
+# Scrapfly Configuration (AI Extraction)
+# ============================================================================
+
+# API ключ Scrapfly
+SCRAPFLY_API_KEY: str = "scp-live-85c9a80817ea44dab6f853aa2d9cdf86"
+
+# Параллельные запросы к Scrapfly API
+SCRAPFLY_SEMAPHORE: int = 2
+
+# Модель для AI extraction
+SCRAPFLY_EXTRACTION_MODEL: str = "LLM/GPT4o"
+
+# Таймаут запроса
+SCRAPFLY_TIMEOUT: int = 60  # секунды
+
+# Retry политика
+SCRAPFLY_RETRY_COUNT: int = 3
+SCRAPFLY_RETRY_BASE_DELAY: float = 2.0  # секунды
+
+# JS Render настройки
+# Режимы: "all" (всегда), "none" (никогда), "allowlist", "blocklist"
+JS_RENDER_MODE: str = "blocklist"
+JS_RENDER_DOMAINS: list[str] = [
+    # Домены НЕ требующие JS (статические страницы)
+    "partzilla.com",
+    "boats.net",
+]
+
+# ============================================================================
+# Exchange API Configuration (Currency Conversion)
+# ============================================================================
+
+# Поддерживаемые валюты
+SUPPORTED_CURRENCIES: set[str] = {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "RUB"}
+
+# TTL кэша курсов (секунды)
+EXCHANGE_CACHE_TTL: float = 3600.0  # 1 час
+
+# Таймаут запроса курсов
+EXCHANGE_API_TIMEOUT: int = 10  # секунды
+
+# ============================================================================
+# Price Validation Configuration (Web Search)
+# ============================================================================
+
+# Границы валидной цены (USD)
+PRICE_MIN_VALID: float = 1.0
+PRICE_MAX_VALID: float = 50000.0
+
+# ============================================================================
+# Weight Conversion Factors
+# ============================================================================
+
+# Конвертация в килограммы
+WEIGHT_CONVERSION: dict[str, float] = {
+    "kg": 1.0,
+    "g": 0.001,
+    "lb": 0.453592,
+    "lbs": 0.453592,
+    "oz": 0.0283495,
+}
+
+
 # OEM бренды (производители оригинальных запчастей)
 # Используется для валидации и классификации
 OEM_BRANDS: set[str] = {

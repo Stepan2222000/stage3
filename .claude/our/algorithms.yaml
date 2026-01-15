@@ -2816,6 +2816,9 @@ steps:
     pack: pack-websearch-scrapfly
     title: Скрейпинг страниц через Scrapfly
     type: process
+    file: src/stages/web_search/scrapfly_client.py
+    impl_status: full
+    verified: true
     description: |
       Параллельный скрейпинг страниц с AI extraction через Scrapfly.
 
@@ -3041,9 +3044,9 @@ steps:
     pack: pack-agent2-prepare
     title: Точка входа Agent 2
     type: start
-    description: |
+    description: |-
       Точка входа Agent 2.
-      Режим: PER-ARTICLE. Timeout: 5 минут.
+      Режим: PER-ARTICLE. 
     flow:
     - agent-2-prepare-prompt
   agent-2-prepare-prompt:
@@ -3057,11 +3060,7 @@ steps:
       SYSTEM PROMPT:
       - Роль: эксперт по автозапчастям
       - Порядок анализа (строго по шагам)
-      - Критерии OEM/FAKE
-      - Список OEM брендов
-      - Формула расчёта экономики
-      - Формат ответа (JSON)
-      - Примеры ответов
+
 
       USER MESSAGE:
       - Данные eBay объявления:
@@ -3070,7 +3069,7 @@ steps:
 
       - Экономика (предрассчитано):
         min_price_avito_usd, formula_max_price,
-        weight_kg, weight_source, volume_cm3,
+        weight_kg, weight_source, 
         delivery_to_russia, required_margin, min_price_usa
 
       - История решений (последние 10):
@@ -3110,7 +3109,7 @@ steps:
     pack: pack-agent2-analyze
     title: Вызов модели Qwen
     type: decision
-    description: |
+    description: |+
       Отправка запроса в модель.
 
       Параметры:
@@ -3119,11 +3118,9 @@ steps:
 
       Модель получает:
       - Фото eBay товара (Base64)
-      - Эталонные фото от Agent 1
+      - Эталонные фотр
       - Экономические данные
 
-      Модель выполняет анализ по шагам из agent2-reasoning.
-      Техническая спецификация: см. docs (siliconflow-api).
     docs:
     - siliconflow-api
     flow:
@@ -3157,7 +3154,7 @@ steps:
     pack: pack-agent2-decision
     title: 'EXIT: Batch остановлен (критическая ошибка)'
     type: exit
-    description: |
+    description: |+
       Критическая ошибка: невалидный JSON от модели.
       ФИНАЛЬНЫЙ EXIT — конец всей системы при критической ошибке.
 
@@ -3167,11 +3164,7 @@ steps:
       3. Остановить ВЕСЬ пакет
       4. Пометить сессию как завершённую с ошибкой
 
-      Причина остановки:
-      - Невалидный JSON = проблема с промптом
-      - Продолжение пакета бессмысленно
-
-      Важно: только Agent 2 останавливает пакет при невалидном JSON.
+    flow: []
   agent-2-exit-decision:
     task: '4.14'
     pack: pack-agent2-decision
@@ -3198,9 +3191,9 @@ steps:
     pack: pack-agent2-prompt
     title: Формирование промпта Agent 2
     type: start
-    description: |
-      Точка входа формирования промпта Agent 2.
-      Промпт сложнее Agent 1: 5 шагов chain-of-thought.
+    description: |+
+      удалить пустой узел
+
     flow:
     - agent2-reasoning-step-1-weight-instructions
   agent2-reasoning-step-1-weight-instructions:
@@ -3208,7 +3201,7 @@ steps:
     pack: pack-agent2-prompt
     title: 'Инструкция: Оценка веса и объёма'
     type: process
-    description: |
+    description: |+
       Инструкции для модели: как оценить вес визуально.
 
       Шаг 1 в chain-of-thought модели.
@@ -3225,10 +3218,7 @@ steps:
       2. Web Search — можно переопределить если видит явное расхождение
       3. null — определять визуально (это fallback)
 
-      Формат ответа:
-      - weight_assessment.override: да/нет
-      - weight_assessment.override_value: новый вес (если override)
-      - weight_assessment.override_reason: причина переопределения
+
     flow:
     - agent2-reasoning-step-2-economics-instructions
   agent2-reasoning-step-2-economics-instructions:
@@ -3264,14 +3254,14 @@ steps:
     pack: pack-agent2-prompt
     title: 'Инструкция: Проверка оригинальности'
     type: process
-    description: |
+    description: |+
       Инструкции для модели: как определить оригинал eBay.
 
       Шаг 3 в chain-of-thought модели.
 
       OEM (оригинал) — ВСЕ условия:
-      - Упаковка/маркировка производителя (Toyota, Denso, Bosch и др.)
-      - Визуальное соответствие эталонным фото от Agent 1
+      - Упаковка/маркировка производителя (Toyota, Denso, Bosch и др.) (список в конфиге, передаем модели)
+      - Визуальное соответствие эталонным фото 
       - Новое состояние (не б/у, не refurbished)
 
       FAKE (подделка) — ЛЮБОЙ признак:
@@ -3285,10 +3275,7 @@ steps:
       - Учитывать seller_location (Китай = подозрительно)
       - Смотреть item_specifics: Brand, MPN, OEM
 
-      Формат ответа:
-      - originality_assessment.is_original: да/нет
-      - originality_assessment.confidence_factors: [список причин уверенности]
-      - originality_assessment.suspicious_factors: [список подозрений]
+
     docs:
     - oem-brands-list
     flow:
@@ -3298,27 +3285,17 @@ steps:
     pack: pack-agent2-prompt
     title: 'Инструкция: Проверка комплектности'
     type: process
-    description: |
+    description: |+
       Инструкции для модели: как проверить комплектность.
 
       Шаг 4 в chain-of-thought модели.
 
       Набор деталей (пример: 4 свечи):
       - Видно все 4 на фото? → OK
-      - Видно только 1-2? → CLARIFY (уточнить у продавца)
-      - Явно написано "1 шт" в названии? → REJECT (некомплект)
+      - есть подозрение, что комплект не полный? → CLARIFY (уточнить у продавца)
+      - Явно написано что комплект не полный? → REJECT (некомплект)
 
-      Одиночная деталь:
-      - Комплект = 1 по умолчанию → OK
 
-      Закрытая коробка:
-      - OEM упаковка с количеством → OK (доверяем)
-      - Непонятно что внутри → CLARIFY
-
-      Формат ответа:
-      - completeness_check.expected_quantity: число
-      - completeness_check.visible_quantity: число или "unknown"
-      - completeness_check.is_complete: да/нет/unclear
     flow:
     - agent2-reasoning-step-5-decision-instructions
   agent2-reasoning-step-5-decision-instructions:
@@ -3348,12 +3325,6 @@ steps:
       - Не видно маркировку производителя
       - Непонятна комплектность
       - Подозрительно, но не точно FAKE
-
-      Формат ответа:
-      - decision.final: BUY / REJECT / CLARIFY
-      - decision.reject_reason: причина (если REJECT)
-      - decision.clarify_message: сообщение продавцу (если CLARIFY)
-      - decision.agent_max_price: максимальная цена покупки (ВСЕГДА)
     flow:
     - agent2-reasoning-exit-prompt-ready
   agent2-reasoning-exit-prompt-ready:
@@ -3361,17 +3332,16 @@ steps:
     pack: pack-agent2-prompt
     title: 'EXIT: Промпт сформирован'
     type: exit
-    description: |
+    description: |+
       Промпт для Agent 2 готов к отправке в модель.
 
       Промпт содержит:
-      - System: роль эксперта, 5 шагов анализа, критерии, формат JSON
+      - System: роль эксперта, критерии, формат JSON
       - User: данные eBay, фото (Base64), экономика, история
 
-      Модель выполнит chain-of-thought по шагам 1-5
+      Модель выполнит chain-of-thought 
       и вернёт структурированный JSON ответ.
 
-      Следующий шаг: вызов модели Qwen.
     flow:
     - agent-2-call-qwen-model
   results-storage-start:

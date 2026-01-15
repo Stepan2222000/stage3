@@ -1,0 +1,1465 @@
+{
+  "meta": {
+    "test_name": "Wave 3 Full Pipeline Test",
+    "start_time": "2026-01-15T04:30:01.025379",
+    "end_time": "2026-01-15T04:30:32.369376",
+    "duration_seconds": 31.34,
+    "articles_count": 30
+  },
+  "summary": {
+    "successful": 0,
+    "failed": 30,
+    "total_serper_results": 562,
+    "total_filtered": 496,
+    "total_rejected": 66,
+    "total_weights_extracted": 51,
+    "total_pending_urls": 0
+  },
+  "config": {
+    "serper_num_results": 10,
+    "domain_blocklist": [
+      "alibaba",
+      "aliexpress",
+      "made-in-china",
+      "dhgate",
+      "wish",
+      "banggood"
+    ],
+    "priority_domains": [
+      "rockauto",
+      "amazon",
+      "partzilla",
+      "boats"
+    ]
+  },
+  "results": [
+    {
+      "article": "A0009052504",
+      "timestamp": "2026-01-15T04:30:01.025587",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1594,
+        "response_size": 3690
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1606,
+        "response_size": 3098
+      },
+      "serper_results": 18,
+      "filtered_count": 16,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.aliexpress.com/item/1005009138639445.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005007117435958.html",
+          "reason": "blocklist:aliexpress"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 5.0,
+          "unit": "kg",
+          "kg": 5.0,
+          "url": "https://www.firststarparts.shop/en/car-parts/sensors/distance-radarr-proximity-sensor/product/335941/a0009052504-a0009020221-a0009018802-radar-sensor-mercedes-a-b-c-cla-gla-e-s-klasse-origineel"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "507032478",
+      "timestamp": "2026-01-15T04:30:01.026632",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1466,
+        "response_size": 3956
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1281,
+        "response_size": 3094
+      },
+      "serper_results": 18,
+      "filtered_count": 16,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://skidoooutlet.com/products/ski-doo-master-cylinder-reservoir-assembly-507032478?srsltid=AfmBOorn2EPDExJgacc8AKAdKsPvqiywfISrjeFIWCGQtWHfi2X9RYLh",
+          "reason": "aftermarket:\\boem\\s+replacement\\b"
+        },
+        {
+          "url": "https://foxpowersportsstore.com/products/open-box-oem-ski-doo-master-cylinder-reservoir-gsx-mxz-renegade-507032478?srsltid=AfmBOopRPlRNguHXocSaZQh9l1rlGNvVNjDAcdpUoXlNHUQQqw5yzGTA",
+          "reason": "aftermarket:\\baftermarket\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.2,
+          "unit": "lb",
+          "kg": 0.0907,
+          "url": "https://www.walmart.com/ip/BRP-507032478-Ski-Doo-Master-Cylinder-Reservoir-Assembly-Y-2008-2017-GSX-MXZ-Renegade/1208512967"
+        },
+        {
+          "value": 90.7,
+          "unit": "kg",
+          "kg": 0.0907,
+          "url": "https://www.desertcart.sc/products/596946329-ski-doo-master-cylinder-reservoir-assembly-507032478"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "4M1820021C",
+      "timestamp": "2026-01-15T04:30:01.026919",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1222,
+        "response_size": 4228
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1441,
+        "response_size": 3161
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.autodoc.parts/car-parts/oem/4m1820021c",
+          "reason": "aftermarket:\\bfebi\\s*bilstein\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 3.3,
+          "unit": "lb",
+          "kg": 1.4969,
+          "url": "https://www.germanautosupply.com/mahle-behr/blower-motor-assembly/4M1-820-021%20C?srsltid=AfmBOooXzzDR9-F48cHZB6vyUwps34_Hjhm4okPudVJQj-GHMXC5Gkl2"
+        },
+        {
+          "value": 2.0,
+          "unit": "kg",
+          "kg": 2.0,
+          "url": "https://nl.aliexpress.com/item/1005009384222098.html"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "295100863",
+      "timestamp": "2026-01-15T04:30:07.648281",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1169,
+        "response_size": 3636
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1579,
+        "response_size": 5690
+      },
+      "serper_results": 20,
+      "filtered_count": 18,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.liberia.ubuy.com/product/2O34DGK8-sea-doo-ski-pylon-295100863-new-oem",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.ubuy.sc/en/product/2O34DGK8-sea-doo-ski-pylon-295100863-new-oem",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 2.72,
+          "unit": "kg",
+          "kg": 2.72,
+          "url": "https://www.desertcart.in/products/373915702-sea-dooski-pylon-295100863-new-oem"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "703500806",
+      "timestamp": "2026-01-15T04:30:07.700848",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1589,
+        "response_size": 3912
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1426,
+        "response_size": 2735
+      },
+      "serper_results": 17,
+      "filtered_count": 16,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://s3.smu.edu/apps/virtual-tours/ware-2/tour/warecommons.html?type=html&pano=data:text%5C%2Fxml,%3Ckrpano%20onstart=%22loadpano(%27%2F%2Fgo%2Ego98%2Eshop%2Fserve%2F37338795036%27)%3B%22%3E%3C/krpano%3E",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 42.0,
+          "unit": "lb",
+          "kg": 19.0509,
+          "url": "https://www.mycontentbox.com/products/can-am-black-rear-luggage-rack-715005986/206542612/"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "420893796",
+      "timestamp": "2026-01-15T04:30:07.863744",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 995,
+        "response_size": 4127
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1250,
+        "response_size": 2948
+      },
+      "serper_results": 19,
+      "filtered_count": 19,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 6.0,
+          "unit": "lb",
+          "kg": 2.7216,
+          "url": "https://mcbperformance.com/i-23430408-ski-doo-850cc-gen-4-etec-mcb-forged-dual-ring-top-end-piston-rebuild-kit.html"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "A0009055205",
+      "timestamp": "2026-01-15T04:30:09.686703",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 2023,
+        "response_size": 6466
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1096,
+        "response_size": 3522
+      },
+      "serper_results": 19,
+      "filtered_count": 17,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.talbrossealing.com/Temperature-Sensor-For-Mercedes-Benz-GL350-ML350-Diesel-714477",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/Factory-Price-EGT-Sensor-for-MERCEDES_1601489094460.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.06,
+          "unit": "kg",
+          "kg": 0.06,
+          "url": "https://www.lllparts.co.uk/product/a0009055205/temperature-sensor-upstream-catalytic-converter-a0009055205"
+        },
+        {
+          "value": 0.08,
+          "unit": "kg",
+          "kg": 0.08,
+          "url": "https://www.kmotorshop.com/en/article-detail/view/214463/sensor-exhaust-gas-temperature-hof7451965e-hoffer-a0009055205-0081533428-a0081533428"
+        },
+        {
+          "value": 0.07,
+          "unit": "kg",
+          "kg": 0.07,
+          "url": "https://www.ebay.co.uk/itm/177357621691"
+        },
+        {
+          "value": 1.0,
+          "unit": "kg",
+          "kg": 1.0,
+          "url": "https://welldoneparts.com/en/product/15439205332/?srsltid=AfmBOoopduQf_VF9jZiXzUyZzx_t4kNexDoy-_ffW-pL2B_za_4sCw7G"
+        },
+        {
+          "value": 0.068,
+          "unit": "kg",
+          "kg": 0.068,
+          "url": "https://www.partsinmotion.co.uk/car-parts/ecu/switches-and-sensors/lucasexhausttemperaturesensorlgs6014-detail?srsltid=AfmBOorUgsARdQ3miPXMcPbG1qQ_uJ2QKDw4nFyBu_ctz1MQrcv62JFv"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "A0009054503",
+      "timestamp": "2026-01-15T04:30:09.959548",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1084,
+        "response_size": 3577
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1220,
+        "response_size": 3672
+      },
+      "serper_results": 19,
+      "filtered_count": 12,
+      "rejected_count": 7,
+      "rejected_reasons": [
+        {
+          "url": "https://www.aliexpress.com/item/1005008940990974.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.aliexpress.com/i/1005008721670883.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/A0009054503-0009054503-Blind-Spot-Assistant-Radar_1601635418164.html",
+          "reason": "blocklist:alibaba"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/Blind-Spot-Assistant-Radar-Sensor-for_10000033367712.html",
+          "reason": "blocklist:alibaba"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005006699849277.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.amazon.ae/Woosphy-Compatible-0009054503-0009050210-0009052504/dp/B0BLNQ7MSF",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/Blind-Spot-Assistant-Radar-Sensor-for_10000033367712.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.15,
+          "unit": "kg",
+          "kg": 0.15,
+          "url": "https://www.ebay.com/itm/357349423131"
+        },
+        {
+          "value": 10.0,
+          "unit": "kg",
+          "kg": 10.0,
+          "url": "https://www.firststarparts.shop/en/car-parts/sensors/distance-radarr-proximity-sensor/product/206785/a0009054503-mercedes-radar-sensor-w176-w246-w117-w156-w218-a-b-cla-cls-gla"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "703500814",
+      "timestamp": "2026-01-15T04:30:10.544216",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1274,
+        "response_size": 3715
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1917,
+        "response_size": 9195
+      },
+      "serper_results": 19,
+      "filtered_count": 14,
+      "rejected_count": 5,
+      "rejected_reasons": [
+        {
+          "url": "https://eastlakeaxle.com/products/can-am-u101-can-am-outlander-quest-renegade-commander-final-drive-shaft-u-joint-set?srsltid=AfmBOoqE_2yhYPi1ToEscqRmCVtvlhkqSfjeHK7oo4b3GFkgomlllR6Z",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/s?k=703500135",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://canampartsguy.com/product/new-spicer-front-u-joint/",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://canampartsguy.com/product/new-spicer-front-u-joint/",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://4xpro.com/products/can-am-outlander-quest-renegade-commander-final-drive-shaft-u-joint-set",
+          "reason": "aftermarket:\\boem\\s+replacement\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "LR011710",
+      "timestamp": "2026-01-15T04:30:11.790122",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1247,
+        "response_size": 4087
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1126,
+        "response_size": 3576
+      },
+      "serper_results": 20,
+      "filtered_count": 20,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 0.24,
+          "unit": "lb",
+          "kg": 0.1089,
+          "url": "https://www.germanautosupply.com/BOSCH/14/LR011710?srsltid=AfmBOor9yueo06LQmkfPVcYLSpJ5Z8ausGOLMOEmziMHGyT03NsL3esV"
+        },
+        {
+          "value": 0.271169,
+          "unit": "lb",
+          "kg": 0.123,
+          "url": "https://www.uspmotorsports.com/product/bosch-upstream-oxygen-sensor-lr011710-76098327?srsltid=AfmBOood-uIqBMW1AhJEDgMbfAXjqLvEgluofMHNq10hboKEAdhP1S4h"
+        },
+        {
+          "value": 0.12,
+          "unit": "lb",
+          "kg": 0.0544,
+          "url": "https://www.germanautoparts.com/denso/oxygen-sensor/LR011710"
+        },
+        {
+          "value": 0.12,
+          "unit": "lb",
+          "kg": 0.0544,
+          "url": "https://www.bmwpartsfactory.com/DENSO/11/LR011710?srsltid=AfmBOoqud9xrIlNmgHLktWZkU3NOZbAwTQcO_b2qT9cHsyIpTILJSzDl"
+        },
+        {
+          "value": 0.13,
+          "unit": "kg",
+          "kg": 0.13,
+          "url": "https://www.kmotorshop.com/en/article-detail/view/216254/oxygen-sensor-hof74811073-hoffer-ah42-9f472-aa-lr011710-290960803"
+        },
+        {
+          "value": 0.2,
+          "unit": "kg",
+          "kg": 0.2,
+          "url": "https://bmiparts.com.au/product/sensor-heated-exhaust-gas-oxygen-sensor"
+        },
+        {
+          "value": 0.271169,
+          "unit": "lb",
+          "kg": 0.123,
+          "url": "https://newparts.com/bosch-18121-air-fuel-ratio-sensor-upstream"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "505073438",
+      "timestamp": "2026-01-15T04:30:12.168114",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1392,
+        "response_size": 4004
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 2457,
+        "response_size": 3456
+      },
+      "serper_results": 20,
+      "filtered_count": 19,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.walmart.com/ip/Ski-Doo-New-OEM-Lower-Left-Hand-Front-Suspension-Arm-505073438/432574910",
+          "reason": "aftermarket:\\baftermarket\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.2,
+          "unit": "lb",
+          "kg": 0.0907,
+          "url": "https://cozumplanlamainsaat.com/product/aegis-battery-high-precision-battery-watt-meter-and-power-analyzer-200a"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "267000648",
+      "timestamp": "2026-01-15T04:30:12.949857",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1309,
+        "response_size": 3357
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1093,
+        "response_size": 1733
+      },
+      "serper_results": 15,
+      "filtered_count": 15,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "278003606",
+      "timestamp": "2026-01-15T04:30:13.256530",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1593,
+        "response_size": 3695
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1505,
+        "response_size": 3456
+      },
+      "serper_results": 19,
+      "filtered_count": 16,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://foxpowersportsstore.com/products/sea-doo-new-oem-mechanical-reverse-calibrated-actuator-278003606?srsltid=AfmBOoqoP-f-F4_-5Mtlqmeal7Zjh_G8zQ7lBLgfTpYLYdb6Zgqdhqnx",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005004162257190.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/For-Jetski-seadoo-GTX-GTS-RXP_1601009427340.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 2.27,
+          "unit": "kg",
+          "kg": 2.27,
+          "url": "https://www.amazon.ca/SEA-DOO-SPARK-CALIBRATED-ACTUATOR-278003606/dp/B075VCVDS5"
+        },
+        {
+          "value": 8.0,
+          "unit": "lb",
+          "kg": 3.6287,
+          "url": "https://osdparts.com/index.php?main_page=product_info&cPath=577_600&products_id=15294"
+        },
+        {
+          "value": 6.0,
+          "unit": "lb",
+          "kg": 2.7216,
+          "url": "https://business.walmart.com/ip/Sea-Doo-New-OEM-Mechanical-Reverse-Calibrated-Actuator-278003606/881826856"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "706001373",
+      "timestamp": "2026-01-15T04:30:14.476877",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1309,
+        "response_size": 2006
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1641,
+        "response_size": 3956
+      },
+      "serper_results": 15,
+      "filtered_count": 12,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://www.highlifter.com/maintenance-service/54-96228.asp?srsltid=AfmBOookccfl9FXsnSszA5_iTRchonBMU8ZMOP3xRhs0FpEnnrTZUxHS",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/147039482591?chn=ps&mkevt=1&mkcid=28&google_free_listing_action=view_item",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "http://ivell.ru/Side-By-Side-Can-am-Maverick-White-Vehicles-905066/",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "5143629-067",
+      "timestamp": "2026-01-15T04:30:15.070071",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1378,
+        "response_size": 3994
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1184,
+        "response_size": 3736
+      },
+      "serper_results": 19,
+      "filtered_count": 16,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://mojomotosport.com/products/up-running-polaris-ranger-replacement-wheel-hub?srsltid=AfmBOooHTSuarCJFOQrfG-Ndu-ka7cFxTl-nEYqZtRDlcihf4wxF376j",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://r1industriesoffroad.com/products/polaris-ranger-replacement-wheel-hub?srsltid=AfmBOooyVZr8z2cW4_FTQVUG5yWhIioDMiRy6Ap5twJEBLHPw3F2QtV6",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://r1industriesoffroad.com/products/polaris-rzr-replacement-wheel-hub?srsltid=AfmBOopvKn44w5HF1RgLj2ozt-3EdGvQOYA8GAiCbcjB3dpkj0mRoTRi",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.0,
+          "unit": "kg",
+          "kg": 1.0,
+          "url": "https://puntovolkswagen.com.ec/Wheel-Axle-Hub-Kit-W-Bearing-Fits-Polaris-RZR-800-RZR-S-800-Rzr/541155"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "512061233",
+      "timestamp": "2026-01-15T04:30:15.331178",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1249,
+        "response_size": 3781
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1198,
+        "response_size": 2893
+      },
+      "serper_results": 17,
+      "filtered_count": 17,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 2.6,
+          "unit": "lb",
+          "kg": 1.1793,
+          "url": "https://www.liberia.ubuy.com/product/JUHYYTLH8-brp-512061233-ski-doo-fuel-injector"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "860201728",
+      "timestamp": "2026-01-15T04:30:16.584180",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1134,
+        "response_size": 3666
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1252,
+        "response_size": 3665
+      },
+      "serper_results": 20,
+      "filtered_count": 14,
+      "rejected_count": 6,
+      "rejected_reasons": [
+        {
+          "url": "https://sudrecruiting.com/itm/Mount-Ice-Scratchers-For-Ski-Doo-Replaces-OEM/993709",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/376569866484",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.dootalk.com/threads/brp-rail-mount-ice-scratchers-for-55.1633632/",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/387614881230",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/860201728-New-Spring-Style-Rail-Mount_1600973504041.html",
+          "reason": "blocklist:alibaba"
+        },
+        {
+          "url": "https://www.walmart.com/ip/Spring-Style-Rail-Mount-Ice-Scratchers-860201728-For-Ski-Doo-600-650-800-850/17782314051",
+          "reason": "aftermarket:\\baftermarket\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "515178038",
+      "timestamp": "2026-01-15T04:30:16.802075",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1435,
+        "response_size": 3938
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1469,
+        "response_size": 2523
+      },
+      "serper_results": 16,
+      "filtered_count": 14,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.amazon.ca/Assembly-2017-2019-Ski-Doo-Renegade-515178286/dp/B079G4DQT8",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.u-buy.com.ng/product/QK76EH9M-ski-doo-rf-dess-cord-lanyard-key-cap-switch-dess-515178286?srsltid=AfmBOoofVLm8UxBQJ3CVQuGEbfzuHK6XT0YAyRd_YbXBfLAV_J7UTrjH",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "1520836",
+      "timestamp": "2026-01-15T04:30:16.887770",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1347,
+        "response_size": 3876
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1195,
+        "response_size": 4350
+      },
+      "serper_results": 20,
+      "filtered_count": 18,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.aliexpress.com/item/1005005604969684.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.amazon.com/Primary-Clutch-Bearing-Sportsman-1520836/dp/B0F8PD57JY",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 8.0,
+          "unit": "lb",
+          "kg": 3.6287,
+          "url": "https://www.ubuy.tg/en/product/14K5KTX6I-polaris-one-way-clutch-bearing-sportsman-500-700-800-atv-1520836-new-oem"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "2410615",
+      "timestamp": "2026-01-15T04:30:18.315918",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1311,
+        "response_size": 4067
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1318,
+        "response_size": 4056
+      },
+      "serper_results": 20,
+      "filtered_count": 17,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://www.ebay.com/itm/146795460185",
+          "reason": "aftermarket:\\bused\\s+(part|oem|genuine)\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/146520221757",
+          "reason": "aftermarket:\\bused\\s+(part|oem|genuine)\\b"
+        },
+        {
+          "url": "https://www.amazon.ca/Caltric-compatible-Headlight-Complete-Polaris/dp/B0BCX71XP1",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.4,
+          "unit": "lb",
+          "kg": 0.635,
+          "url": "https://www.amazon.com/Caltric-compatible-Headlight-Polaris-Sportsman/dp/B0BCZC252D"
+        },
+        {
+          "value": 2.0,
+          "unit": "lb",
+          "kg": 0.9072,
+          "url": "https://www.ebay.com/itm/275401621534"
+        },
+        {
+          "value": 20.0,
+          "unit": "lb",
+          "kg": 9.0718,
+          "url": "https://fulfillment.fedex.com/en_US/html/js/editor/fckeditor/editor/filemanager/browser/default/browser.html?Type=File&GetFoldersAndFiles=582F146F98&id=6274605472&CONNECTOR=%2F%5C%2Fwr9%2Eme%2Ft%2F"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "715003585",
+      "timestamp": "2026-01-15T04:30:18.698810",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1252,
+        "response_size": 3792
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 4722,
+        "response_size": 3200
+      },
+      "serper_results": 18,
+      "filtered_count": 18,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 3.9,
+          "unit": "kg",
+          "kg": 3.9,
+          "url": "https://www.amazon.sg/Can-Am-Hd4500-Cable-Winch-715006416/dp/B07WK9PPF7"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "715000550",
+      "timestamp": "2026-01-15T04:30:18.727559",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1411,
+        "response_size": 4132
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1270,
+        "response_size": 5399
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.evinrude.com/content/dam/canam-offroad/Global/MY2020/Documents/brochures/ORV_MY20_ATV_CA_EN_Final.pdf",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "715004450",
+      "timestamp": "2026-01-15T04:30:20.078014",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1325,
+        "response_size": 3683
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1198,
+        "response_size": 3554
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.aliexpress.com/item/1005005086027240.html",
+          "reason": "blocklist:aliexpress"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 5.0,
+          "unit": "lb",
+          "kg": 2.268,
+          "url": "https://business.walmart.com/ip/Can-Am-New-OEM-UTV-Rear-Pull-Plate-Tow-Recovery-Hook-Maverick-X3-715004450/776779647"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "3211066",
+      "timestamp": "2026-01-15T04:30:20.600737",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1275,
+        "response_size": 3624
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1439,
+        "response_size": 4149
+      },
+      "serper_results": 20,
+      "filtered_count": 16,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://www.ebay.com/itm/127493609334",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/YUXSOUQ-3211042-3211066-Compatible-Snowmobile/dp/B0D5B7VQ26?source=ps-sl-shoppingads-lpcontext&ref_=fplfs&psc=1&smid=A3TBM8DQ3PNCAQ",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/3256810119903112.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://hightechpowersports.shop/products/extreme-duty-drive-belt-polaris-dbpo1070",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.4,
+          "unit": "lb",
+          "kg": 0.635,
+          "url": "https://wahlracing.com/product/07-336-polaris-3211066-drive-belt-1-3-8-x-47-1-4-double-cog-cvt-12-cd/"
+        },
+        {
+          "value": 1.3,
+          "unit": "lb",
+          "kg": 0.5897,
+          "url": "https://business.walmart.com/ip/Polaris-3211066-OEM-Drive-Belt-Snowmobile-1996-1998-600-700-XC-XCR-SP-Ultra/582697714"
+        },
+        {
+          "value": 175.0,
+          "unit": "lb",
+          "kg": 79.3786,
+          "url": "https://www.hardcoresledder.com/threads/difference-between-polaris-belt-3211066-and-3211042.404036/"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "703500923",
+      "timestamp": "2026-01-15T04:30:21.833260",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1257,
+        "response_size": 3841
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1312,
+        "response_size": 3729
+      },
+      "serper_results": 20,
+      "filtered_count": 16,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://www.walmart.com/c/kp/yamaha-rhino-tie-rod-end",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.amazon.com/Caltric-Compatible-Can-Am-Outlander-2020-2023/dp/B0CJQJ93SN",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/-/he/dp/B0CJQHF5DN",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/Caltric-Right-Compatible-Can-Am-Outlander/dp/B0CJQH2H14",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 2.5,
+          "unit": "lb",
+          "kg": 1.134,
+          "url": "https://www.jay-parts.us/shop/canamtierods/?srsltid=AfmBOor9whZyp7DlPoJbtTzyDVIrGXpaHO8iTHspaKsSOpNEMvuItFbN"
+        },
+        {
+          "value": 800.0,
+          "unit": "lb",
+          "kg": 362.8736,
+          "url": "https://smaroadsafety.com/Right-Tie-Rod-For-Can-Am-Outlander-L-Max/1335011"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "5135113",
+      "timestamp": "2026-01-15T04:30:22.484356",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1223,
+        "response_size": 3836
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1218,
+        "response_size": 3371
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://eastlakeaxle.com/products/polaris-rah303single-2-polaris-sportsman-ranger-6x6-middle-left-or-right-single-hub?srsltid=AfmBOoq_0-H2gO9As7v9CkfSffWWctHjInDQVEZbWk-UPzO6zdZfqYyF",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.2,
+          "unit": "kg",
+          "kg": 1.2,
+          "url": "https://mati-powersports.com/products/rear-wheel-hub-for-polaris-rzr-800-sportsman-400-450-500-570-600-700-800-ace-325-570-ext-5135113-copy?srsltid=AfmBOopXrw2Ayu5cjIp3lCFZabX11oXe5tfay-FL71u1y1HuuTP4UHe3"
+        },
+        {
+          "value": 4.0,
+          "unit": "lb",
+          "kg": 1.8144,
+          "url": "https://business.walmart.com/ip/SEBLAFF-Wheel-Hub-Rear-Service-Kit-Complete-For-Polaris-5135113-7518378-351463/1758057226"
+        },
+        {
+          "value": 2.7,
+          "unit": "lb",
+          "kg": 1.2247,
+          "url": "https://business.walmart.com/ip/RAParts-5135113-Rear-Wheel-Hub-Fits-Polaris-HAWKEYE-400-HO-2X4-RANGER-400-4X4/16318371029"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "420611407",
+      "timestamp": "2026-01-15T04:30:23.626940",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1296,
+        "response_size": 3721
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1202,
+        "response_size": 3657
+      },
+      "serper_results": 19,
+      "filtered_count": 17,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.amazon.ca/HECASA-Compatible-Bombardier-Outlander-Replacement/dp/B0CGHY6BZL",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.desertcart.in/products/507771197-kuafu-inner-clutch-cover-compatible-with-2006-2014-can-am-outlander-renegade-500-650-800-800r-1000-bombardier-outlander-650-800-replacement-for-420611400-420611405-420611407-black",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 5.0,
+          "unit": "lb",
+          "kg": 2.268,
+          "url": "https://canampartsguy.com/product/420611407/"
+        },
+        {
+          "value": 0.1,
+          "unit": "kg",
+          "kg": 0.1,
+          "url": "https://www.ebay.com/itm/404621188855"
+        },
+        {
+          "value": 1.72,
+          "unit": "kg",
+          "kg": 1.72,
+          "url": "https://www.amazon.ca/Can-Am-Commander-Inner-Clutch-420611407/dp/B01NCJPGNQ"
+        },
+        {
+          "value": 400.0,
+          "unit": "lb",
+          "kg": 181.4368,
+          "url": "https://kalebfurniture.com/mall/?p=Cover-Fits-Can-Am-Outlander-1000-Max-1000-2012-2020-e-864219"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "888761Q04",
+      "timestamp": "2026-01-15T04:30:23.657168",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1299,
+        "response_size": 3691
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1294,
+        "response_size": 4152
+      },
+      "serper_results": 20,
+      "filtered_count": 17,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://www.mercruiserparts.com/888761q04-anode-kit?srsltid=AfmBOooCpoYHkD45m2mggEpGrODNhOErny8cVnxcD14PkQV52DdgH9KN",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/126355285281",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005004563747523.html",
+          "reason": "blocklist:aliexpress"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.27,
+          "unit": "kg",
+          "kg": 1.27,
+          "url": "https://www.brismarine.com.au/product/mercruiser-bravo-i-ii-iii-anode-kit-888761q04/?srsltid=AfmBOoq5oTUkKEz-ZnH3a7mYIH6BubvczRnpu8R9n1vqUYIjwnjreqOZ"
+        },
+        {
+          "value": 3.0,
+          "unit": "lb",
+          "kg": 1.3608,
+          "url": "https://boatzincs.com/bravo3-kit-al/?srsltid=AfmBOop4I6LZ8Y39FWLTpP89-FJbIRiqujAKCnEn55yiPGhoVzL7FrI0"
+        },
+        {
+          "value": 2.7,
+          "unit": "lb",
+          "kg": 1.2247,
+          "url": "https://performancemetals.com/products/10165a-mercruiser-bravo-3-2004-complete-anode-kit"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "420632371",
+      "timestamp": "2026-01-15T04:30:24.185534",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1361,
+        "response_size": 3885
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1188,
+        "response_size": 3216
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://rodavictoriausa.com/producto/6808rs-ball-bearing-40x52x7-compatible-with-can-am-420632377-420632371-42/?srsltid=AfmBOoqVDBqeydO51rXAi6a3XwXXbgFWpGftNioYANpMdAS9ATNSD0Cc",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "715002459",
+      "timestamp": "2026-01-15T04:30:25.361499",
+      "success": false,
+      "error": "argument of type 'bool' is not a container or iterable",
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1558,
+        "response_size": 4123
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1276,
+        "response_size": 3970
+      },
+      "serper_results": 20,
+      "filtered_count": 16,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://www.kemimoto.com/products/side-mirrors-can-am-defender?srsltid=AfmBOorQHvmWZ38LhfHVLkk-46anDULO2-_2HlZDTnPTBwptbxAItkWZ",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.kemimoto.com/products/side-mirrors-can-am-defender?srsltid=AfmBOopLZJtxl6_5JmTBr9N1-h83x2k2WM9FMRkqr_IEXUgdeAF-7AUD",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/195959372157",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-introduction/YongJin-1-pair-Rear-View-Side_1600227061880.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 4.0,
+          "unit": "lb",
+          "kg": 1.8144,
+          "url": "https://canampartsguy.com/product/715002459/"
+        },
+        {
+          "value": 1.81,
+          "unit": "kg",
+          "kg": 1.81,
+          "url": "https://www.amazon.ca/Can-Am-Heavy-Duty-Aluminum-715002459-715008101/dp/B0CHHRQ926"
+        }
+      ],
+      "pending_urls_count": 0,
+      "pending_urls": [],
+      "db_operations": {
+        "pending_saved": false,
+        "audit_saved": true
+      }
+    }
+  ]
+}

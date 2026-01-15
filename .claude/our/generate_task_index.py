@@ -17,7 +17,6 @@ import yaml
 from pathlib import Path
 from datetime import datetime
 from collections import defaultdict
-from typing import Any
 
 
 def load_yaml(path: Path) -> dict:
@@ -58,101 +57,56 @@ def collect_tasks(data: dict) -> dict[str, list[dict]]:
     """
     tasks = defaultdict(list)
 
-    algorithms = data.get('algorithms', {})
+    steps = data.get('steps', {})
+    if not isinstance(steps, dict):
+        return dict(tasks)
 
-    for alg_name, alg_data in algorithms.items():
-        if not isinstance(alg_data, dict):
+    for step_name, step_data in steps.items():
+        if not isinstance(step_data, dict):
             continue
 
-        steps = alg_data.get('steps', {})
-        if not isinstance(steps, dict):
+        task = step_data.get('task')
+        if not task:
             continue
 
-        for step_name, step_data in steps.items():
-            if not isinstance(step_data, dict):
-                continue
+        step_info = {
+            'step': step_name,
+            'title': step_data.get('title', ''),
+            'description': step_data.get('description', ''),
+            'impl': step_data.get('impl'),
+            'impl_status': step_data.get('impl_status'),
+            'verified': step_data.get('verified'),
+            'file': step_data.get('file'),
+            'type': step_data.get('type'),
+            'notes': step_data.get('notes'),
+            'pack': step_data.get('pack', ''),
+        }
 
-            task = step_data.get('task')
-            if not task:
-                continue
-
-            step_info = {
-                'algorithm': alg_name,
-                'step': step_name,
-                'title': step_data.get('title', ''),
-                'description': step_data.get('description', ''),
-                'impl': step_data.get('impl'),
-                'impl_status': step_data.get('impl_status'),
-                'verified': step_data.get('verified'),
-                'file': step_data.get('file'),
-                'type': step_data.get('type'),
-                'notes': step_data.get('notes'),
-                'pack': step_data.get('pack', ''),
-            }
-
-            tasks[task].append(step_info)
+        tasks[task].append(step_info)
 
     return dict(tasks)
-
-
-def collect_algorithm_overviews(data: dict) -> dict[str, str]:
-    """Собирает overview из алгоритмов.
-
-    Returns:
-        {algorithm_name: overview_text}
-    """
-    overviews = {}
-    algorithms = data.get('algorithms', {})
-
-    for alg_name, alg_data in algorithms.items():
-        if not isinstance(alg_data, dict):
-            continue
-        overview = alg_data.get('overview', '')
-        if overview:
-            overviews[alg_name] = overview.strip()
-
-    return overviews
 
 
 def collect_all_packs(data: dict) -> set[str]:
     """Собирает все уникальные значения pack из YAML."""
     packs = set()
-    algorithms = data.get('algorithms', {})
+    steps = data.get('steps', {})
 
-    for alg_data in algorithms.values():
-        if not isinstance(alg_data, dict):
-            continue
-        steps = alg_data.get('steps', {})
-        if not isinstance(steps, dict):
-            continue
-        for step_data in steps.values():
-            if isinstance(step_data, dict):
-                pack = step_data.get('pack', '')
-                if pack:
-                    packs.add(pack)
+    if not isinstance(steps, dict):
+        return packs
+
+    for step_data in steps.values():
+        if isinstance(step_data, dict):
+            pack = step_data.get('pack', '')
+            if pack:
+                packs.add(pack)
 
     return packs
 
 
-def get_waves_info(data: dict) -> dict[int, dict]:
-    """Извлекает информацию о волнах из meta."""
-    waves = {}
-    meta_waves = data.get('meta', {}).get('waves', {})
-
-    for wave_key, wave_data in meta_waves.items():
-        # Поддержка ключей: "W1", "W2" или просто "1", "2"
-        if isinstance(wave_key, str) and wave_key.upper().startswith('W'):
-            wave_num = int(wave_key[1:])
-        else:
-            wave_num = int(wave_key)
-
-        waves[wave_num] = {
-            'emoji': wave_data.get('emoji', ''),
-            'name': wave_data.get('name', f'Волна {wave_num}'),
-            'description': wave_data.get('description', ''),
-        }
-
-    return waves
+def get_waves_info(_data: dict) -> dict[int, dict]:
+    """Возвращает пустой словарь (волны определяются по номеру task)."""
+    return {}
 
 
 def generate_task_title(steps: list[dict]) -> str:
@@ -172,11 +126,8 @@ def format_description(description: str) -> str:
     return '\n'.join(line for line in lines)
 
 
-def generate_markdown(tasks: dict[str, list[dict]], waves: dict[int, dict], overviews: dict[str, str] = None) -> str:
+def generate_markdown(tasks: dict[str, list[dict]], waves: dict[int, dict]) -> str:
     """Генерирует markdown контент."""
-    if overviews is None:
-        overviews = {}
-    shown_overviews: set[str] = set()  # Алгоритмы, для которых уже показан overview
     lines = []
 
     # Заголовок
@@ -258,16 +209,9 @@ def generate_markdown(tasks: dict[str, list[dict]], waves: dict[int, dict], over
 
         # Каждый шаг
         for step in steps:
-            alg = step['algorithm']
             step_name = step['step']
             step_title = step.get('title', step_name)
             step_type = step.get('type', '')
-
-            # Показываем overview алгоритма перед первым его шагом
-            if alg not in shown_overviews and alg in overviews:
-                shown_overviews.add(alg)
-                lines.append(f'> 📋 **{alg}**: {overviews[alg]}')
-                lines.append('')
 
             # Иконка типа
             type_icons = {
@@ -280,7 +224,7 @@ def generate_markdown(tasks: dict[str, list[dict]], waves: dict[int, dict], over
             }
             type_icon = type_icons.get(step_type, '')
 
-            lines.append(f'#### {type_icon} {alg}/{step_name}')
+            lines.append(f'#### {type_icon} {step_name}')
             lines.append(f'**{step_title}**')
             lines.append('')
 
@@ -422,7 +366,6 @@ def main():
     all_tasks = collect_tasks(data)
     waves = get_waves_info(data)
     known_packs = collect_all_packs(data)
-    overviews = collect_algorithm_overviews(data)
 
     # Парсим аргументы фильтрации (после загрузки yaml для автодетекта pack)
     filter_args = sys.argv[1:]
@@ -476,7 +419,7 @@ def main():
                 print(f'    📦 {pack_name}: {pack_counts[pack_name]} шагов')
 
     print(f'\nГенерирую {output_path}...')
-    markdown = generate_markdown(tasks, waves, overviews)
+    markdown = generate_markdown(tasks, waves)
 
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write(markdown)

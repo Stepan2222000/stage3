@@ -1,0 +1,3616 @@
+{
+  "meta": {
+    "test_name": "Wave 3 Full Pipeline Test",
+    "start_time": "2026-01-15T04:00:23.020722",
+    "end_time": "2026-01-15T04:01:15.938590",
+    "duration_seconds": 52.92,
+    "articles_count": 30
+  },
+  "summary": {
+    "successful": 30,
+    "failed": 0,
+    "total_serper_results": 568,
+    "total_filtered": 500,
+    "total_rejected": 68,
+    "total_weights_extracted": 53,
+    "total_pending_urls": 489
+  },
+  "config": {
+    "serper_num_results": 10,
+    "domain_blocklist": [
+      "alibaba",
+      "aliexpress",
+      "made-in-china",
+      "dhgate",
+      "wish",
+      "banggood"
+    ],
+    "priority_domains": [
+      "rockauto",
+      "amazon",
+      "partzilla",
+      "boats"
+    ]
+  },
+  "results": [
+    {
+      "article": "A0009052504",
+      "timestamp": "2026-01-15T04:00:23.020839",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1697,
+        "response_size": 3854
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1551,
+        "response_size": 3441
+      },
+      "serper_results": 19,
+      "filtered_count": 15,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://www.aliexpress.com/item/1005009138639445.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.amazon.com/A0009052504-Blind-Radar-Compatible-Models/dp/B0FWQZRJK2",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/JUSHUO-Car-Parts-Upgrade-Blind-Spot_1601293092569.html",
+          "reason": "blocklist:alibaba"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005007117435958.html",
+          "reason": "blocklist:aliexpress"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 5.0,
+          "unit": "kg",
+          "kg": 5.0,
+          "url": "https://www.firststarparts.shop/en/car-parts/sensors/distance-radarr-proximity-sensor/product/335941/a0009052504-a0009020221-a0009018802-radar-sensor-mercedes-a-b-c-cla-gla-e-s-klasse-origineel"
+        }
+      ],
+      "pending_urls_count": 15,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/NUOZHIHAN-AUTO-PARTS-A0009052504-0009052504-control/dp/B0DNYC41RK",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "PARTS NO# A0009052504 0009052504 Auto control unit 1pack",
+          "snippet": "Buy NUOZHIHAN-AUTO PARTS NO# A0009052504 0009052504 Auto control unit 1pack: Control Units - Amazon.com ✓ FREE DELIVERY possible on eligible purchases"
+        },
+        {
+          "url": "https://www.amazon.com/Mercedes-Assist-Class-Number-A0009052504/dp/B0F1CM41F3",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Radar, for Mercedes, for Blind Spot Assist, for E-Class ...",
+          "snippet": "Radar, for Mercedes, for Blind Spot Assist, for E-Class W212, C207, CLS, ML, GL, GLK, Part Number A0009052504 ... Item Weight, ‎1.76 ounces. Package ."
+        },
+        {
+          "url": "https://www.amazon.com/AP02-A0009052504-Blind-Spot-Radar/dp/B0F7LYHV23",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "AP02 A0009052504 For ML GL S E CLS CLA SLK Blind Spot ...",
+          "snippet": "Buy AP02 A0009052504 For ML GL S E CLS CLA SLK ... Product specifications. Manufacturer, ‎FRELDCVB. Brand, ‎FRELDCVB. Model, ‎FRELDCVB123. Item Weight"
+        },
+        {
+          "url": "https://www.ebay.com/itm/116406457654",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Mercedes-Benz Blind Spot Radar Sensor OEM ... - eBay",
+          "snippet": "Mercedes-Benz Blind Spot Radar Sensor OEM A0009052504 ; Returns. Accepted within 14 days. Buyer pays return shipping. If you use an eBay shipping labe"
+        },
+        {
+          "url": "https://modulemechanics.com/product/a0009052504-radar-sensor-module-with-warranty-infiniti-qx30-oem-control-module/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "A0009052504 Radar Sensor Module with Warranty",
+          "snippet": "A0009052504 Radar Sensor Module with Warranty | Infiniti QX30 | OEM Control Module. $349.95. Money Back Guarantee ..."
+        },
+        {
+          "url": "https://www.cartoolshop.com/products/a0009052504-a0009050110-car-radar-sensor-distance-blind-spot-object-warning-module-for-mercedes-benz-w204-w166-w221-w212-c250?srsltid=AfmBOoptZ7kUixkNCJOLBbhKTuR4secXfoZARXTbqNkyK2MjYPMIvoOT",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "A0009052504 A0009050110 Car Radar Sensor Distance ...",
+          "snippet": "A0009052504 A0009050110 Car Radar Sensor Distance Blind Spot Object Warning ... Regular price $132.00 USD Sale price From $85.80 USD. Unit price / per"
+        },
+        {
+          "url": "https://www.ebay.com/itm/177742466996",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NEW OEM Mercedes Blind Spot Radar Sensor Rear Outer ...",
+          "snippet": "NEW OEM Mercedes Blind Spot Radar Sensor Rear Outer A0009052504 6-Pin ; MisterAuctionGuy (5305) ; Est. delivery. Sat, Jan 10 - Wed, Jan 14. From Portl"
+        },
+        {
+          "url": "https://www.bonanza.com/listings/MERCEDES-AMG-A0009052504-000-905-25-04-Radar-Unit-Sensor-Eng-Group-Racing/1694994629",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "MERCEDES-AMG A0009052504 (000 905 25 04) RADAR ...",
+          "snippet": "MERCEDES-AMG A0009052504 (000 905 25 04) RADAR UNIT SENSOR | ENG GROUP RACING. $297.70. (Buy ... TESTING FACTORY UNIT: OEM A0009052504 (IMPORT FROM EU"
+        },
+        {
+          "url": "https://www.ebay.com/itm/135145524424",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2015 MERCEDES BENZ B250 BLIND SPOT ASSISTANT ...",
+          "snippet": "2015 MERCEDES BENZ B250 BLIND SPOT ASSISTANT RADAR SENSOR OEM A0009052504. Condition is Used. Shipped with Canada Post Expedited Parcel. Have one to s"
+        },
+        {
+          "url": "https://www.ebay.com/itm/197996369378",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2021 MERCEDES GLC300 X253 REAR BLIND SPOT SENSOR ...",
+          "snippet": "2016 - 2021 MERCEDES GLC300 X253 REAR BLIND SPOT SENSOR MODULE OEM A0009052504 · Buy It Now · Add to cart. Adding to your cart · Make offer · Add to W"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "507032478",
+      "timestamp": "2026-01-15T04:00:23.021852",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1788,
+        "response_size": 3963
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1431,
+        "response_size": 3094
+      },
+      "serper_results": 18,
+      "filtered_count": 16,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://skidoooutlet.com/products/ski-doo-master-cylinder-reservoir-assembly-507032478?srsltid=AfmBOopOCmIuc5YnES4W0RxjLfqYuUtx-muDM47VHbGOVM7BAvDzm08n",
+          "reason": "aftermarket:\\boem\\s+replacement\\b"
+        },
+        {
+          "url": "https://foxpowersportsstore.com/products/open-box-oem-ski-doo-master-cylinder-reservoir-gsx-mxz-renegade-507032478?srsltid=AfmBOoqRnkjfLVPnKXzMG8cJQkedACbG79ARUFqkhR1JRHh_6JLa1eyo",
+          "reason": "aftermarket:\\baftermarket\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.2,
+          "unit": "lb",
+          "kg": 0.0907,
+          "url": "https://www.walmart.com/ip/BRP-507032478-Ski-Doo-Master-Cylinder-Reservoir-Assembly-Y-2008-2017-GSX-MXZ-Renegade/1208512967"
+        },
+        {
+          "value": 90.7,
+          "unit": "kg",
+          "kg": 0.0907,
+          "url": "https://www.desertcart.sc/products/596946329-ski-doo-master-cylinder-reservoir-assembly-507032478"
+        }
+      ],
+      "pending_urls_count": 15,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/MATI-Reservoir-R-enegade-Expedition-507032478/dp/B0FJMK2LC6",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "M MATI Master Cylinder Reservoir Assembly for Ski Doo Grand ...",
+          "snippet": "Manufacturer Part# 507032478; Fit for Ski Doo Grand Touring Sport 550F 2010-2015▷Grand Touring 600 LE 2010-2015▷Grand Touring Sport 600 2010-2024▷Gran"
+        },
+        {
+          "url": "https://www.amazon.ca/Cylinder-Reservoir-Expedition-2008-2025-507032478/dp/B0FL7N57F9",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Master Cylinder Reservoir Assembly for Ski Doo Grand Touring ...",
+          "snippet": "... 507032478 in Carburetors ... 507032478. Master Cylinder Reservoir Assembly for Ski Doo Grand Touring ... Item Weight, ‎72.6 g. Additional Informat"
+        },
+        {
+          "url": "https://www.amazon.sa/-/en/Ski-Doo-Cylinder-Reservoir-Assembly-507032478/dp/B06VVPV97Z",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Ski-Doo Master Cylinder Reservoir Assembly, 507032478",
+          "snippet": "Ski-Doo Master Cylinder Reservoir Assembly, 507032478 ... Ski-Doo Master Cylinder Reservoir Assembly, 507032478 ... Item Weight, ‎90.7 g. Additional I"
+        },
+        {
+          "url": "https://www.amazon.co.uk/Ski-Doo-Reservoir-507032478-Renegade-Skandic/dp/B06VVPV97Z",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Ski-Doo New OEM Brake Reservoir Assy 507032478 GSX MXZ ...",
+          "snippet": "Ski-Doo New OEM Brake Reservoir Assy 507032478 GSX MXZ Renegade Skandic Summit + : Amazon.co.uk: Automotive. ... Item Weight, ‎90.7 g. Additional Info"
+        },
+        {
+          "url": "https://www.partzilla.com/product/ski-doo/507032478?srsltid=AfmBOoqz9Q_gJwTH83iYrg2f8crbU-TrqXyjeBwuE-KJR2c25qhDx906",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SKI-DOO OEM MASTER CYLINDER RESERVOIR - Partzilla",
+          "snippet": "SKI-DOO OEM MASTER CYLINDER RESERVOIR. Part #: 507032478. Selected Option: SKI-DOO OEM MASTER CYLINDER RESERVOIR. Add to list. $109.99."
+        },
+        {
+          "url": "https://www.ebay.com/itm/405925993964",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "New OEM Master Cylinder Reservoir Assembly, 507032478",
+          "snippet": "New OEM Master Cylinder Reservoir Assembly, 507032478. Product description. condition star. Please verify your own fitment. Sold Each SKU# 507032478. "
+        },
+        {
+          "url": "https://ski-doo-shop.brp.com/us/en/master-cylinder-reservoir-assy-507032478.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Master Cylinder Reservoir Ass'y 507032478 - OEM Parts",
+          "snippet": "Master Cylinder Reservoir Ass'y. Add to wish list. SKU. 507032478. $109.99 USD. Terms and conditions. Close. Add to cart. How to get it? Delivery. Out"
+        },
+        {
+          "url": "https://www.ebay.com/itm/277442013745",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Ski Doo 507032478 Master Cylinder Brake Reservoir ...",
+          "snippet": "OEM Ski Doo 507032478 Master Cylinder Brake Reservoir Snowmobile Gen 4 ... 4 interest-free payments of $15.00 available with 4 interest-free payments "
+        },
+        {
+          "url": "https://fixmytoys.com/products/brp-507032478?srsltid=AfmBOoq8OsqNL264CNYdNDnv6ReS-CHNXTTKE1VQ4Yhtiv0pJuJayUS8",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "BRP 507032478 Ski-Doo Master Cylinder Reservoir ...",
+          "snippet": "Genuine OEM BRP Cylinder Renegade GTX Tundra GSX 507032478. /. BRP 507032478 ... Price: Sale price$109.99. /. Quantity: Free Shipping* Ships same day "
+        },
+        {
+          "url": "https://blowerdoortestinginc.com/1250742/Cylinder-Reservoir-Assembly-Y-2008-2017-GSX-MXZ-Renegade",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Master Cylinder Reservoir Cap BRP 507032478 Ski-Doo ...",
+          "snippet": "current price $109.99. Ski-Doo New OEM Master Cylinder Reservoir Assembly... Ski-Doo New OEM Brake Reservoir Assy 507032478 GSX MXZ Renegade Skandic S"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "4M1820021C",
+      "timestamp": "2026-01-15T04:00:23.022154",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1383,
+        "response_size": 4235
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1483,
+        "response_size": 3153
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.autodoc.parts/car-parts/oem/4m1820021c",
+          "reason": "aftermarket:\\bfebi\\s*bilstein\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 3.3,
+          "unit": "lb",
+          "kg": 1.4969,
+          "url": "https://www.germanautosupply.com/mahle-behr/blower-motor-assembly/4M1-820-021%20C?srsltid=AfmBOoqs0mR50tP5fKV8cxgVrzPBxudbqGW3yYLd1LCoUD8KldtykvYv"
+        },
+        {
+          "value": 3.3,
+          "unit": "lb",
+          "kg": 1.4969,
+          "url": "https://www.bmwpartsfactory.com/MAHLE-BEHR/6/AB315000P?srsltid=AfmBOoo0OxmFVT1F1biweBZj5pABYDGVfaMSDHSfn1zLEUzzmSo1iIIx"
+        },
+        {
+          "value": 2.0,
+          "unit": "kg",
+          "kg": 2.0,
+          "url": "https://nl.aliexpress.com/item/1005009384222098.html"
+        }
+      ],
+      "pending_urls_count": 18,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.ca/4M1820021-4M1820021A-4M1820021B-Compatible-Bentayga/dp/B0FTY9C9LQ",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "4M1820021 4M1820021A 4M1820021B A/C Heating Heater ...",
+          "snippet": "Product specifications ... Item Weight, ‎50 g. Country of origin, ‎China ... For Following models OEM Number: 4M1820021,4M1820021A,4M1820021B,4M182002"
+        },
+        {
+          "url": "https://www.ebay.com/itm/227039589221",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2017 - 2024 AUDI A4 QUATTRO BLOWER MOTOR FAN OEM ...",
+          "snippet": "Find many great new & used options and get the best deals for 2017 - 2024 AUDI A4 QUATTRO BLOWER MOTOR FAN OEM 4M1820021C at the best online prices at"
+        },
+        {
+          "url": "https://parts.audiusa.com/p/Audi__A5/Motor-Blower-Fan-HVAC/92746808/4M1820021C.html?srsltid=AfmBOoqSxEvHY7lLqCNWI0iRm7rB6ESM6V3DgtTlSrbF7nawwYA8Q5Zn",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Audi A5 Motor. Blower. Fan. HVAC - 4M1820021C",
+          "snippet": "HVAC Blower Motor - Repair or Replace Your HVAC blower motor AIR, HEATER, LITER - OEM Audi Part # 4M1820021C (4M1-820-021-C, 4M1820021B) ... Dealer Pr"
+        },
+        {
+          "url": "https://parts.audishrewsbury.com/p/Audi__SQ7/Motor-Blower-Fan-HVAC/92746808/4M1820021C.html?srsltid=AfmBOoqQgBTbbNKL86Fii3zBO2KzadstBBgUiMBWtEC_mz1YmFQ3uolu",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Audi SQ7 Motor. Blower. Fan. HVAC - 4M1820021C",
+          "snippet": "Buy Audi SQ7 Motor. ... HVAC Blower Motor - Repair or Replace Your HVAC blower motor Air, Heater, LITER - OEM Audi Part # 4M1820021C (4M1-820-021-C, 4"
+        },
+        {
+          "url": "https://parts.audinashville.com/p/Audi__S8/Motor-Blower-Fan-HVAC/92746808/4M1820021C.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Audi S8 Motor. Blower. Fan. HVAC - 4M1820021C",
+          "snippet": "Buy Audi S8 Motor. ... HVAC Blower Motor - Repair or Replace Your HVAC blower motor AIR, HEATER, LITER - OEM Audi Part # 4M1820021C (4M1-820-021-C, 4M"
+        },
+        {
+          "url": "https://parts.audivirginiabeach.com/p/Audi__S5-Sportback/Motor-Blower-Fan-HVAC/92746808/4M1820021C.html?srsltid=AfmBOoo-3wVs1FnSEOBsPhvP1iStCzglWppNX-aKis7bbYyHLn0UkzYg",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Audi S5 Sportback Motor. Blower. Fan. HVAC - 4M1820021C",
+          "snippet": "Buy Audi S5 Sportback Motor. ... HVAC Blower Motor - Repair or Replace Your HVAC AIR, HEATER, LITER - OEM Audi Part # 4M1820021C (4M1-820-021-C, 4M182"
+        },
+        {
+          "url": "https://parts.audigreenville.com/p/Audi_2025_S5-Sportback/Motor-Blower-Fan-HVAC/92746808/4M1820021C.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2025 Audi S5 Sportback Motor. Blower. Fan. HVAC - 4M1820021C",
+          "snippet": "Motor. Blower. Fan. HVAC. 2025 Audi S5 Sportback. Genuine Audi Part - 4M1820021C (4M1-820-021-C, 4M1820021B). Ships from Audi Greenville, Greenville S"
+        },
+        {
+          "url": "https://www.europaparts.com/blower-motor-assembly-4m1820021c.html?srsltid=AfmBOorZ-dYQw2mYT0OrkMkS4gpzlEZMwk_5sVLs0Hil0qfbFlDJQqQB",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Blower Motor Assembly (A4 A5 A6 A7 A8 Q5 Q7 Q8 S4 S5 ...",
+          "snippet": "Buy this Audi Blower Motor Assembly (A4 A5 A6 A7 A8 Q5 Q7 Q8 S4 S5 SQ5 RS5) by Genuine OEM now! Replaces 4M1820021C. Fast worldwide shipping!"
+        },
+        {
+          "url": "https://www.ebay.com/itm/397392180106",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2021 AUDI SQ5 OEM Blower Motor Part Number 4M1820021C",
+          "snippet": "2021 AUDI SQ5 OEM Blower Motor Part Number 4M1820021C ; Model : SQ5 AUDI ; Year : 2021 ; Mileage : 58000 (0 = not available or unknown) ; Stock Number"
+        },
+        {
+          "url": "https://parts.audiusa.com/p/Audi_2026_Q7/Motor-Blower-Fan-HVAC/92746808/4M1820021C.html?srsltid=AfmBOoqGRth4pvqZWUEBZ3QZBvIBPIj0BVoKnbUOqU-bZ20pzaMXLBDF",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2026 Audi Q7 Motor. Blower. Fan. HVAC - 4M1820021C",
+          "snippet": "Shop 2026 Audi Q7 Motor. ... HVAC Blower Motor - Repair or Replace Your HVAC blower AIR, HEATER, LITER - OEM Audi Part # 4M1820021C (4M1-820-021-C, 4M"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "295100863",
+      "timestamp": "2026-01-15T04:00:29.926336",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1574,
+        "response_size": 3747
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1878,
+        "response_size": 5367
+      },
+      "serper_results": 19,
+      "filtered_count": 17,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.liberia.ubuy.com/product/2O34DGK8-sea-doo-ski-pylon-295100863-new-oem",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.ubuy.co.in/product/2O34DGK8-sea-doo-ski-pylon-295100863-new-oem?srsltid=AfmBOoob_2lLUfSij2jwD-Aasvldzk91esAUoUXXgLq8obo7y7_V_0fw",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.0,
+          "unit": "kg",
+          "kg": 1.0,
+          "url": "https://www.maddparts.com/linq-retractable-ski-pylon-295100863?srsltid=AfmBOorr9dAXgKHXpQ6AdGdWroIhIHCj4BNbVwNLLpQp4ETz8aOSmPSx"
+        },
+        {
+          "value": 2.27,
+          "unit": "kg",
+          "kg": 2.27,
+          "url": "https://gambia.desertcart.com/products/314698749-sea-doo-new-oem-lin-q-retractable-ski-pylon-295100863-295100909"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Sea-Doo-Ski-Pylon-295100863-New/dp/B07K382DRX",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo New OEM Branded LinQ Retractable High-Rise ...",
+          "snippet": "Amazon.com : Sea-Doo New OEM Branded LinQ Retractable High-Rise Ski Pylon 295100863 295100909 : Sports & Outdoors."
+        },
+        {
+          "url": "https://www.amazon.ae/Sea-Doo-Retractable-Pylon-295100863-295100909/dp/B07XW7XHTV",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo New OEM LinQ Retractable Ski Pylon ...",
+          "snippet": "Buy Sea-Doo New OEM LinQ Retractable Ski Pylon, 295100863, 295100909 online on Amazon.ae at best prices ... Item Weight, ‎2.27 Kilograms. Additional ."
+        },
+        {
+          "url": "https://www.ebay.com/itm/334638957063",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Genuine SEA-DOO LINQ RETRACTABLE SKI ... - eBay",
+          "snippet": "OEM Genuine SEA-DOO LINQ RETRACTABLE SKI PYLON PART 295100863 295100909. 5.0 ... Great Price and Fast Shipping ! Item as described ! INSTOCK Nolan N87"
+        },
+        {
+          "url": "https://picclick.com/Sea-Doo-OEM-Retractable-Ski-Pylon-295100863-402708501916.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo OEM Retractable Ski Pylon, 295100863",
+          "snippet": "Price - Sea-Doo OEM Retractable Ski Pylon, 295100863. Avg: $356.85, Low ... $237.65 Buy It Now or Best Offer. See Details Amazon. New Genuine OEM Sea-"
+        },
+        {
+          "url": "https://www.walmart.com/ip/Sea-Doo-New-OEM-LinQ-Retractable-Ski-Pylon-295100909/8533421347",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo New OEM LinQ Retractable Ski Pylon, 295100909",
+          "snippet": "Superseded From: 295100863. View full item details. Learn more about this Item ... Sea-Doo New OEM, LinQ Quick-Attach 4.2 US Gal (16 L. Add. $37999. c"
+        },
+        {
+          "url": "https://www.ubuy.sc/en/product/2O34DGK8-sea-doo-ski-pylon-295100863-new-oem",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo OEM Ski Pylon - 295100863",
+          "snippet": "Sea-Doo OEM Ski Pylon - 295100863 ; Sea-Doo Owners. Perfect for those who own a compatible Sea-Doo model, enhancing their watercraft for recreational "
+        },
+        {
+          "url": "https://www.facebook.com/groups/661075997275049/posts/24349945017961481/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo New OEM Branded LinQ Retractable High-Rise",
+          "snippet": "Selling a new Sea-Doo New OEM Branded LinQ Retractable High-Rise Ski Pylon 295100863 295100909. Paid over $400 after tax and never installed before..."
+        },
+        {
+          "url": "https://www.ebay.co.uk/itm/336258029031",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Genuine SEA-DOO LINQ RETRACTABLE SKI PYLON ...",
+          "snippet": "OEM Genuine SEA-DOO LINQ RETRACTABLE SKI PYLON PART 295100863 295100909 · High-rise pylon keeps rope out of water for better watersport fun. · Feature"
+        },
+        {
+          "url": "https://www.u-buy.com.ng/product/2O34DGK8-sea-doo-ski-pylon-295100863-new-oem?srsltid=AfmBOortFiaA_SoHNycBcEb1hvBQ9JK9P93BEpkR4LR1eg-x7JtonIVR",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo OEM Ski Pylon - 295100863",
+          "snippet": "Sea-Doo OEM Ski Pylon - 295100863 ; Size, 2 feet ; Color, Black ; Model Name, 2024 ; Style, Modern ; Item Length, ‎24 Inches."
+        },
+        {
+          "url": "https://www.maddparts.com/linq-retractable-ski-pylon-295100863?srsltid=AfmBOorr9dAXgKHXpQ6AdGdWroIhIHCj4BNbVwNLLpQp4ETz8aOSmPSx",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "LinQ Retractable Ski Pylon",
+          "snippet": "Weight, 1 kg. SKU, 295100863. Name, LinQ Retractable Ski Pylon. Description. LinQ Retractable Ski Pylon. Manufacturer: Sea-Doo. SKU: 295100863. High-r"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "703500806",
+      "timestamp": "2026-01-15T04:00:30.002253",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1678,
+        "response_size": 3912
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1827,
+        "response_size": 2761
+      },
+      "serper_results": 17,
+      "filtered_count": 16,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://s3.smu.edu/apps/virtual-tours/ware-2/tour/warecommons.html?type=html&pano=data:text%5C%2Fxml,%3Ckrpano%20onstart=%22loadpano(%27%2F%2Fgo%2Ego98%2Eshop%2Fserve%2F37338795036%27)%3B%22%3E%3C/krpano%3E",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 42.0,
+          "unit": "lb",
+          "kg": 19.0509,
+          "url": "https://www.mycontentbox.com/products/can-am-black-rear-luggage-rack-715005986/206542612/"
+        }
+      ],
+      "pending_urls_count": 16,
+      "pending_urls": [
+        {
+          "url": "https://www.partzilla.com/catalog/can-am/atv/2023/outlander-max-1000r-efi-xt-5upa-5upb/body-seat?srsltid=AfmBOoro8waovaE38wCNZEConRzlusncTg79seyBqkaSDEXPAaRKymqD",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am ATV 2023 OEM Parts Diagram for Body - Seat",
+          "snippet": "Buy OEM Parts for Can-Am ATV 2023 Body - Seat Diagram. ... 703500806. In Stock. Sign in to see price. 50h2, LH Passenger Seat Handle Kit"
+        },
+        {
+          "url": "https://www.ebay.com/itm/186897949955",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Can Am Left Side Passenger Handle 703500806",
+          "snippet": "OEM Can Am Left Side Passenger Handle 703500806 ; Pickup. Local pickup. From Cochranville, Pennsylvania, United States. Free ; Returns. Accepted withi"
+        },
+        {
+          "url": "https://carkart.com/products/can-am-new-oem-passenger-seat-left-hand-handle-kit-703500806?srsltid=AfmBOoqkroaUGiF-Q14fy4hYMeu8X_XZWlNPHRgyxOupPAE6y2PIfEe9",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am New Oem Passenger Seat Left Hand Handle Kit ...",
+          "snippet": "Can-Am New Oem Passenger Seat Left Hand Handle Kit, 703500806 ... Genuine Can-Am Part That Fits Your Specific Vehicle. Related products ..."
+        },
+        {
+          "url": "https://www.walmart.com/ip/BRP-703500806-OEM-LH-Passenger-Seat-Handle-Kit-2013-2017-Can-Am-Outlander-L-MAX/779077446",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "BRP 703500806 OEM LH Passenger Seat Handle Kit 2013",
+          "snippet": "Buy BRP 703500806 OEM LH Passenger Seat Handle Kit 2013- 2017 Can-Am Outlander L MAX at Walmart.com."
+        },
+        {
+          "url": "https://www.powersportswarehouse.com/oemparts/a/cam/61e85500855d4625905cf8e4/body-seat",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2022 Can-Am Outlander MAX 650 EFI - XT - CE Body - Seat",
+          "snippet": "Shop online for OEM Body - Seat parts that fit your 2022 Can-Am Outlander MAX ... 703500806. $66.49. 50g1. Torx Truss M8 X 90. 250000806. $8.82. 50g3."
+        },
+        {
+          "url": "https://www.motosport.com/utility/oem-parts/can-am/2019/outlander-max-570-efi/09_-seat",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2019 Can-Am OUTLANDER MAX 570 EFI 09 - OEM Parts",
+          "snippet": "... Price: $1.37. In Stock Add to Cart. 50m. 703500806 lh passenger seat handle kit Includes 50m to 50m2 Price: $66.49. Expected to Ship in 4-9 Days A"
+        },
+        {
+          "url": "https://www.seymoursmotorsports.com/Shopping/OEM-Fiche-Parts-Finder/can-am/atvs/2026/north-america-out-max-4x4-xt-850-4stj-cali-compass-green-/07-body-seat/3a2d7015-fd1f-4361-a20d-cb77820bba1d",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "07- Body - Seat",
+          "snippet": "Price $66.49. Ref # 60g1b. Part # 703500806. Description LH Passenger Seat Handle Kit. #Req 1. Price $66.49. Ref # 60g2. Part # 703500807. Description"
+        },
+        {
+          "url": "https://www.venturepowersportsnh.com/Parts/Parts-Viewer/can-am/atvs/2024/north-america-outlander-max-700-4x4-1wrb-dps-package-legion-red/07-body-seat/f103338e-b5c6-4475-8510-16f8094a7490",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Browse Parts Fiche for Motorsports Vehicles",
+          "snippet": "... Price $70.99. Ref # 70. Part # 207682544. Description Hex. Flange Screw M8 X 25. #Req 8. Price $1.35. Ref # 80. Part # 703500806. Description LH P"
+        },
+        {
+          "url": "https://www.canamoemparts.com/oemparts/a/cam/62a8be5b4f44ee6bd775af86/seat-all-models?srsltid=AfmBOopXJrG-1GuoQ7dHO8zVpOwQlczQihJgbOwMfD1XztYKQQmXC5MN",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2016 Can-Am Outlander - 650 EFI Seat - All Models",
+          "snippet": "250000577. $2.11. 7. LH Passenger Seat Handle Kit MAX Model. 703500806. $66.49. 8. RH Passenger Seat Handle Kit MAX Model. 703500807. $66.49. 9. HEAT "
+        },
+        {
+          "url": "https://www.partshark.com/oemparts/a/cam/53f52c13f870021dbc218f20/seat",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2015 Can-Am OUTLANDER MAX 650 EFI Seat - Part Shark",
+          "snippet": "Shop online for OEM Seat parts that fit your 2015 Can-Am OUTLANDER MAX ... 703500806. $66.49. 26. RH Passenger Seat Handle Kit. 703500807. $66.49. 30."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "420893796",
+      "timestamp": "2026-01-15T04:00:31.059877",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 20646,
+        "response_size": 4127
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 20570,
+        "response_size": 2963
+      },
+      "serper_results": 19,
+      "filtered_count": 19,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 6.0,
+          "unit": "lb",
+          "kg": 2.7216,
+          "url": "https://mcbperformance.com/i-23430408-ski-doo-850cc-gen-4-etec-mcb-forged-dual-ring-top-end-piston-rebuild-kit.html"
+        }
+      ],
+      "pending_urls_count": 18,
+      "pending_urls": [
+        {
+          "url": "https://www.partzilla.com/catalog/ski-doo/2022/mxz-tnt-850-etec/rotax-crankshaft-and-pistons?srsltid=AfmBOoqGroHZM8ORrSY3RZJ8mBMMZ-39wzKfet9gP0dU36obrdHUH5Ht",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Ski-Doo MXZ TNT 850 ETEC Rotax - Crankshaft And Pistons",
+          "snippet": "Buy OEM Parts for Ski-Doo 2022 MXZ TNT 850 ETEC ... Price, Qty. 1, Crankshaft Ass'y. Includes 1 to 6 ... 420893796. Ships in 2 to 3 days. Sign in to s"
+        },
+        {
+          "url": "https://www.ebay.com/itm/296173037814",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2017-2023 GEN 4 Ski-Doo 850 E-TEC OEM Engine Motor ...",
+          "snippet": "2017-2023 GEN 4 Ski-Doo 850 E-TEC OEM Engine Motor Piston 420893791 420893796 · Buy It Now · Add to cart. Adding to your cart · Add to Watchlist ..."
+        },
+        {
+          "url": "https://www.hotrodsledshop.com/sk850et20oem.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SKI-DOO 850 ETEC 2017-2022 OEM PISTON KIT",
+          "snippet": "... OEM PISTON KIT -PISTON 420893796 ,PIN. SK4208937896KIT. $329.99 $369.99. Product Description. HOT ROD SLED SHOP SKIDOO 850 ETEC OEM PISTON KIT 420"
+        },
+        {
+          "url": "https://mcbperformance.com/i-23430408-ski-doo-850cc-gen-4-etec-mcb-forged-dual-ring-top-end-piston-rebuild-kit.html",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Ski Doo 850cc - MCB PISTON KITS 420893791 ...",
+          "snippet": "- These pistons are made of a proprietary alloy that provides superior skirt strength, ultra flat precision machined ring lands keeping the rings prop"
+        },
+        {
+          "url": "https://www.ebay.com/itm/167064473214",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Ski-Doo Summit X 850 SPI Pistons Top End Rebuild Kit ...",
+          "snippet": "Pistons Replace OEM. 420893797, 420893796, 420893791. Vehicle Type. Snowmobile. Manufacturer Part Number. SD850ETERK82S4. Piston Size. For Standard Bo"
+        },
+        {
+          "url": "https://www.ebay.com/itm/267452817913",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2019 Skidoo Summit 850 ETEC G4 USED Piston Assembly ...",
+          "snippet": "Item number. 267452817913 ; Brand. Ski-Doo ; Manufacturer Part Number. 2017-2023 420893791 420893796 ; Accurate description. -- ; Reasonable shipping "
+        },
+        {
+          "url": "http://undesten.mn/2017-2023-gen-4-ski-doo-850-e-tec-oem-engine-motor-piston-420893791-420893796-R1dSVERHVV0ZVV9B",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2017-2023 GEN 4 Ski-Doo 850 E-TEC OEM Engine Motor Piston ...",
+          "snippet": "2017-2023 GEN 4 Ski-Doo 850 E-TEC OEM Engine Motor Piston 420893791 420893796 ... $64.95 Buy It Now or Best Offer ... purchase (After the item is ship"
+        },
+        {
+          "url": "https://www.skidoopartshouse.com/oemparts/a/ski/61e8303d855d4626e0992907/rotax-crankshaft-and-pistons",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2022 Ski-Doo SUMMIT 850 E-TEC TURBO - X - Package 154",
+          "snippet": "420832030. $30.49. 10. Piston Ass'y Includes 10 to 11. 420893796 420893797. $265.99. 11. Semi-Trapez Ring. 420815416. $75.49. 12. Piston Pin. 42091648"
+        },
+        {
+          "url": "https://www.ebay.com/itm/136660388179",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2017-2023 GEN 4 Ski-Doo 850 E-TEC OEM Engine Motor Piston ...",
+          "snippet": "2017-2023 GEN 4 Ski-Doo 850 E-TEC OEM Engine Motor Piston 420893791 420893796 · Buy It Now · Add to cart. Adding to your cart · Add to Watchlist ..."
+        },
+        {
+          "url": "https://www.auctiva.com/stores/viewstore2.aspx?id=1971905&page=home&search=eBay%20Motors&catIds=33654,56422,100449,100450,100451,100452,100453,100455,100456,100457,100458,100459,100460,100461,100462,100463,100466,100468,124111,124115,171121,178022,179843,&pageNum=8",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "' - twistedtunnel509''s Emporium - eBay Motors'",
+          "snippet": "Buy Now! $22.50. View item on eBay. 2018 Skidoo Summit 850 OEM Piston 2017-2023 420893791 420893796 · Buy Now! $67.50. View item on eBay."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "A0009055205",
+      "timestamp": "2026-01-15T04:00:51.368978",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1937,
+        "response_size": 5995
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1540,
+        "response_size": 3431
+      },
+      "serper_results": 19,
+      "filtered_count": 17,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.talbrossealing.com/Temperature-Sensor-For-Mercedes-Benz-GL350-ML350-Diesel-714477",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/Factory-Price-EGT-Sensor-for-MERCEDES_1601489094460.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.06,
+          "unit": "kg",
+          "kg": 0.06,
+          "url": "https://www.lllparts.co.uk/product/a0009055205/temperature-sensor-upstream-catalytic-converter-a0009055205"
+        },
+        {
+          "value": 0.08,
+          "unit": "kg",
+          "kg": 0.08,
+          "url": "https://www.kmotorshop.com/en/article-detail/view/214463/sensor-exhaust-gas-temperature-hof7451965e-hoffer-a0009055205-0081533428-a0081533428"
+        },
+        {
+          "value": 0.07,
+          "unit": "kg",
+          "kg": 0.07,
+          "url": "https://www.ebay.co.uk/itm/177357621691"
+        },
+        {
+          "value": 1.0,
+          "unit": "kg",
+          "kg": 1.0,
+          "url": "https://welldoneparts.com/en/product/15439205332/?srsltid=AfmBOooPSPP94h9oIAe6QNz9GseQYW_lbpYt39VDWz7fINZtYw7qI-T4"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com.au/A0081534128-Temperature-A0009054308-A0009055205-Sprinter/dp/B0FMNT1V1Y",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "A0081534128 DEF Exhaust Gas Temperature Sensor EGT ...",
+          "snippet": "A0081534128 DEF Exhaust Gas Temperature Sensor EGT Sensor A0009054308 A0009055205 ... Price ($60.99x) ... Note: Please Check Oem Number Before Purchas"
+        },
+        {
+          "url": "https://www.amazon.ca/Temperature-Compatible-Mercedes-Benz-2010-2015-2010-2011/dp/B0851XLGVN",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "A-Premium Exhaust Gas Temperature Sensor Compatible ...",
+          "snippet": "Item weight. 0.08 Kilograms. Style. Temperature Sensor. Measurement ... 【Reference Number】A0009055205, A0081533428, 0009055205, 0081533428, 904-728, E"
+        },
+        {
+          "url": "https://www.ebay.com/itm/235607501453",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Exhaust Gas Temperature Sensor For Dodge Mercedes ...",
+          "snippet": "The price may be the seller's own price elsewhere or another seller's price. ... 0009055205, A0009055205. Manufacturer Part Number. 0009055205, A00090"
+        },
+        {
+          "url": "https://www.ebay.com/itm/405527410263",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "a0009055205 Abgassensor Sensor Abgas Abgastemperatur ...",
+          "snippet": "a0009055205 exhaust sensor sensor exhaust gas temperature ht0002 Merce DE586557- · Buy It Now · Add to cart. Adding to your cart · Make offer · Add to"
+        },
+        {
+          "url": "https://www.vanderhaags.com/detailview.php?manufacturer=mercedes&model=a0009055205&inventorytype=engine-sensor&wcf=model&srsltid=AfmBOormR7S1y4u-RVrzUhuifpo5j73lkD7W8IletL_KHJeFWxkzvbZt",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Mercedes A0009055205 Engine Sensor for Sale",
+          "snippet": "MRC A0009055205. Price: $0.00. Condition: NEW. Type: Genuine OEM. Item Info: Mercedes A0009055205. Type (10583):. EXHAUST TEMP / PYROMETER. Shipping S"
+        },
+        {
+          "url": "https://wakejournal.com/?l=a0009055205-benz-exhaust-gas-temperature-sensor-scr-system-high-o-cGDWSOh9k",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "A0009055205 BENZ Exhaust Gas Temperature Sensor SCR ...",
+          "snippet": "A0009055205 BENZ Exhaust Gas Temperature Sensor SCR System High Quality OEM. Sale price$15.99 Regular price ... About Us · Shipping and Returns · Blog"
+        },
+        {
+          "url": "https://www.lllparts.co.uk/product/a0009055205/temperature-sensor-upstream-catalytic-converter-a0009055205",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Mercedes Benz Temperature Sensor A0009055205",
+          "snippet": "Part A0009055205 is marked as number 240 in the diagram. Mercedes Benz Temperature Sensor A0009055205. Condition: 100% new and genuine Weight: 0.06 kg"
+        },
+        {
+          "url": "https://www.varaosahaku.fi/en-se/OEM/A0009055205",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Number: \"A0009055205\"",
+          "snippet": "Looking for a MB E-KLASS (W212) (2009-2016) Temperature transmitters? Get OEM part \"A0009055205\" for model 2016."
+        },
+        {
+          "url": "http://www.srots.lv/oem/0009055205/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Spare parts by original number 0009055205",
+          "snippet": "Seller: Company · Parts manufacturer: Mercedes-Benz OE · Manufacturer Part Number: A0009055205 · Catalog numbers of replacements: 0009055205 ..."
+        },
+        {
+          "url": "https://partsouq.com/en/search/all?q=A+000+905+52+05&qty=1&srsltid=AfmBOopOFDMSCDJN09GL8FkhdkOeOaOB9taEtQXXETGVLpLiy436GQKW",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "temperature sensor - MERCEDES Parts",
+          "snippet": "TEMPERATURE SENSOR. Part number: A0009055205. Availability: 0. Weight, kg: 0.064. Make: MERCEDES. Compatibility: Cls 220 Bluetec/D; Cls 250 Cdi/D ..."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "A0009054503",
+      "timestamp": "2026-01-15T04:00:51.476615",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1996,
+        "response_size": 3663
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1479,
+        "response_size": 3649
+      },
+      "serper_results": 19,
+      "filtered_count": 14,
+      "rejected_count": 5,
+      "rejected_reasons": [
+        {
+          "url": "https://www.aliexpress.com/item/1005008940990974.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.aliexpress.com/i/1005008721670883.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/A0009054503-0009054503-Blind-Spot-Assistant-Radar_1601635418164.html",
+          "reason": "blocklist:alibaba"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005006699849277.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.amazon.com.au/Woosphy-Compatible-0009054503-0009050210-0009052504/dp/B0BLNQ7MSF",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.15,
+          "unit": "kg",
+          "kg": 0.15,
+          "url": "https://www.ebay.com/itm/357349423131"
+        },
+        {
+          "value": 10.0,
+          "unit": "kg",
+          "kg": 10.0,
+          "url": "https://www.firststarparts.shop/en/car-parts/sensors/distance-radarr-proximity-sensor/product/206785/a0009054503-mercedes-radar-sensor-w176-w246-w117-w156-w218-a-b-cla-cls-gla"
+        }
+      ],
+      "pending_urls_count": 14,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/LJPFTPER-Blind-Assistant-Sensor-Mercedes-Benz/dp/B0FK91VGCY",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Blind Spot Assistant Radar Sensor Fits Mercedes-Benz X164 ...",
+          "snippet": "Product specifications. Product Dimensions, ‎4.72 x 2.76 x 1.18 inches. Item Weight ... A0009054503, 0009054503, A 000 905 45 03, 000 905 45 03. A0009"
+        },
+        {
+          "url": "https://www.amazon.com/Mercedes-Assist-Class-Number-A0009052504/dp/B0F1CM41F3",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Radar, for Mercedes, for Blind Spot Assist, for E-Class ...",
+          "snippet": "Product specifications. Manufacturer, ‎Yanacchi. Brand, ‎Yanacchi. Model, ‎FCBBAVAGG. Item Weight ... A0009054503, 0009054503, A 000 905 45 03, 000 90"
+        },
+        {
+          "url": "https://www.ebay.com/itm/364480708786",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Mercedes Genuine Radar Sensor A0009054503",
+          "snippet": "Find many great new & used options and get the best deals for Mercedes Genuine Radar Sensor A0009054503 at the best online prices at eBay!"
+        },
+        {
+          "url": "https://www.ebay.com/itm/365833344000",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Mercedes A0009054503 Radar Sensor Blind Spot Distance ...",
+          "snippet": "Find many great new & used options and get the best deals for Mercedes A0009054503 Radar Sensor Blind Spot Distance Module W212 C207/ OEM at the best "
+        },
+        {
+          "url": "https://usa.parts/product/16-15-14-13-mercedes-gl450-rear-bumper-blind-spot-radar-a0009054503/?srsltid=AfmBOooMmZtZ8OfXXQVvdUoYQlydkQe62s5jEmbC6x0MxlsNA2eK9iyw",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "16 15 14 13 MERCEDES GL450 Rear Bumper Blind Spot ...",
+          "snippet": "16 15 14 13 MERCEDES GL450 Rear Bumper Blind Spot Radar A0009054503. $90.00. In stock."
+        },
+        {
+          "url": "https://www.ebay.com/itm/357665526900",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2008-2012 Mercedes-Benz gl550 left side blind spot radar ...",
+          "snippet": "Find many great new & used options and get the best deals for 2008-2012 Mercedes-Benz gl550 left side blind spot radar sensor A0009054503 OEM at the b"
+        },
+        {
+          "url": "https://picclick.com/2013-2015-Mercedes-GL-ML-GLC-GLE-GLS-R-L-157239027323.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2013-2015 MERCEDES GL ML GLC GLE GLS R/L Blind Spot ...",
+          "snippet": "2013-2015 Mercedes GL ML GLC GLE GLS R/L Blind Spot Radar Sensor OEM A0009054503 ; Best Price - Avg: $158.94, Low: $138.87, High: $179.00. Best price "
+        },
+        {
+          "url": "https://www.ebay.com/itm/287043590190?chn=ps&mkevt=1&mkcid=28&google_free_listing_action=view_item",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "14 MERCEDES E250 (1) REAR BLIND SPOT ALERT RADAR ...",
+          "snippet": "... 14 MERCEDES E250 (1) REAR BLIND SPOT ALERT RADAR DISTANCE SENSOR A0009054503 #A. N. NorthPortCity (33456). 99.9% positive feedback. $95.00. or ..."
+        },
+        {
+          "url": "https://www.bibliotecanacional.ao/mercedes-w207-e550-c300-rear-bumper-blind-spot-radar-distance-sensor-module-oem-RkVAGlBYV15dXENW",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Rear Bumper Blind Spot Radar Distance Sensor Module",
+          "snippet": "OE/OEM Part Number:A0009057502, A0009054503, A0009057405, A0009027516 ... When you buy our item you agree to our terms and conditions. Item Condition "
+        },
+        {
+          "url": "https://www.ebay.com/itm/357349423131",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Blind Sport Radar Sensor For Mercedes-Benz W212 W176 ...",
+          "snippet": "A0009053303, A0009054503, A0009052504. Manufacturer Warranty. 2 Years. Number ... Weight. 0.15kg. UPC. Does not apply. Category. eBay Motors > Parts ."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "703500814",
+      "timestamp": "2026-01-15T04:00:52.479811",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1549,
+        "response_size": 3707
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1524,
+        "response_size": 7928
+      },
+      "serper_results": 20,
+      "filtered_count": 16,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://canampartsguy.com/product/new-spicer-front-u-joint/",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.amazon.com/s?k=703500135",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://canampartsguy.com/product/new-spicer-front-u-joint/",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://4xpro.com/products/can-am-outlander-quest-renegade-commander-final-drive-shaft-u-joint-set",
+          "reason": "aftermarket:\\boem\\s+replacement\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 16,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Replacement-703500135-703500607-diep-1725-31083/dp/B0FKC53BK4",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "US Replacement Parts Front Or Rear Drive Shaft U-Joint for Can ...",
+          "snippet": "#US Replacement Parts Front Or Rear Drive Shaft U-Joint for Can-Am 703500135 703500607 703500814 (diep#1725-31083) ; Quantity:1 ; Shipped & Sold by. C"
+        },
+        {
+          "url": "https://www.amazon.com/Replacement-U-Joint-Commander-2014-2016-1725-02084/dp/B0FJ2YK714",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "US Replacement Parts 2 Front Drive Shaft U-Joint for Can-Am ...",
+          "snippet": "OE/OEM Part Number : 715900325 703000024 703500002 703500135; Interchange Part Number : 703500607 703500814. See more. Product specifications. Manufac"
+        },
+        {
+          "url": "https://www.amazon.com/U-Joint-Outlander-715900325-703500814-703500607/dp/B0F441VTPC",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "22 * 55MM U-Joint Cross Kit Unit Pack Kit for Outlander ...",
+          "snippet": "22 * 55MM U-Joint Cross Kit Unit Pack Kit for Outlander 330 400 650 Traxter Quest 500 650 715900325 703500814 703500607 part ... Item Weight, ‎1.76 ou"
+        },
+        {
+          "url": "https://www.amazon.com/U-Joint-Outlander-715900325-703500814-703500607/dp/B0FYDHHJLR",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "22 * 55MM U-Joint Cross Kit Unit Pack Kit for Outlander 330 400 ...",
+          "snippet": "22*55MM U-Joint Cross Kit fits Outlander 330/400/650, Traxter, Quest 500/650. · Part numbers: 715900325, 703500814, 703500607. · Has a 22mm×55mm size "
+        },
+        {
+          "url": "https://www.amazon.ca/Replacement-Universal-Bombardier-703000024-703500814/dp/B07PMSFVDH",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "ATVPC Prop Shaft Universal Joint for Bombardier Outlander 330 ...",
+          "snippet": "‎703000024, 703500607, 703500814. Safety Rating, ‎DOT Certified. Item Weight, ‎227 g. Additional Information. ASIN: B07PMSFVDH; Customer Reviews: 5.0 "
+        },
+        {
+          "url": "https://www.ebay.com/itm/365716236433",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Universal Cross Joint 703500814",
+          "snippet": "This cross joint, with the OE/OEM Part Number 703500814, is a critical component in the transmission and drivetrain system, ensuring smooth and effici"
+        },
+        {
+          "url": "https://directmacro.com/caltric-m-303071644656.html?srsltid=AfmBOopR8SeS08XN0IcvLhSKGGkboKNy8QxBQ-abpca4LNIRpj-EqM_w",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "for Can-Am Oem 703500135 703500607 703500814 Front or ...",
+          "snippet": "for Can-Am Oem 703500135 703500607 703500814 Front or Rear Drive Shaft U-Joint ; Fast & Free Shipping on all Orders ; Customer Support Contact Us ; Lo"
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/unit-pack-kit-by-can-am-703500814?srsltid=AfmBOooesfb3XqLuv6bLP8lps4wV-dsDnI27UF0BgomsFJfhN2VhM8Pe",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Unit Pack Kit by Can-Am Witchdoctors",
+          "snippet": "Looking for a Unit Pack Kit, part # 703500814, for your Can-Am UTV, side-by-side (SXS) or ATV off road vehicle? Look no further than buywitchdoctors.c"
+        },
+        {
+          "url": "https://www.ebay.com/itm/376561800734",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am OEM 715900325 Drive Shaft U-Joint",
+          "snippet": "This is a new OEM part Replaces Part numbers: 703000023 703500814 703500607 703500135 703500002 703000024 715900183 715900325. See full description. T"
+        },
+        {
+          "url": "https://www.alloutcycles.com/Parts/OEM-Parts/can-am/utility-vehicles/2015/maverick-max-1000stdxrs-dps/07-drive-system-front-12c1509a/371fc572-7d02-4d7d-8c00-53ac49bc8bb2",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Drive System, Front _12C1509a - OEM Parts",
+          "snippet": "OEM Parts. Home › Parts › OEM Parts. Can-Am ... Contact us for more information. #Req 2. Price ... 703500814). #Req 2. Price $70.99. Ref # 135. Part ."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "LR011710",
+      "timestamp": "2026-01-15T04:00:53.998784",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1612,
+        "response_size": 10876
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1748,
+        "response_size": 6289
+      },
+      "serper_results": 20,
+      "filtered_count": 20,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 0.24,
+          "unit": "lb",
+          "kg": 0.1089,
+          "url": "https://www.germanautosupply.com/BOSCH/14/LR011710?srsltid=AfmBOorZLD-525qkJassFuih0PFkrARxV3syCghfZCCY3AMGlIO7ZnXr"
+        },
+        {
+          "value": 0.271169,
+          "unit": "lb",
+          "kg": 0.123,
+          "url": "https://www.uspmotorsports.com/product/bosch-upstream-oxygen-sensor-lr011710-76098327?srsltid=AfmBOoqB5pU-vrHJ5YJxdlTTmlBrZ9tJ5fiIxWYChANpnyrR2FoTgwOi"
+        },
+        {
+          "value": 0.12,
+          "unit": "lb",
+          "kg": 0.0544,
+          "url": "https://www.germanautoparts.com/denso/oxygen-sensor/LR011710"
+        },
+        {
+          "value": 0.12,
+          "unit": "lb",
+          "kg": 0.0544,
+          "url": "https://www.bmwpartsfactory.com/DENSO/11/LR011710?srsltid=AfmBOopdM1MpNA0Gx9deQbgI_6SzzGV0zWVEHm-B683sX4LK_tX0IXr6"
+        },
+        {
+          "value": 0.13,
+          "unit": "kg",
+          "kg": 0.13,
+          "url": "https://www.kmotorshop.com/en/article-detail/view/216254/oxygen-sensor-hof74811073-hoffer-ah42-9f472-aa-lr011710-290960803"
+        },
+        {
+          "value": 0.2,
+          "unit": "kg",
+          "kg": 0.2,
+          "url": "https://bmiparts.com.au/product/sensor-heated-exhaust-gas-oxygen-sensor"
+        },
+        {
+          "value": 0.271169,
+          "unit": "lb",
+          "kg": 0.123,
+          "url": "https://newparts.com/bosch-18121-air-fuel-ratio-sensor-upstream"
+        }
+      ],
+      "pending_urls_count": 20,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Sensor-AH42-9F472-AA-234-9095-LR011710-2009-2013/dp/B0FW4G4HXD",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Car map Sensor AH42-9F472-AA 234-9095 LR011710 Oxygen ...",
+          "snippet": "Car map Sensor AH42-9F472-AA 234-9095 LR011710 Oxygen Sensor for Land Rover Range Rover L322 MK3 Sport LR4 5 0L V8 2009-2013 ; Returns. Returnable unt"
+        },
+        {
+          "url": "https://www.amazon.com/AH42-9F472-AA-234-9095-LR011710-Components-Compatible/dp/B0DMMTLPQ5",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "AH42-9F472-AA 234-9095 LR011710 Lambda Sensor O2 ...",
+          "snippet": "Buy AH42-9F472-AA 234-9095 LR011710 Lambda Sensor O2 Oxygen Sensors Engine Components,Compatible for Land Rover: Oxygen - Amazon.com ✓ FREE DELIVERY ."
+        },
+        {
+          "url": "https://www.amazon.com/AH42-9F472-AA-234-9095-LR011710-Sensor-VXAXPOHZA/dp/B0F2S1FDYQ",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "1pc AH42-9F472-AA 234-9095 LR011710 Sensor VXAXPOHZA",
+          "snippet": "Buy 1pc AH42-9F472-AA 234-9095 LR011710 Sensor VXAXPOHZA: Acceleration Sensors - Amazon.com ✓ FREE DELIVERY possible on eligible purchases."
+        },
+        {
+          "url": "https://www.roverparts.com/emissions-control/oxygen-sensors/LR011710/?srsltid=AfmBOopz93n4nR8IUiPqIlBw5Z9TxtMmPwcPZBwBxl-xgAqjl9RFOJgc",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "O2 Sensor (LR011710) For Exhaust Systems On LR4 And ...",
+          "snippet": "... LR011710, Original Equipment Plug And Play, For Land Rover LR4,. Price: $180.95. Item: LR011710; OEM Part By OEM (Original Equipment). In Stock. A"
+        },
+        {
+          "url": "https://landrover.oempartsonline.com/oem-parts/land-rover-oxygen-sensor-lr011710",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2010-2013 Land Rover Oxygen Sensor LR011710",
+          "snippet": "Oxygen Sensor - Land-Rover (LR011710) ; MSRP: $443.28 ; Discount: $74.02 (16.7% off) ; Manufacturer Warranty Minimum of 12 Months ; Guaranteed Fitment"
+        },
+        {
+          "url": "https://www.europaparts.com/oxygen-sensor-lr011710.html?srsltid=AfmBOoqR8Z3k_DpalRuIqLXTk0-1NXnVCHkeVuO9PYZEwKe4DdPQy4EG",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Land Rover Oxygen Sensor (LR4, Range ...",
+          "snippet": "Buy this Land Rover Oxygen Sensor (LR4, Range Rover, Range Rover Sport, Upstream) by Denso now! Replaces LR011710. Fast worldwide shipping!"
+        },
+        {
+          "url": "https://parts.landroverpalmbeach.com/p/Land-Rover__LR4-50L-V8-AT/Oxygen-Sensor-Upper/48744479/LR011710.html?clickSource=relatedProduct&srsltid=AfmBOoqZiEKYu08tj2bfkoab0KZBuxdit5lsOG0u1miwN6-ixsHH1MX0",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Land-rover LR4 5.0L V8 A/T Oxygen Sensor (Upper)",
+          "snippet": "Buy Land-rover LR4 5.0L V8 A/T Oxygen Sensor (Upper). 5.0 LITER. LR4; 5.0L; Upper. Range Rover Sport - OEM Land-rover Part # LR011710 ... Your Price. "
+        },
+        {
+          "url": "https://www.ebay.com/itm/153731087001",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Land Rover LR4 Range Rover Sport Oxygen Sensor Front ...",
+          "snippet": "... LR011710 - Video. Land Rover LR4 Range Rover Sport Oxygen Sensor Front Upstream LH / RH LR011710. Deutsche Parts USA (167838). 99.5% positive feed"
+        },
+        {
+          "url": "https://lucky8llc.com/products/oxygen-sensor-front-upstream-oem-1?srsltid=AfmBOoqDxKV7ZsXppg1Lzvy-kUG0IerBYhPkRl4dlJl3F86Y3-Rv2EVB",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Oxygen Sensor Front Upstream OEM",
+          "snippet": "Oxygen Sensor Front Upstream OEM Fits: -LR4 5.0L -Range Rover L322 10-12 -Range Rover Sport L320 10-12 Part Number: LR011710 Free Shipping in the ..."
+        },
+        {
+          "url": "https://www.ebay.com/itm/406455491059",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "LR011710 Upstream Oxygen Sensor For Land Rover Range ...",
+          "snippet": "LR011710 Upstream Oxygen Sensor For Land Rover Range Rover Sport 5.0L 234-9095 ; Condition. New ; Quantity. 3 available ; Item number. 406455491059 ; "
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "505073438",
+      "timestamp": "2026-01-15T04:00:54.132123",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1574,
+        "response_size": 4004
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1499,
+        "response_size": 3456
+      },
+      "serper_results": 20,
+      "filtered_count": 19,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.walmart.com/ip/Ski-Doo-New-OEM-Lower-Left-Hand-Front-Suspension-Arm-505073438/432574910",
+          "reason": "aftermarket:\\baftermarket\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 0.2,
+          "unit": "lb",
+          "kg": 0.0907,
+          "url": "https://cozumplanlamainsaat.com/product/aegis-battery-high-precision-battery-watt-meter-and-power-analyzer-200a"
+        }
+      ],
+      "pending_urls_count": 19,
+      "pending_urls": [
+        {
+          "url": "https://www.partzilla.com/catalog/ski-doo/2016/summit-800r-e-tec/front-suspension-and-ski-all-models?srsltid=AfmBOopj-y7m7vKp_Xfo-2TxpsJF54X0YUCiW43SYHyIaa81P95yCSWA",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Ski-Doo SUMMIT 800R E-TEC Front Suspension And Ski",
+          "snippet": "Buy OEM Parts for Ski-Doo 2016 SUMMIT 800R E-TEC Front Suspension And ... 505073438. Ships in 2 to 3 days. Sign in to see price. 26, Lower RH Arm. Exc"
+        },
+        {
+          "url": "https://www.ebay.com/itm/186476522382",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "New OEM Ski-Doo left LH lower arm 505073438 - Rev-XM",
+          "snippet": "New lower left arm 505073438 for Ski-Doo Rev-XM with a 36” ski stance. Please confirm fitment with the Ski-Doo parts catalog: https://ski-doo-shop.brp"
+        },
+        {
+          "url": "https://www.ebay.com/itm/146932369015",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2016 Ski-doo Summit 800 Front Left Upper Lower Control A Arm ...",
+          "snippet": "2016 Ski-doo Summit 800 Front Left Upper Lower Control A Arm Set 505073438 ... Buy It Now · Add to cart ... Very good value, considering OEM parts pri"
+        },
+        {
+          "url": "https://www.fortkentpowersports.com/Parts/OEM-Parts-Finder/lynx/snowmobiles/2018/boondocker-600-ho-e-tec/07-front-suspension-and-ski/ba152aa6-ea90-4d96-ac74-a2bd6e56f158",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Front Suspension And Ski Snowmobiles Parts Finder Diagrams",
+          "snippet": "#Req 4. Price $12.49. Ref # 14. Part # 505072807. Description Spacer. #Req 4. Price $19.49. Ref # 15. Part # 505073438. Description Black LH Lower Arm"
+        },
+        {
+          "url": "https://www.vpowersports.com/Parts-Accessories/OEM-Parts-Finder/ski-doo/snowmobiles/2015/summit-x-800retec-xm-t3-163/07-front-suspension-and-ski-t3-163-17424m1511b/76437f48-fbd3-4e1d-8ea2-f4fbaf3179e5",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Parts Finder. Valley Powersports & Marine in Pinehurst, ID",
+          "snippet": "31, 505073438, Black, LH Lower Arm 36\", 1, $204.99 ; 31, 505073441, Black, Lower Arm RH 36\", 1, $204.99."
+        },
+        {
+          "url": "https://www.seymoursmotorsports.com/Shopping/OEM-Fiche-Parts-Finder/ski-doo/snowmobiles/2016/summit-600ho-e-tec/07-front-suspension-and-ski-600ho-etec/6e0d2b3b-9183-4faa-8441-eece457ae09d",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "07- Front Suspension And Ski - 600HO ETEC",
+          "snippet": "#Req 2. Price $35.99. Ref # 25. Part # 505073388. Description Red, Handle. #Req 2. Price $41.49. Ref # 26. Part # 505073438. Description Black, LH Low"
+        },
+        {
+          "url": "https://www.skidoopartshouse.com/oemparts/a/ski/601b106587a8661bfc70a116/front-suspension-and-ski-all-models",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2016 Ski-Doo SUMMIT 800R P-TEK Front Suspension And ...",
+          "snippet": "Shop online for OEM Front Suspension And Ski - All Models parts that ... 505073438. $204.99. 26. Black, Lower Arm RH 36\" Except Package-Sport. 5050734"
+        },
+        {
+          "url": "https://www.skidooparts.com/oemparts/a/ski/546f8196f8700222584d48eb/front-suspension-and-ski-t3-163-174",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2015 Ski-Doo SUMMIT X 800RETEC XM T3-163 Front ...",
+          "snippet": "Shop online for OEM Front Suspension And Ski T3-163-174 parts that fit ... 505073438. $204.99. 31. Black, Lower Arm RH 36\". 505073441. $204.99. 33. LH"
+        },
+        {
+          "url": "https://www.ebay.com/itm/357881571199",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SPI Lower Left A-Arm for Ski-Doo Some 2015-2018 Summit ...",
+          "snippet": "... OEM# 505073438. Forward Powersports (394511). 99.6% positive feedback. $109.95. List price $140.95 (22% off). What does this price mean? This is t"
+        },
+        {
+          "url": "https://www.primepowersports.com/View-Parts/ski-doo/snowmobiles/2015/summit-x-800retec-xm-t3-174/07-front-suspension-and-ski-t3-163-17424m1511b/0d56f57e-cc97-4d31-9e1c-c28f43f4b8de",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2015 Ski-doo Summit X 800RETEC XM T3-174 07",
+          "snippet": "07- Front Suspension And Ski T3-163-174_24M1511b ; 31, 505073438, Black, LH Lower Arm 36\", 1, $204.99 ; 31, 505073441, Black, Lower Arm RH 36\", 1, $20"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "267000648",
+      "timestamp": "2026-01-15T04:00:54.690280",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 2709,
+        "response_size": 3425
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1385,
+        "response_size": 1733
+      },
+      "serper_results": 15,
+      "filtered_count": 15,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [],
+      "pending_urls_count": 14,
+      "pending_urls": [
+        {
+          "url": "https://www.ebay.com/itm/306030666901",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NEW 2009 RXP 2012-2013 GTR 215 Sea-Doo ... - eBay",
+          "snippet": "NEW 2009 RXP 2012-2013 GTR 215 Sea-Doo OEM 267000648 Propulsion Impeller ; Quantity. 1 available ; Item number. 306030666901 ; Brand. Sea-Doo ; Manufa"
+        },
+        {
+          "url": "https://www.ebay.com/itm/388727070031",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "10-15 Sea-Doo GTR 215 Impeller Prop 267000648",
+          "snippet": "10-15 Sea-Doo GTR 215 Impeller Prop 267000648 ; Quantity. 1 available ; Item number. 388727070031 ; Brand. SeaDoo ; Accurate description. 4.8 ; Reason"
+        },
+        {
+          "url": "https://www.ebay.com/itm/389235149417",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "10-15 Sea-Doo GTR 215 Impeller Prop 267000648",
+          "snippet": "10-15 Sea-Doo GTR 215 Impeller Prop 267000648 ; Item number. 389235149417 ; Country of Origin. Canada ; Accurate description. 4.8 ; Reasonable shippin"
+        },
+        {
+          "url": "https://www.skidooparts.com/oemparts/a/sea/515df515f8700222bc063fc5/pump",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2013 Sea-Doo GTR 215 Pump | Xtreme Powersports - Skidoo Parts",
+          "snippet": "Shop online for OEM Pump parts that fit your 2013 ... 267000648 267000757. $391.99. NOTES ON AVAILABILITY ... Quick Shipping and a large inventory, th"
+        },
+        {
+          "url": "https://www.jmcamper.com/Parts/Parts-Finder/sea-doo/watercraft/2012/gtr-215/05-pump/e9e8f0c9-4ef5-4182-bbc1-4ac67fa36a71",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-doo - Find OEM Parts Online",
+          "snippet": "Price $7.59. Ref # 23. Part # 267000757. Description Stainless Steel Impeller Ass'y (replaces 267000648). #Req 1. Price $391.99. Ref # 24. Part # 2710"
+        },
+        {
+          "url": "https://www.ebay.com/itm/365866754681",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "10-15 Sea-Doo GTR 215 Impeller Prop 267000648",
+          "snippet": "10-15 Sea-Doo GTR 215 Impeller Prop 267000648 ; Condition Description. “Cosmetic Wear As Shown In Photos - Us...” ; Quantity. 1 available ; Item numbe"
+        },
+        {
+          "url": "https://www.alcoagoodtimes.com/Shop-Online/View-Parts-Diagrams/sea-doo/watercraft/2012/gtr-215/05-pump/e9e8f0c9-4ef5-4182-bbc1-4ac67fa36a71",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "View OEM Parts Diagrams Online",
+          "snippet": "Price $8.99. Ref # 23. Part # 267000757. Description Stainless Steel Impeller Ass'y (replaces 267000648). #Req 1. Price $391.99. Ref # 24. Part # 2710"
+        },
+        {
+          "url": "https://www.kimpex.com/en-ca/products/marine/propellers/pwc-propellers/solas-impeller-fits-sea-doo",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Solas Impeller Fits Sea-doo",
+          "snippet": "Supplier number :SRZ-CD-15/20A. Kimpex catalog number :752001. OEM number :267000648 (See more) ..."
+        },
+        {
+          "url": "https://suncoastcyclesports.com/sea-doo/?page=5&srsltid=AfmBOooFKpp138g89IMBpa0bgW5uMX-BMloslHuxzWIhVetrsuOyNMP3",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-doo Personal Watercraft Used Parts | Spark GTX GTI RXP",
+          "snippet": "... 267000648 · Add to Cart · 10-15 Sea-Doo GTR 215 Impeller Prop 267000648. $119.93. MSRP: $164.38. Save $44.45. Cosmetic Wear As Shown In ..."
+        },
+        {
+          "url": "https://www.happyskipper-usa.com/product/solas-impeller-fits-sea-doo-47990/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Solas Impeller Fits Sea-doo",
+          "snippet": "OEM number :267000648 (See more). Related products. Sale! MARINE. Sierra Impeller 18-3006 Fits OMC. $41.99 Original price was: $41.99. $12.60 Current "
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "278003606",
+      "timestamp": "2026-01-15T04:00:56.213308",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1739,
+        "response_size": 3695
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1441,
+        "response_size": 3499
+      },
+      "serper_results": 19,
+      "filtered_count": 16,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://foxpowersportsstore.com/products/sea-doo-new-oem-mechanical-reverse-calibrated-actuator-278003606?srsltid=AfmBOoqKrsPQj9yChIwSL3Nu-Rxe9euh_KZ6f8EuEk6oWShJfHYdVSjJ",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005004162257190.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/For-Jetski-seadoo-GTX-GTS-RXP_1601009427340.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 2.27,
+          "unit": "kg",
+          "kg": 2.27,
+          "url": "https://www.amazon.ca/SEA-DOO-SPARK-CALIBRATED-ACTUATOR-278003606/dp/B075VCVDS5"
+        },
+        {
+          "value": 8.0,
+          "unit": "lb",
+          "kg": 3.6287,
+          "url": "https://osdparts.com/index.php?main_page=product_info&cPath=577_600&products_id=15294"
+        },
+        {
+          "value": 6.0,
+          "unit": "lb",
+          "kg": 2.7216,
+          "url": "https://business.walmart.com/ip/Sea-Doo-New-OEM-Mechanical-Reverse-Calibrated-Actuator-278003606/881826856"
+        }
+      ],
+      "pending_urls_count": 16,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/seadoo-ibr-actuator/s?k=seadoo+ibr+actuator",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Seadoo Ibr Actuator",
+          "snippet": "More like this. Sea-Doo New OEM Mechanic Reverse Actuator, 278003606. Add to cart."
+        },
+        {
+          "url": "https://www.amazon.ca/SEA-DOO-SPARK-CALIBRATED-ACTUATOR-278003606/dp/B075VCVDS5",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "new oem sea-doo 2016 gti gtr gts gtx rxp rxt wake spark ibr ...",
+          "snippet": "NEW OEM SEA-DOO 2016 GTI GTR GTS GTX RXP RXT WAKE SPARK IBR CALIBRATED ACTUATOR 278003606 in Spark Plugs ... Item Weight, ‎2.27 kg. Additional Informa"
+        },
+        {
+          "url": "https://www.partzilla.com/product/sea-doo/278003606?srsltid=AfmBOorGRWJWS9QM62NTT2n9vG2kaa-PL4KFqCdmstjPQweBNtpbqmwK",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SEA-DOO OEM ACTUATOR CALIBRATED - 278003606",
+          "snippet": "SEA-DOO OEM ACTUATOR CALIBRATED. Part #: 278003606. Selected Option: SEA-DOO OEM ACTUATOR CALIBRATED. Add to list. $829.99. See Full Details. In Stock"
+        },
+        {
+          "url": "https://bms-racing.com/collections/accessories/products/sea-doo-new-oem-mechanical-reverse-calibrated-actuator-278003606",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo New OEM Mechanical Reverse Calibrated ...",
+          "snippet": "Sea-Doo New OEM Mechanical Reverse Calibrated Actuator, 278003606. 278003606. $787.49. Pay over time with Affirm. See if you qualify at checkout."
+        },
+        {
+          "url": "https://www.ebay.com/itm/157220125490",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "B SEA-DOO OEM ACTUATOR CALIBRATED | 278003606",
+          "snippet": "B SEA-DOO OEM ACTUATOR CALIBRATED | 278003606 · Buy It Now · Add to cart. Adding to your cart · Make offer · Add to Watchlist ..."
+        },
+        {
+          "url": "https://www.walmart.com/ip/Sea-Doo-New-OEM-Mechanical-Reverse-Calibrated-Actuator-278003606/1772736228",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo New OEM Mechanical Reverse Calibrated ...",
+          "snippet": "Buy Sea-Doo New OEM Mechanical Reverse Calibrated Actuator, 278003606 at Walmart ... Price when purchased online. Add to cart. How you'll get this ite"
+        },
+        {
+          "url": "https://brtparts.store/products/seadoo-ibr-module-repair-service-14-20-spark-rxp-rxt-gti-gtr-gtx-278003606",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SeaDoo iBR Module 14-24 SPARK,RXP,RXT, GTI,GTR, ...",
+          "snippet": "SeaDoo iBR Module 14-24 SPARK,RXP,RXT, GTI,GTR,GTX, 278003606 (Mail in service only). Regular price: $425.00. Regular price: $899.99 ..."
+        },
+        {
+          "url": "https://www.vipcycle.com/sea-doo-actuator-2019-gtr-230-278003606/?srsltid=AfmBOopZLIWAxU-1IqNWoas0pas6xgNOlrj7sm0WcQcL7y71iNliYQAx",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo Actuator 2019 GTR 230 278003606",
+          "snippet": "Sea-Doo Actuator 2019 GTR 230 278003606 ; MSRP: $966.22 ; Sale price ; You save $323.68."
+        },
+        {
+          "url": "https://pwcparts.com/pwcparts-replacement-ibr-module-mechanical-reverse-calibrated-actuator-278003606/?srsltid=AfmBOorN7KOAsxUcB2QbPfrn7nVETYX_1Oh02Ymk9n_z8-B6I5N9P6hg",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "PWCParts Replacement iBR Module Mechanical Reverse ...",
+          "snippet": "PWCParts Replacement iBR Module Mechanical Reverse Calibrated Actuator 278003606 ; SKU: 278003606 ; Availability: USUALLY SHIPS IN 24 HOURS ; Shipping"
+        },
+        {
+          "url": "https://www.ebay.com/itm/286917740045",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SEA-DOO OEM ACTUATOR CALIBRATED - #278003606",
+          "snippet": "Condition. New ; Quantity. 4 available ; Item number. 286917740045 ; Brand. Sea-Doo ; Manufacturer Part Number. 278003606 ..."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "706001373",
+      "timestamp": "2026-01-15T04:00:56.387892",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1119,
+        "response_size": 4483
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1329,
+        "response_size": 4020
+      },
+      "serper_results": 20,
+      "filtered_count": 14,
+      "rejected_count": 6,
+      "rejected_reasons": [
+        {
+          "url": "https://www.ebay.com/itm/146874308632?epid=11015360498&itmmeta=01K6T003GWTZBGMY59C221PV51&hash=item2232641818:g:rB0AAeSwFb5o4fVk&itmprp=enc%3AAQAKAAAA4MHg7L1Zz0LA5DYYmRTS30kxRLGuYKzW1nVTojGHtfkxrr1UJBHuqWhUBlygQK3PniFEplvI%2BJXy0wU%2FXxahgk8SUIqkpX6vUF3SX9a%2BOm20NaUZsDdgMzqAsZ0lZnfnszGv%2BQsNtKdDy0iKC6R03YSTi%2FR28rSoIQehA8GyAjKOy79yRoWYwX9FlKZ2oeLSh7kmGxrjTFh8Zapm%2BrWSBEr9RjDpZRYk%2Bejugptfd1BUHpjLrfiH5VSOsNt5NKRhWNwcLqgN%2B5dFzpsW6K3Sa6Ovlqf6pG0j4ksEUDFf9rpX%7Ctkp%3ABk9SR8y4gMC2Zg",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/706001373/s?k=706001373",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.everythingcanamoffroad.com/can-am-maverick-x3-trailing-arm-rear-control-radial-joint-by-high-lifter-54-96228.html?srsltid=AfmBOor9ZGttfLhqYJS33CDxkiiT4mqQd2aQU0_kF0Ro3WIoJ7ex85Lb",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.superatv.com/up-and-running-can-am-maverick-x3-trailing-arm-spherical-bearing",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.highlifter.com/maintenance-service/54-96228.asp?srsltid=AfmBOorJG-2hI_zZRMFt0eUphhV2ihE-o6Ovm5DOJsXKvH_AlCm6UTE_",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/147039482591?chn=ps&mkevt=1&mkcid=28&google_free_listing_action=view_item",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 42.0,
+          "unit": "lb",
+          "kg": 19.0509,
+          "url": "https://oxshare.com/products/can-am-gear-rail-mount-by-kolpin-715001422/206542717/"
+        }
+      ],
+      "pending_urls_count": 13,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.ca/Can-Am-Maverick-2013-2023-Trailing-706001373/dp/B0CGMHLB9J",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Maverick X3 (2013-2023) Trailing Arm Radial ...",
+          "snippet": "Can-Am Maverick X3 (2013-2023) Trailing Arm Radial Joints 706001373 (PAIR) in Trailing Arms ... item-weight, 15 Ounces. Fit Type, Vehicle Specific Fit"
+        },
+        {
+          "url": "https://www.partzilla.com/product/can-am/706001373?srsltid=AfmBOoo5xzAtPynvR2z2l0l25B8LBqIH_JhaNjgTlW__RHcOgRym3f93",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "CAN-AM OEM RADIAL JOINT - 706001373",
+          "snippet": "CAN-AM OEM RADIAL JOINT. Part #: 706001373. Selected Option: CAN-AM OEM RADIAL JOINT. Add to list. $52.99. Guaranteed product fitment; Exact OEM part "
+        },
+        {
+          "url": "https://can-am-shop.brp.com/off-road/us/en/radial-joint-706001373.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Radial Joint 706001373 - Can-Am Off-Road Shop's - BRP",
+          "snippet": "Radial Joint. Add to wish list. SKU. 706001373. $52.99 USD. Terms and conditions. Close. Add to cart. How to get it? Delivery. In stock. Check deliver"
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/radial-joint-by-can-am-706001373?srsltid=AfmBOoqW62r8YnSYcWXIJ1e_l6ozW5V9RwoIbjPoyOnLVGrnvTTj_VEz",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Radial Joint #706001373 - OEM Parts Witchdoctors",
+          "snippet": "Shop genuine Can-Am Radial Joint #706001373 for UTV, SXS & ATV. Quality assured parts, expert advice, fast shipping. Order now!"
+        },
+        {
+          "url": "https://utvraceshop.com/products/can-am-x3-oem-trailing-arm-radial-joint?srsltid=AfmBOorwQCkBizpa1gc6VwGMU7Xr-8mgUL-E_R3i4Sa4FKgOe-Mk-z2n",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can AM X3 OEM Trailing Arm Radial Joint - 706001373",
+          "snippet": "Can AM X3 OEM Trailing Arm Radial Joint - 706001373. Regular price $52.99 ... United States. Ascension Island. Andorra."
+        },
+        {
+          "url": "https://www.walmart.com/ip/Can-Am-706001373-OEM-Radial-Joint-2013-2024-Maverick-X3-MAX-Turbo-R-1000/622587417",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am 706001373 OEM Radial Joint 2013-2024 ...",
+          "snippet": "Can-Am 706001373 OEM Radial Joint 2013-2024 Maverick X3 MAX Turbo R 1000 ; Shipping. Arrives Jan 9. Free ; Arrives by Fri, Jan 9 ; OEM Part: OEM Can-A"
+        },
+        {
+          "url": "https://www.ebay.com/itm/286875847598",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "706001373 OEM Can-Am RADIAL JOINT, 2 Piece",
+          "snippet": "706001373 OEM Can-Am RADIAL JOINT, 2 Piece ... 4 interest-free payments of $16.50 available with 4 interest-free payments of $16.50 available with Kla"
+        },
+        {
+          "url": "https://www.ebay.com/itm/314896138616",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Trailing Arm Rear Control Radial Joint for Can-Am ...",
+          "snippet": "Alloy Steel, Heat Treated, Oil Coated, Teflon Lined. Replaces orig. equipment Part# 706001373 ... PACKAGE WEIGHT, 0.5000. PACKAGE WIDTH, 4.00. PART TY"
+        },
+        {
+          "url": "https://www.quad-logic.com/shop/can-am-maverick-parts-and-accessories/steering-can-am-maverick/maverick-x3-trailing-arm-radial-joints-and-circlips/?srsltid=AfmBOornSILbxrTd3SbD7lYWqEQr78HR5TSY8nVR521sKEUJkp8pyUwT",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Maverick X3 Trailing Arm Radial Joints and Circlips",
+          "snippet": "Replaces Can-Am numbers 293370093 and 706001373. FITS THE FOLLOWING MODEL(S): ... Weight, N/A. Dimensions, N/A. SELECT YOUR PARTS. JOINT & CIRCLIP KIT"
+        },
+        {
+          "url": "https://sxsconnection.com/products/can-am-oem-radial-joint-706001373",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "CAN-AM OEM RADIAL JOINT | 706001373",
+          "snippet": "... manufacturer CAN-AM sku 706001373 Can-Am 2023 Maverick X3 DS Turbo ... weight\":907,\"compare_at_price\":null,\"inventory_management\":\"shopify ..."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "5143629-067",
+      "timestamp": "2026-01-15T04:00:57.828360",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1174,
+        "response_size": 3997
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1668,
+        "response_size": 3736
+      },
+      "serper_results": 19,
+      "filtered_count": 16,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://mojomotosport.com/products/up-running-polaris-ranger-replacement-wheel-hub?srsltid=AfmBOoq6k-r7SLVgUp9pQRDqkOnwxGfI8zY2saZd0rSz1i1W0pPor86L",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://r1industriesoffroad.com/products/polaris-ranger-replacement-wheel-hub?srsltid=AfmBOoq5n6VixVQTYDOlb4y3IieJoXIrlK7SkdBB4Yyf-MLbAAVjFptF",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://r1industriesoffroad.com/products/polaris-rzr-replacement-wheel-hub?srsltid=AfmBOop9jisv2XoLoEPHwyUW8hxoz7N1CuZfKCllTb4v4_yUPvrSpZ9k",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.0,
+          "unit": "kg",
+          "kg": 1.0,
+          "url": "https://puntovolkswagen.com.ec/Wheel-Axle-Hub-Kit-W-Bearing-Fits-Polaris-RZR-800-RZR-S-800-Rzr/541155"
+        }
+      ],
+      "pending_urls_count": 15,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Polaris-Wheel-Black-Genuine-5135113-067/dp/B084JF8ZQH",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris HUB-WHEEL,REAR,MACH,BLK [FROM 10/31/22] ...",
+          "snippet": "Buy Polaris HUB-WHEEL,REAR,MACH,BLK [FROM 10/31/22], Genuine OEM Part 5143629-067, Qty 1: Wheel Hubs - Amazon.com ✓ FREE DELIVERY possible on eligible"
+        },
+        {
+          "url": "https://www.polaris.com/en-us/off-road/ranger/shop-parts/5135/5143629-067/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Rear Wheel Hub, Machined, Black [From 10/31/22], Part ...",
+          "snippet": "Rear Wheel Hub, Machined, Black [From 10/31/22], Part 5143629-067. Item #: 5143629-067. Replacement for #: 5135113-067. $59.99 USD. Pay over time with"
+        },
+        {
+          "url": "https://powersportsauthority.com/products/2006-2019-polaris-ranger-400-800-xp-oem-mach-black-rear-wheel-hub-5143629-067",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2006-2026 Polaris Ranger 400 800 XP OEM Mach Black ...",
+          "snippet": "2006-2026 Polaris Ranger 400 800 XP OEM Mach Black Rear Wheel Hub 5143629-067 ... Regular price Sale price $59.99 USD. Unit price / per. Sale Sold out"
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/wheel-hub-rear-machined-black-by-polaris-5143629-067?srsltid=AfmBOopyTRhwg90LRnggbdKJXqtjl8ALIHUgX6VI9DnqWdnhPMDN_whq",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Genuine Polaris OEM 5143629-067 for UTVs & ATVs ...",
+          "snippet": "Unleash Unrivaled Performance: Genuine OEM Polaris Off-Road Wheel Hub Rear Machined Black Part # 5143629-067 - Available at Witchdoctors.com. Is your "
+        },
+        {
+          "url": "https://www.ebay.com/itm/146941561298",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris 5143629-067 Rear Wheel Hub MACH Black RZR ...",
+          "snippet": "Polaris 5143629-067 Rear Wheel Hub MACH Black RZR Ranger 900 570 800 500 700 400 ; Returns. Accepted within 60 days. Seller pays return shipping ; Top"
+        },
+        {
+          "url": "https://www.ebay.com/itm/146578263096",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2010 Polaris RANGER EV 4X4 OEM Rear Wheel Hubs & ...",
+          "snippet": "2010 Polaris RANGER EV 4X4 OEM Rear Wheel Hubs & Rotors 5143629-067. 5.04 product ratings."
+        },
+        {
+          "url": "https://www.motosportsinc.com/Shopping/OEM-Parts-Finder/polaris/utility-vehicles/2026/intl-ranger-ms-570-eu-tractor-r26mae57f1-c1-c9-e1-e9/wheels-rear-steel-r26mae57f1c1e1-c733142/b3135064-c55a-4245-817d-ff521e98153a",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Parts Finder",
+          "snippet": "Contact us for more information. #Req 1. Price Call for Information. Ref # 10. Part # 5143629-067. Description HUB-WHEEL,REAR,MACH,BLK. #Req 1. Price "
+        },
+        {
+          "url": "https://www.ebay.com/itm/286810432305",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2011 Polaris Ranger 800 Oem Rear Wheel Hub 5143629-067 ...",
+          "snippet": "2011 Polaris Ranger 800 Oem Rear Wheel Hub 5143629-067 XP4.1. EBAYS CERTIFIED USED PARTS WAREHOUSE."
+        },
+        {
+          "url": "https://r1industriesoffroad.com/products/polaris-ranger-replacement-wheel-hub?srsltid=AfmBOooQkr9m7dEYcnspnRZpRY6-YE6eZFreTk6rGWnOkOy7cqTQS4jw",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris Ranger Replacement Wheel Hub",
+          "snippet": "... 5143629-067, 5137387-067, 5142964-067; Material: Cast aluminum; Weight: Lightweight yet durable; Dimensions: Designed for a precise fit; Bolt Patt"
+        },
+        {
+          "url": "https://www.ebay.com/itm/157104475068",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Caltric 2 Rear Wheel Hub with Bearing and Bolt ...",
+          "snippet": "Part Numbers: Bearings: 3514635, 3585502, 3514917, Wheel Hubs: 5135113, 5135113-067, 5135113-458, 5135113-463, 5143629-067, Bolts: 7518378 ... Item We"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "512061233",
+      "timestamp": "2026-01-15T04:00:58.393917",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1394,
+        "response_size": 3781
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1599,
+        "response_size": 3155
+      },
+      "serper_results": 18,
+      "filtered_count": 18,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 2.6,
+          "unit": "lb",
+          "kg": 1.1793,
+          "url": "https://www.liberia.ubuy.com/product/JUHYYTLH8-brp-512061233-ski-doo-fuel-injector"
+        }
+      ],
+      "pending_urls_count": 18,
+      "pending_urls": [
+        {
+          "url": "https://www.ebay.com/itm/365825540432",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "New Ski-Doo OEM Fuel Injector Part # 512061233",
+          "snippet": "This fuel injector is a direct replacement part with the manufacturer part number 512061233 and is not a custom bundle. Additionally, it is important "
+        },
+        {
+          "url": "https://ski-doo-shop.brp.com/ca/en/fuel-injector-512061233.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Fuel Injector 512061233 - Snowmobile | Ski-Doo® Official Store",
+          "snippet": "Fuel Injector. Add to wish list. SKU. 512061233. $459.99 CAD. Terms and conditions. Close. How to get it? Secured Payment. 30 days return policy. Back"
+        },
+        {
+          "url": "https://www.ebay.com/itm/406239847054",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "BRP 512061233 Fuel Injector Renegade GTX Tundra 600 800R ...",
+          "snippet": "Find many great new & used options and get the best deals for BRP 512061233 Fuel Injector Renegade GTX Tundra 600 800R 550F 50th 154in SP at the best "
+        },
+        {
+          "url": "https://fixmytoys.com/products/brp-512061233?srsltid=AfmBOoowO_YoezCl5y5wpjYtzbWsaQs016xdDS_LDATk7gOpCN-PUL0Y",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "BRP 512061233 Fuel Injector Renegade GTX Tundra 600 ...",
+          "snippet": "Genuine OEM BRP Fuel Injector Renegade GTX Tundra GSX 512061233 BRP Fuel ... Price: Sale price$350.95. /. Quantity: Free Shipping* Ships same day if ."
+        },
+        {
+          "url": "https://www.fortkentpowersports.com/Parts/OEM-Parts-Finder/lynx/snowmobiles/2012/xtrim-commander-600-e-tec/01-cylinder-and-injection-system/b56b3182-f31c-4263-ba0d-45c266b23824",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Fiche | Parts Diagrams 2012 LYNX Snowmobiles",
+          "snippet": "Price $1.15. Ref # 12. Part # 420430930. Description Gasket. #Req 2. Price $4.99. Ref # 13. Part # 512061233. Description Fuel Injector Part note: Inc"
+        },
+        {
+          "url": "https://www.skidooparts.com/oemparts/a/ski/500b8d4bf87002314436b1e6/engine-600hoetec",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2011 Ski-Doo Renegade X 600HO ETEC Engine 600Hoetec",
+          "snippet": "Shop online for OEM Engine 600Hoetec parts that fit your 2011 Ski-Doo ... 512060649 512061233. $339.99. 6. Gasket. 420430930. $4.99. 7. Torx Flange Sc"
+        },
+        {
+          "url": "https://www.motosportsinc.com/Shopping/OEM-Parts-Finder/ski-doo/snowmobiles/2010/grand-touring-le-600ho-etec/01-engine-and-engine-support-600ho-etec/94fd6c09-8925-41e7-b272-50882685fa3d",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Parts Finder",
+          "snippet": "Contact us for more information. #Req @. Price Call for Information. Ref # 8b ... Price $1.25. Ref # 6. Part # 512061233. Description Fuel Injector As"
+        },
+        {
+          "url": "https://www.ronniesmailorder.com/oemparts/a/ski/601af8dc87a8660928017a7a/cylinder-and-injection-system",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2009 Ski-Doo MX Z X 600 H.O. ETEC Cylinder And ...",
+          "snippet": "Shop online for OEM Cylinder And Injection System parts that fit your 2009 Ski ... 512061233. $339.99. 14. Crush Ring. 420827330 415129497. $7.99. 15."
+        },
+        {
+          "url": "https://www.skidoopartshouse.com/oemparts/a/ski/500b7277f87002314436a7c2/engine-600hoetec",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2012 Ski-Doo MXZ X 600HOETEC Engine 600Hoetec",
+          "snippet": "Shop online for OEM Engine 600Hoetec parts that fit your 2012 Ski-Doo ... 512060649 512061233. $339.99. 2. Gasket. 420430930. $4.99. 3. Torx Flange Sc"
+        },
+        {
+          "url": "https://www.skidooparts.com/oemparts/a/ski/500b8f29f87002314436b29a/cylinder-and-injection-system",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2011 Ski-Doo Skandic WT 600HO ETEC Cylinder And ...",
+          "snippet": "Shop online for OEM Cylinder And Injection System parts that fit your 2011 Ski ... 512060649 512061233. $339.99. 14. Crush Ring. 415129497. $7.99. 15."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "860201728",
+      "timestamp": "2026-01-15T04:00:58.600686",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1310,
+        "response_size": 3848
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1252,
+        "response_size": 3691
+      },
+      "serper_results": 20,
+      "filtered_count": 14,
+      "rejected_count": 6,
+      "rejected_reasons": [
+        {
+          "url": "https://sudrecruiting.com/itm/Mount-Ice-Scratchers-For-Ski-Doo-Replaces-OEM/993709",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.amazon.com/ski-doo-ice-scratchers/s?k=ski+doo+ice+scratchers",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/376569866484",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.dootalk.com/threads/brp-rail-mount-ice-scratchers-for-55.1633632/",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/397188208577",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-detail/860201728-New-Spring-Style-Rail-Mount_1600973504041.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 14,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Jiawu-860201728-Strength-Practical-Scratchers/dp/B0F5HSBCMF",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Jiawu 860201728, High Strength Prevent Ice Buildup 20PCS ...",
+          "snippet": "Buy Jiawu 860201728, High Strength Prevent Ice Buildup 20PCS Practical Rail Mount Ice Scratchers for 600HO 800R 600R Summit: Replacement Parts - Amazo"
+        },
+        {
+          "url": "https://www.amazon.com/POCREATION-Scratchers-Scratcher-Compatible-2008-2020/dp/B0DD7X7S8X",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "POCREATION Rail Ice Scratchers Kit, Spring ...",
+          "snippet": "POCREATION Rail Ice Scratchers Kit, Spring Ice Scratcher with Reverse Compatible Ski Doo 600 600HO 2008-2020 860201728 ... Item Weight, ‎1.45 pounds. "
+        },
+        {
+          "url": "https://www.amazon.com.be/-/en/860201728-Premium-Scrapers-860201140-Chassis/dp/B0CPHTY7G9",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "860201728 860201728 Premium Metal Spring Rail Mount ...",
+          "snippet": "860201728 860201728 Premium Metal Spring Rail Mount Ice Scrapers 20 Pieces ... Item Weight, ‎660 g. Package Dimensions, ‎29 x 10 x 5 cm; 660 g. Item m"
+        },
+        {
+          "url": "https://www.amazon.com/860201728-Spring-Style-Snowmobile-Scratchers/dp/B0FND6LC17",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "860201728 Spring Style Rail Mount Kit Fits for Snowmobile Ice ...",
+          "snippet": "860201728 Spring Style Rail Mount Kit Fits for Snowmobile Ice Scratchers ... Item Weight ... Product specifications. Product Dimensions, ‎1 x 1 x 1 in"
+        },
+        {
+          "url": "https://www.ebay.com/itm/286252890044",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SKI-DOO OEM Rail Ice Scratchers 860201728",
+          "snippet": "SKI-DOO OEM Rail Ice Scratchers 860201728 ; Condition. New ; Quantity. 2 sold. 8 available ; Item number. 286252890044 ; Brand. Ski-Doo ; Manufacturer"
+        },
+        {
+          "url": "https://ski-doo-shop.brp.com/us/en/rail-ice-scratchers-860201728.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Rail Ice Scratchers & Fight the Cold",
+          "snippet": "Rail Ice Scratchers. Add to wish list. SKU. 860201728. $127.99 USD."
+        },
+        {
+          "url": "https://www.ebay.com/itm/397212886697",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Spring Style Rail Mount Ice Scratchers for Ski-Doo ...",
+          "snippet": "OEM Spring Style Rail Mount Ice Scratchers for Ski-Doo Replaces 860201728 ; Buy · /ea$25.64 each ; Buy · /ea$23.59 each ; Buy · /ea$23.08 each ; Buy ·"
+        },
+        {
+          "url": "https://clinicadentalrociomontero.com/Ski-Doo-Rail-Mount-Ice-Scratchers-Direct-Replacement-For-OEM-r-460702",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Fits REV G4, XM & XP Models Skidoo Ice Scratchers",
+          "snippet": "Designed as a direct replacement for Ski-Doo OEM part 860201728 (also replaces 860201140 & 860201761), they fit perfectly on REV G4, REV-XM, and REV-X"
+        },
+        {
+          "url": "https://lionparts.com/products/spi-spring-style-rail-mounted-ice-scratcher-sm-12597?srsltid=AfmBOor06LtDU9fh-hum83MY_D36xXaXtgop9L514jAKMM5VoiDLZh1l",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "SPI Spring Style Rail Mounted Ice Scratcher SM-12597 ...",
+          "snippet": "Direct replacement for Ski-Doo OEM# 860201728 but also replaces 860201140 & 860201761; Made in Taiwan; Fits REV G4, REV-XM & REV-XP chassis Summit mod"
+        },
+        {
+          "url": "https://www.ebay.com/itm/197720140269",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Spring Style, Rail Mount Ice Scratchers for Ski-Doo Replaces ...",
+          "snippet": "$22.94 each. Buy 6$22.94/ea$22.94 each. Buy ... Direct replacement for Ski-Doo OEM# 860201728 but also replaces 860201140 & 860201761 ... If you purch"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "515178038",
+      "timestamp": "2026-01-15T04:01:00.176594",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1179,
+        "response_size": 3915
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1041,
+        "response_size": 2523
+      },
+      "serper_results": 16,
+      "filtered_count": 14,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.amazon.ca/Assembly-2017-2019-Ski-Doo-Renegade-515178286/dp/B079G4DQT8",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.u-buy.com.ng/product/QK76EH9M-ski-doo-rf-dess-cord-lanyard-key-cap-switch-dess-515178286?srsltid=AfmBOorYOAiBdNQ9ZnjzpvqfQQdpum-6cXBuTVSPqrKQV2DxYMlN7zv_",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 14,
+      "pending_urls": [
+        {
+          "url": "https://www.partzilla.com/catalog/ski-doo/2017/tundra-extreme-600-ho-etec/electrical-system-all-models?srsltid=AfmBOoojX3iuIliUWT1bu3kQ5HM2aZ74Nuc0b3JVTyhryxDT_1zN7vdl",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Ski-Doo 2017 TUNDRA EXTREME 600 HO ETEC OEM ...",
+          "snippet": "Buy OEM Parts for Ski-Doo 2017 TUNDRA EXTREME 600 HO ETEC Electrical ... 515178038. In Stock. Sign in to see price. 1415, Cap 515176141. In Stock. Sig"
+        },
+        {
+          "url": "https://www.ebay.com/itm/395359023960",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Genuine Original Ski-Doo RF Cord Key Cap ... - eBay",
+          "snippet": "Find many great new & used options and get the best deals for OEM Genuine Original Ski-Doo RF Cord Key Cap Switch P/N 515178038 at the best online pri"
+        },
+        {
+          "url": "https://www.skidooparts.com/oemparts/a/ski/561bc48787a86614f0d5896c/electrical-system-1200-4-tec-package-enduro",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "4-STROKE Electrical System - 1200 4-Tec, Package Enduro",
+          "snippet": "Shop online for OEM Electrical System - 1200 4-Tec, Package Enduro ... 515178038 515178286. $84.99. 86. Key. 860201162. $70.99. 88. PROTECTOR TUBE 100"
+        },
+        {
+          "url": "https://www.ronniesmailorder.com/oemparts/a/ski/57d17fff87a866119c67b0d4/electrical-system-all-models",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2017 Ski-Doo TUNDRA - 2-STROKE - XTREME Electrical ...",
+          "snippet": "Shop online for OEM Electrical System - All Models parts that fit your ... 515178038 515178286. $84.99. 1415. Cap. 515176141. $3.09. 2000. Temperature"
+        },
+        {
+          "url": "https://www.skidoopartshouse.com/oemparts/a/ski/601b118187a86613f877334b/electrical-system",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "4-STROKE - LE-SE Electrical System",
+          "snippet": "Shop online for OEM Electrical System parts that fit your 2017 Ski-Doo ... 515178038 515178286. $84.99. 8. Key. 860201162. $70.99. 9. Visor Harness. 5"
+        },
+        {
+          "url": "https://www.foxpowersportsparts.com/oemparts/a/ski/601b118187a86613f877334b/electrical-system?srsltid=AfmBOorANuF8pqV0yVpBhrTn5g5jsjLwjqMxepWXXfiv9sGm8w_BmtdB",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2017 Ski-Doo EXPEDITION - 4-STROKE - LE-SE Electrical System",
+          "snippet": "Electrical System. Prices shown are USD. Ref#. Part. Price. Qty ... 515178038 515178286. $84.99. 8. Key. 860201162. $70.99 ... Shop OEM Parts. OEM Par"
+        },
+        {
+          "url": "https://www.suzukipart.com/oemparts/a/ski/601b0de687a8661bfc709f24/electrical-system-1200-4-tec-package-x",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "4-STROKE Electrical System - 1200 4-Tec, Package X",
+          "snippet": "Shop online for OEM ... 515178038 515178286. $84.99. 86. Key. 860201162 ... Suzuki Motorcycle and Suzuki ATV OEM Parts. WHERE AMERICA GOES FOR SUZUKI "
+        },
+        {
+          "url": "https://www.canampartsking.com/oemparts/a/ski/5a37ef2f87a8660328e2ec22/electrical-system",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2018 Ski-Doo SKANDIC 900 ACE Electrical System",
+          "snippet": "Shop online for OEM Electrical System parts that ... Electrical System. Prices shown are USD. Ref#. Part. Price. Qty ... 515178038 515178286. $84.99. "
+        },
+        {
+          "url": "https://www.powersportsdiscount.com/oemparts/a/ski/5ff65a6887a8661e286bd962/electrical-system-except-600-carb",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2016 Ski-Doo MXZ 600HO E-TEC Electrical System - Except 600 ...",
+          "snippet": "Shop online for OEM Electrical System - Except ... Electrical System - Except 600 Carb. Prices shown are USD. Ref#. Part. Price. Qty ... 515178038 515"
+        },
+        {
+          "url": "https://www.skidooparts.com/oemparts/a/ski/5a37eee187a8660328e2eb8c/electrical-system",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2018 Ski-Doo SKANDIC 600 ACE Electrical System",
+          "snippet": "Shop online for OEM Electrical System parts that fit your 2018 Ski-Doo ... 515178038 515178286. $84.99. 8. Key. 860201162. $70.99. 9. DC Outlet. 71000"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "1520836",
+      "timestamp": "2026-01-15T04:01:00.457188",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1674,
+        "response_size": 3876
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1178,
+        "response_size": 3844
+      },
+      "serper_results": 20,
+      "filtered_count": 17,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://www.amazon.com/Primary-Clutch-Bearing-Sportsman-1520836/dp/B0F8PD57JY",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005005604969684.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://www.amazon.com/Primary-Clutch-Bearing-Sportsman-1520836/dp/B0FCQPNSF2",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 8.0,
+          "unit": "lb",
+          "kg": 3.6287,
+          "url": "https://www.ubuy.tg/en/product/14K5KTX6I-polaris-one-way-clutch-bearing-sportsman-500-700-800-atv-1520836-new-oem"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/1520836-Primary-Bearing-2009%EF%BC%8CReplacement-Polaris/dp/B0F44961FQ",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "1520836 Primary Clutch One Way Bearing EBS for RZR S 800 ...",
+          "snippet": "Buy 1520836 Primary Clutch One Way Bearing EBS for RZR S 800 2009，Replacement for Polaris OEM: Bearings - Amazon.com ✓ FREE DELIVERY possible on eligi"
+        },
+        {
+          "url": "https://www.amazon.com/Primary-Bearing-Sportsman-1520836-Replacement/dp/B0F48FRZRD",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Primary Clutch One Way Bearing Fit for Ps Sportsman 500 ...",
+          "snippet": "Primary Clutch One Way Bearing Fit for Ps Sportsman 500 700 800 EBS 1520836 Replacement Parts ... Item Weight. 50 Grams. Unit Count. 1.0 Count. Number"
+        },
+        {
+          "url": "https://www.ebay.com/itm/285850287054",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris OEM Part 1520836 Asm., Clutch, Oneway, Smooth",
+          "snippet": "Polaris OEM Part 1520836 Asm., Clutch, Oneway, Smooth. This listing is based on part, price, and inventory data that is provided directly from the OEM"
+        },
+        {
+          "url": "https://www.polaris.com/en-us/off-road/sportsman/shop-parts/1520/1520836/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Clutch Assembly, Part 1520836 | Polaris Sportsman",
+          "snippet": "Clutch Assembly, Part 1520836. Item #: 1520836. $184.99 USD. Pay over time with Affirm. See if you qualify at checkout."
+        },
+        {
+          "url": "https://www.indianmotorcycle.com/en-us/shop-parts/1520/1520836/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Clutch Assembly, Part 1520836",
+          "snippet": "Clutch Assembly, Part 1520836. Item #: 1520836. $184.99 USD. Pay over time with ... We've been a leader in the powersports industry since 1954, don't "
+        },
+        {
+          "url": "https://www.ebay.com/itm/127489148994",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NEW OEM POLARIS SPORTSMAN 500 800 ONE WAY CLUTCH ...",
+          "snippet": "NEW OEM POLARIS SPORTSMAN 500 800 ONE WAY CLUTCH BEARING 1520836 · Buy It Now · Add to cart. Adding to your cart · Add to Watchlist ..."
+        },
+        {
+          "url": "https://fixmytoys.com/products/polaris-1520836?srsltid=AfmBOopus4iiaaYwj7BEVSpg9T4AQn9Dk_7iN0ti76KuBuKHdFXiUL0S",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris 1520836 One Way Smooth Drive Clutch",
+          "snippet": "Polaris 1520836 OEM Primary Clutch Assembly 2005-2015 Sportsman 500 700 800. PolarisSKU: 12POL_1520836. Price: ... Buy with. More payment options. Thi"
+        },
+        {
+          "url": "https://mxlocker.com/product/new-pure-polaris-sportsman-800-x2-touring-rzr-800-s-oem-one--xcdJV",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NEW PURE POLARIS SPORTSMAN 800 X2 TOURING ...",
+          "snippet": "Fits the following Vehicles: ; 2006, SPORTSMAN 700 EFI, A06MH68AQ, DRIVE CLUTCH and MOUNTING - A06MH68AQ/AT/AX/AY/AZ, 1520836 ; 2006, SPORTSMAN 800 EF"
+        },
+        {
+          "url": "https://momentostream.com/One-Way-Bearing-EBS-For-Polaris-RZR-S-800-2009-OEM-972294",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Primary Clutch One-Way Bearing (EBS) For Polaris RZR S ...",
+          "snippet": "Primary Clutch One-Way Bearing (EBS) For Polaris RZR S 800 (2009) - OEM #1520836 ... Get it delivered as soon as today. Schedule your delivery in chec"
+        },
+        {
+          "url": "https://www.temu.com/-clutch-needle-bearing-for--rzr-800-s-2009--700-800-2005-2014-1520836-durable-material-fits-multiple-models-g-601105052087893.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "clutch needle bearing rzr 800 s 2009",
+          "snippet": "Clutch Needle Bearing for RZR 800 S 2009 700 800 2005-2014 1520836 | Durable Material, Fits Multiple Models ; Delivery guarantee. $5.00 Credit for del"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "2410615",
+      "timestamp": "2026-01-15T04:01:00.580289",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1404,
+        "response_size": 4062
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1315,
+        "response_size": 4056
+      },
+      "serper_results": 20,
+      "filtered_count": 18,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.ebay.com/itm/146795460185",
+          "reason": "aftermarket:\\bused\\s+(part|oem|genuine)\\b"
+        },
+        {
+          "url": "https://www.amazon.ca/Caltric-compatible-Headlight-Complete-Polaris/dp/B0BCX71XP1",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.4,
+          "unit": "lb",
+          "kg": 0.635,
+          "url": "https://www.amazon.com/Caltric-compatible-Headlight-Polaris-Sportsman/dp/B0BCZC252D"
+        },
+        {
+          "value": 2.0,
+          "unit": "lb",
+          "kg": 0.9072,
+          "url": "https://www.ebay.com/itm/275401621534"
+        },
+        {
+          "value": 20.0,
+          "unit": "lb",
+          "kg": 9.0718,
+          "url": "https://fulfillment.fedex.com/en_US/html/js/editor/fckeditor/editor/filemanager/browser/default/browser.html?Type=File&GetFoldersAndFiles=582F146F98&id=6274605472&CONNECTOR=%2F%5C%2Fwr9%2Eme%2Ft%2F"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Caltric-compatible-Headlight-Polaris-Sportsman/dp/B0BCZC252D",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Caltric Front Left Right Headlight with Bulb Compatible ...",
+          "snippet": "Part Numbers: Left Headlight: 2410615, Right Headlight: 2410616; Dimensions ... 116.84 mm - 4.6 in. Item Weight: 1.4 Lb. Mounting Style: Bolted on."
+        },
+        {
+          "url": "https://www.ebay.com/itm/135598832483",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "S192 2410615 OEM Polaris Sportsman, Ranger, RZR LH ...",
+          "snippet": "S192 2410615 OEM Polaris Sportsman, Ranger, RZR LH Bumper Headlight Assembly ; Returns. Accepted within 30 days. Seller pays return shipping ; Accurat"
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/left-hand-bumper-headlight-asse-by-polaris-2410615?srsltid=AfmBOoqeoh9B5G1Es-TI6pKTtebtVrkm3uulQKbIthtEVA-gKWYbYMtg",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Left Hand Bumper Headlight Asse by Polaris",
+          "snippet": "Looking for a Left Hand Bumper Headlight Asse, OEM part # 2410615, for your Polaris UTV, side-by-side (SXS) or ATV off road vehicle? Look no further t"
+        },
+        {
+          "url": "https://www.ebay.com/itm/127456782002",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "New Genuine OEM Polaris Left Hand Bumper Headlight ...",
+          "snippet": "New Genuine OEM Polaris Left Hand Bumper Headlight Assembly 2410615 ... Quality oem gear at great price! AAA+. NEW GENUINE ... United StatesUnited Sta"
+        },
+        {
+          "url": "https://www.ebay.com/itm/156965446631",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2012 Polaris Ranger EV LSV 4X4 OEM Headlights ...",
+          "snippet": "Genuine OEM Headlights 2410615 2410616. 2012 Polaris Ranger EV LSV 4X4 ... The price may be the seller's own price elsewhere or another seller's price"
+        },
+        {
+          "url": "https://fulfillment.fedex.com/en_US/html/js/editor/fckeditor/editor/filemanager/browser/default/browser.html?Type=File&GetFoldersAndFiles=582F146F98&id=6274605472&CONNECTOR=%2F%5C%2Fwr9%2Eme%2Ft%2F",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Polaris FK1001101 Front Left & Right Headlight 2015 RZR 570 ...",
+          "snippet": "Polaris FK1001101 Front Left & Right Headlight 2015 RZR 570 2410615 OEM ; SECURITY PROTECTION. 100% Safe Shopping Guarantee ; Free Shipping. SAVE UP T"
+        },
+        {
+          "url": "https://www.ebay.com/itm/286026458005",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "19 Polaris Sportsman 570 Sp Oem Left Headlight 2410615 AP34",
+          "snippet": "Condition Description. “This headlight is in very good condi...” ; Item number. 286026458005 ; Brand. Polaris ; Manufacturer Part Number. 2410615 ; Ac"
+        },
+        {
+          "url": "https://www.ebay.com/itm/127372521613",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris Front Left & Right Headlight 2015 RZR 570 2410615 OEM",
+          "snippet": "Polaris Front Left & Right Headlight 2015 RZR 570 2410615 OEM ... I am definitely happy with the price since it was authentic and $60 dollars cheaper "
+        },
+        {
+          "url": "https://s3.amazonaws.com/Weblinks/OnlineContent/Attachments/Website/Tour_01/index.html?pano=data:text%2Fxml,%3Ckrpano%20onstart=%22loadpano(%27%2F%5C%2Fp6.pics%2Fp%2F11763542086%27)%3B%22%3E%3C/krpano%3E",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris FK1001101 Front Left & Right Headlight 2015 RZR 570 ...",
+          "snippet": "Polaris FK1001101 Front Left & Right Headlight 2015 RZR 570 2410615 OEM · Free & Fast Shipping · 1-Year Warranty · 30-Day Easy Returns."
+        },
+        {
+          "url": "https://www.andaraphuket.com/virtualtour/silk/index.html?Type=a&pano=data:text%5C%2Fxml,%3Ckrpano%20onstart=%22loadpano(%27%2F%5C%2Fgo%2Eg0gobuy%2Eshop%2Fshop%2Fandaraphuket%2Ecom%2FU1ZVU0BUQV9AXVM%27)%3B%22%3E%3C/krpano%3E",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Believe It Shimmer Jumpsuit Instant 95% Discount ...",
+          "snippet": "... Polaris FK1001101 Front Left & Right Headlight 2015 RZR 570 2410615 OEM. (158). $53.99 $172.99 -69%. Add to Cart · 5'Hx16\"W Tower Pencil Pine ..."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "715003585",
+      "timestamp": "2026-01-15T04:01:02.022493",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1380,
+        "response_size": 3822
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1387,
+        "response_size": 3200
+      },
+      "serper_results": 18,
+      "filtered_count": 18,
+      "rejected_count": 0,
+      "rejected_reasons": [],
+      "weights_extracted": [
+        {
+          "value": 3.9,
+          "unit": "kg",
+          "kg": 3.9,
+          "url": "https://www.amazon.sg/Can-Am-Hd4500-Cable-Winch-715006416/dp/B07WK9PPF7"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.sg/Can-Am-Hd4500-Cable-Winch-715006416/dp/B07WK9PPF7",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Can-Am New OEM Can-Am Hd4500 Wire Cable Winch ...",
+          "snippet": "Item Weight, ‎3.9 kg. Additional ... Maverik X3: Winch Electrical Harness (715003585) and a Front Pre-Runner bumper are required for installation."
+        },
+        {
+          "url": "https://www.partzilla.com/product/can-am/715006416?srsltid=AfmBOoo4NVgJu0Fde5VdMwp3Merr7Q8s6suTnguDqJYm19HI_5aHmwJz",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "CAN-AM OEM CAN-AM HD 4500 WINCH - 715006416",
+          "snippet": "Winch Electrical Harness (715003585) and a Front Pre-Runner Bumper or X mr/X rc Front Bumper are required for installation. See Full Details. In Stock"
+        },
+        {
+          "url": "https://www.ebay.com/itm/355079453153",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Sea-Doo OEM Part 715003585 Winch Electrical Harness",
+          "snippet": "Sea-Doo OEM Part 715003585 Winch Electrical Harness. This listing is based on part, price, and inventory data that is provided directly from the OEM."
+        },
+        {
+          "url": "https://can-am-shop.brp.com/off-road/us/en/winch-electrical-harness-can-am-715003585.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Winch Electrical Harness - Can-Am Off-Road Shop's - BRP",
+          "snippet": "Winch Electrical Harness Can-Am. Add to wish list. SKU. 715003585. $160.49 USD. Terms and conditions. Confirm selection Add vehicle. Add a vehicle to "
+        },
+        {
+          "url": "https://thepartslodge.com/products/can-am-winch-electrical-harness-715003585?srsltid=AfmBOoqhACmE4gHftPN9jQI0Um-AJgUwLNqw1p4VoFFO9AXnCeMu2SvQ",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-am Winch Electrical Harness 715003585",
+          "snippet": "OEM REPAIR PARTS · LODGE MERCH · HOME · ALL IN STOCK · HELMETS ... Can-am Winch Electrical Harness 715003585. Only 1 left. SKU: 715003585. (0). Regula"
+        },
+        {
+          "url": "https://mxlocker.com/product/can-am-new-oem-utv-electrical-winch-harness-maverick-x3-7150-aKcqQ",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am New OEM UTV Electrical Winch Harness ...",
+          "snippet": "Can-Am New OEM UTV Electrical Winch Harness Maverick X3 715003585 Description ... New. Buy It Now Add to cart. Make an offer. To ensure this part fits"
+        },
+        {
+          "url": "https://www.ebay.com/itm/205861961745",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "New BRP OEM CAN-AM 715003585 Winch Electrical Harness ...",
+          "snippet": "New BRP OEM CAN-AM 715003585 Winch Electrical Harness Genuine Parts Maverick ; eBay Money Back Guarantee. Get the item you ordered or your money back."
+        },
+        {
+          "url": "https://www.walmart.com/ip/Can-Am-New-OEM-UTV-Electrical-Winch-Harness-Maverick-X3-715003585/191966295",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am New OEM UTV Electrical Winch Harness, ...",
+          "snippet": "Buy Can-Am New OEM UTV Electrical Winch Harness, Maverick X3, 715003585 at Walmart.com."
+        },
+        {
+          "url": "https://www.ebay.com/itm/267509957267",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am OEM Part 715003585 Winch Electrical Harness",
+          "snippet": "Can-Am OEM Part 715003585 Winch Electrical Harness. This listing is based on part, price, and inventory data that is provided directly from the OEM."
+        },
+        {
+          "url": "https://www.chapmoto.com/can-am-winch-electrical-harness-for-x3.html?srsltid=AfmBOooZeaHqDh3gnUgeqe1XjbnsMRVntI1d4rQ4bbACDdbcTiiFe1fL",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Winch Electrical Harness for X3",
+          "snippet": "Buy the Can-Am Winch Electrical Harness for X3 for only $99.99 or browse ... 715003585. Brand, Can-Am Accessories. Reviews. Q&A. No Ratings. Be the fi"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": false
+      }
+    },
+    {
+      "article": "715000550",
+      "timestamp": "2026-01-15T04:01:02.708191",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1208,
+        "response_size": 3801
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1314,
+        "response_size": 5096
+      },
+      "serper_results": 18,
+      "filtered_count": 17,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.evinrude.com/content/dam/canam-offroad/Global/MY2020/Documents/brochures/ORV_MY20_ATV_CA_EN_Final.pdf",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 15,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.ca/Can-Am-715000550-Aluminum-Tapered-Handlebar/dp/B00BDJ60GK",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am 715000550 Aluminum ATV Tapered Handlebar",
+          "snippet": "Can-Am 715000550 Aluminum ATV Tapered Handlebar in Handlebar Accessories ... Item weight. 3.95 Pounds. Manufacturer. Can-Am. SKU: 715000550; Sold Each"
+        },
+        {
+          "url": "https://www.partzilla.com/catalog/can-am/accessories/apache-track-kits/2017-and-up-apache-360-lt-track-kit/track-kit-front?srsltid=AfmBOoqcaQ-Wh9ALxDTnX0LZ8D0HTOOfy0lh4Ww0FkyxE4s5JwIcLal4",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am 2017 and up - Apache 360 LT Track Kit ...",
+          "snippet": "Buy OEM Parts for Can-Am Accessories Apache Track Kits Track Kit Front Diagram. ... 715000550. Ships in 2 to 3 days. Sign in to see price. 0, Rear Dif"
+        },
+        {
+          "url": "https://can-am-shop.brp.com/off-road/us/en/aluminum-tapered-handlebar-can-am-715000550.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Aluminum Tapered Handlebar - Can-Am Off-Road Shop's",
+          "snippet": "Aluminum Tapered Handlebar Can-Am. Add to wish list. SKU. 715000550. $127.49 USD. Terms and conditions. Confirm selection Add vehicle. Add a vehicle t"
+        },
+        {
+          "url": "https://www.ebay.com/itm/404956778682",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am New OEM Outlander Renegade ATV Aluminum ...",
+          "snippet": "Can-Am New OEM Outlander Renegade ATV Aluminum Tapered Handlebar Kit 715000550 ; Quantity. 2 sold. 5 available ; Item number. 404956778682 ; MPN. 7150"
+        },
+        {
+          "url": "https://www.ebay.com/itm/177652342473?chn=ps&mkevt=1&mkcid=28&google_free_listing_action=view_item",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am New OEM Outlander Renegade ATV Aluminum ...",
+          "snippet": "Can-Am New OEM Outlander Renegade ATV Aluminum Tapered Handlebar Kit 715000550 ; Est. delivery. Wed, Jan 7 - Mon, Jan 12. From Spokane, Washington, Un"
+        },
+        {
+          "url": "https://www.propowersports.ca/collections/can-am-atv-handlebars-mirrors?srsltid=AfmBOood45Uya7BeMFn13xJUt9rxqcplq89EOivuWn8HZMg7XmfFeUY8",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am ATV Handlebars & Mirrors",
+          "snippet": "sku: 715000550 $159.99 CAD. Mirror Kit for Handlebar Wind Deflectors sku ..."
+        },
+        {
+          "url": "https://www.fz09.org/threads/handlebar-size.915/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Handlebar Size?",
+          "snippet": "Part number that I'm ordering is 715000550 by the way- you can find them on Amazon if you type in \"Can-Am 715000550\". There was also a used set ..."
+        },
+        {
+          "url": "https://picclick.com/eBay-Motors/Parts-Accessories/ATV-Side-by-Side-UTV-Parts-Accessories/Steering-Wheels-Handlebars-Grips/Handlebars/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Handlebars",
+          "snippet": "Can-Am New OEM Outlander Renegade ATV Aluminum Tapered Handlebar Kit 715000550 - SKU#: 715000550. Outlander L & Outlander L MAX 2015. Outlander & Outl"
+        },
+        {
+          "url": "https://www.ebay.com/b/ATV-Side-by-Side-UTV-Mirror-Assemblies-for-Can-Am-Outlander-650/263125/bn_20678936",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "ATV, Side-by-Side & UTV Mirror Assemblies for Can-Am ...",
+          "snippet": "2007 CAN-AM OUTLANDER 650 HANDLEBARS 715000550. Pre-Owned · Can-Am. $70.00. or Best Offer. $40.00 shipping. S⁣p⁣o ..."
+        },
+        {
+          "url": "https://can-am-shop.brp.com/off-road/ca/en/aluminum-tapered-handlebar-can-am-715000550.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Aluminum Tapered Handlebar - Can-Am Off-Road Shop's",
+          "snippet": "Technical Specifications. Copy SKU 715000550. 7/8''- 1 1/8'' (22 mm - 28 mm) tapered handlebar made of 6061-T6 aluminum. Includes all hardware, center"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "715004450",
+      "timestamp": "2026-01-15T04:01:02.866195",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1716,
+        "response_size": 3683
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1272,
+        "response_size": 3554
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://www.aliexpress.com/item/1005005086027240.html",
+          "reason": "blocklist:aliexpress"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 5.0,
+          "unit": "lb",
+          "kg": 2.268,
+          "url": "https://business.walmart.com/ip/Can-Am-New-OEM-UTV-Rear-Pull-Plate-Tow-Recovery-Hook-Maverick-X3-715004450/776779647"
+        }
+      ],
+      "pending_urls_count": 18,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.sg/Recovery-Maverick-Accessories-Replacement-715004450/dp/B08BTLGQW7",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "ZUPARTS UTV Rear Tow Hook, Rear Pull Plate ...",
+          "snippet": "Powder Coated. OEM part number. 715004450. The rear trailer hook can offer a solid hook position in case of towing is needed; Made of rugged 3/16\" iro"
+        },
+        {
+          "url": "https://www.amazon.ca/ZUPARTS-Recovery-Maverick-Replacement-715004450/dp/B08BTLGQW7",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "ZUPARTS X3 Rear Tow Hook, Rear Pull Plate ...",
+          "snippet": "Item weight. 1.13 Kilograms. Vehicle service type. UTV. Material. Iron. Finish type. Powder Coated. OEM part number. 715004450. The rear trailer hook "
+        },
+        {
+          "url": "https://www.amazon.ca/AQXYWAZQ-Plate-Recovery-715004450-2017-2024/dp/B0D2P6L9S5",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "AQXYWAZQ X3 UTV Rear Pull Plate Tow Recovery Hook ...",
+          "snippet": "AQXYWAZQ X3 UTV Rear Pull Plate Tow Recovery Hook #715004450 For X3, X3 MAX 2017-2024 : Amazon.ca: Automotive."
+        },
+        {
+          "url": "https://www.ebay.com/itm/194615006786",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can Am Maverick X3 tow hook recovery pull plate Take Off ...",
+          "snippet": "Can Am Maverick X3 tow hook recovery pull plate Take Off OEM #715004450 ; Quantity. 1 sold. More than 10 available ; Item number. 194615006786 ; Manuf"
+        },
+        {
+          "url": "https://can-am-shop.brp.com/off-road/us/en/x-rc-x-mr-rear-tow-hook-can-am-maverick-x3-715004450.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "X rc / X mr Rear Tow Hook Can-Am Maverick X3 715004450",
+          "snippet": "X rc / X mr Rear Tow Hook Can-Am Maverick X3. Add to wish list. SKU. 715004450. $85.99 USD."
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/black-rear-attachement-hook-by-can-am-715004450?srsltid=AfmBOoofMnG7k_-rbmhL8Vo9wG3Vz1MEZaKam5pUGxkFJ-9Vg3L3fwp9",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Black Rear Attachment Hook #715004450 ...",
+          "snippet": "Shop OEM Can-Am UTV, SXS & ATV parts including the Black Rear Attachment Hook #715004450. Quality assured with fast shipping and expert advice."
+        },
+        {
+          "url": "https://www.ebay.com/itm/187794361490",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Canam X3 Rear Tow Hook/ Pull Plate 715004450",
+          "snippet": "Canam X3 Rear Tow Hook/ Pull Plate 715004450 ; new_solutions_parts (174) ; Shipping, returns, and payments · From St. George, Utah, United States ; Es"
+        },
+        {
+          "url": "https://kalemsiyasi.com/1400395/Can-Am-New-OEM-UTV-Rear-Pull-Plate-Tow-Recovery-Hook-Maverick",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am New OEM UTV Rear Pull Plate Tow Recovery ...",
+          "snippet": "Special offer Can-Am New OEM UTV Rear Pull Plate Tow Recovery Hook, Maverick X3, 715004450 - Walmart Supplies. ... Return this item within 7 days of p"
+        },
+        {
+          "url": "https://www.motosport.com/utv/oem-parts/can-am/2021/maverick-turbo-r-_-ds/06_-frame-_-system",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2021 Can-Am MAVERICK TURBO R - DS 06- Frame",
+          "snippet": "705210400 deep black, front bumper Supersedes: 705205746 (Black, Front Bumper) Price: ... 715004450 black, rear attachement hook Price: $85.99. Expect"
+        },
+        {
+          "url": "https://www.ebay.com/itm/297776335537",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Maverick Turbo XMR 64 19 Hitch Mount 715004450 ...",
+          "snippet": "Can-Am Maverick Turbo XMR 64 19 Hitch Mount 715004450 52580. 19.99. Product Details. Manufacturer Part Number, 715004450. Shipping. Our mission is to "
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "3211066",
+      "timestamp": "2026-01-15T04:01:03.889537",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1546,
+        "response_size": 3600
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1304,
+        "response_size": 6913
+      },
+      "serper_results": 20,
+      "filtered_count": 16,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://www.ebay.com/itm/127493609334",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/YUXSOUQ-3211042-3211066-Compatible-Snowmobile/dp/B0D5B7VQ26?source=ps-sl-shoppingads-lpcontext&ref_=fplfs&psc=1&smid=A3TBM8DQ3PNCAQ",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/3256810119903112.html",
+          "reason": "blocklist:aliexpress"
+        },
+        {
+          "url": "https://hightechpowersports.shop/products/extreme-duty-drive-belt-polaris-dbpo1070",
+          "reason": "aftermarket:\\breplaces\\s+oem\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.4,
+          "unit": "lb",
+          "kg": 0.635,
+          "url": "https://wahlracing.com/product/07-336-polaris-3211066-drive-belt-1-3-8-x-47-1-4-double-cog-cvt-12-cd/"
+        },
+        {
+          "value": 1.3,
+          "unit": "lb",
+          "kg": 0.5897,
+          "url": "https://business.walmart.com/ip/Polaris-3211066-OEM-Drive-Belt-Snowmobile-1996-1998-600-700-XC-XCR-SP-Ultra/582697714"
+        },
+        {
+          "value": 175.0,
+          "unit": "lb",
+          "kg": 79.3786,
+          "url": "https://www.hardcoresledder.com/threads/difference-between-polaris-belt-3211066-and-3211042.404036/"
+        }
+      ],
+      "pending_urls_count": 16,
+      "pending_urls": [
+        {
+          "url": "https://www.ebay.com/itm/396477537330",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "3211066 POLARIS OEM DRIVE BELT XCR ULTRA SPX SE",
+          "snippet": "Polaris OEM Drive Belt: Polaris Engineered Drive Belt, Part 3211066, runs cooler, has less wear and tear due to heat, does not require clutch recalibr"
+        },
+        {
+          "url": "https://www.polaris.com/en-us/shop/snowmobiles/maintenance/miscellaneous-parts/3211066/",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Snowmobile Drive Belt for select INDY Models",
+          "snippet": "Snowmobile Drive Belt for select INDY Models. Item #: 3211066. $109.99 USD. Pay over time with Affirm. See if you qualify at checkout."
+        },
+        {
+          "url": "https://www.walmart.com/ip/Polaris-3211066-OEM-Drive-Belt-Snowmobile-1996-1998-600-700-XC-XCR-SP-Ultra/582697714",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris OEM Drive Belt, Fits 1996-1998 Snowmobile 600 ...",
+          "snippet": "Genuine Polaris 3211066 OEM Drive Belt for 1996-1998 Snowmobiles. Fits models: XCR SP 600, XC 600, XCR 600, XCR 700, Ultra. Verify fitment for 1996-19"
+        },
+        {
+          "url": "https://fixmytoys.com/products/polaris-3211066?srsltid=AfmBOorRnNbfW6wUhgUk_ILuisnY_Pjyc-BOnucmBC1zSbf9xZMCEy0r",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris 3211066 Drive Belt",
+          "snippet": "Polaris 3211066 OEM Drive Belt Snowmobile 1996-1998 600 700 XC XCR SP Ultra. PolarisSKU: 12POL_3211066. Price: ... Buy with. More payment options. Thi"
+        },
+        {
+          "url": "https://www.sixity.com/dayco-hpx5013-hpx-drive-belt-for-3211067-3211070-3211049-3211066-3211045-3211042-39g4640-138-4716u3-3017205013.html?srsltid=AfmBOoq7oevxS04HIoKV3VhZ4VG0XVytr432GYm38ikyvkAD0SX9VTng",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Dayco HPX5013 HPX Drive Belt for 3211067 3211070 ...",
+          "snippet": "Dayco HPX5013 HPX Drive Belt for 3211067 3211070 3211049 3211066 3211045. Dayco. Special Price $127.07 Regular Price $181.99. In stock with free shipp"
+        },
+        {
+          "url": "https://www.ebay.com/itm/388493769451",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris Snowmobile New OEM Drive Belt, 3211066",
+          "snippet": "Polaris Snowmobile New OEM Drive Belt, 3211066 - Picture 6 of 6. Polaris Snowmobile New OEM Drive Belt, 3211066. 4.25 product ratings. ATVSNOWMOBILEPA"
+        },
+        {
+          "url": "https://pro-greenpack.com/details/Drive-Belt-Part-3211066-OEM-Replacement-For-XCR-600-700-Ultra/1055747",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris Snowmobile Drive Belt Part 3211066",
+          "snippet": "This genuine Polaris belt (part number 3211066) is engineered specifically for your sled's performance needs. It fits a bunch of classic models from 1"
+        },
+        {
+          "url": "https://thecrankshopvt.com/drive-belts",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "DRIVE BELTS",
+          "snippet": "Ultimax Belt Max1109M3 Polaris OEM 3211045/47 (Wall). MAX1109M3. $84.09 ; Ultimax Pro Belt 138-4716U4 Polaris OEM 3211031,3221042,3211066,3211070 (WAL"
+        },
+        {
+          "url": "https://www.ebay.com/itm/197500536456",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Gates G-Force 39G4620 Drive Belt for 3211066 Automatic CVT ...",
+          "snippet": "This Gates G-Force 39G4620 Automatic CVT Belt replaces Polaris 3211066, OEM parts and is perfect for replacement or a performance upgrade."
+        },
+        {
+          "url": "https://wahlracing.com/product/07-336-polaris-3211066-drive-belt-1-3-8-x-47-1-4-double-cog-cvt-12-cd/",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "07-336 Polaris 3211066 Drive Belt, 1 3/8″ x 47 1/4",
+          "snippet": "07-336 Polaris 3211066 Drive Belt, 1 3/8″ x 47 1/4″, Double Cog, CVT (12″ CD) ... Weight, 1.4 lbs. Related products. Polaris Drive Belts. Drive Belts."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "703500923",
+      "timestamp": "2026-01-15T04:01:04.697673",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1390,
+        "response_size": 3849
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1234,
+        "response_size": 3729
+      },
+      "serper_results": 20,
+      "filtered_count": 16,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://www.walmart.com/c/kp/yamaha-rhino-tie-rod-end",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.amazon.com/Caltric-Compatible-Can-Am-Outlander-2020-2023/dp/B0CJQJ93SN",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/-/he/dp/B0CJQHF5DN",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.amazon.com/Caltric-Right-Compatible-Can-Am-Outlander/dp/B0CJQH2H14",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 2.5,
+          "unit": "lb",
+          "kg": 1.134,
+          "url": "https://www.jay-parts.us/shop/canamtierods/?srsltid=AfmBOopPIl2OYleBapwXplOqm8CdKun6LC7Nrk2u_9Fxcju7PQNxGmKb"
+        },
+        {
+          "value": 800.0,
+          "unit": "lb",
+          "kg": 362.8736,
+          "url": "https://smaroadsafety.com/Right-Tie-Rod-For-Can-Am-Outlander-L-Max/1335011"
+        }
+      ],
+      "pending_urls_count": 16,
+      "pending_urls": [
+        {
+          "url": "https://www.ebay.com/itm/275893521432",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Caltric 703500923 703500829 703500922 703500783 ...",
+          "snippet": "Caltric 703500923 703500829 703500922 703500783 Left or Right Tie Rod For Can-Am ... Buy 6$14.24/ea$14.24 each. Buy 7$14.24/ea$14.24 each. Additional "
+        },
+        {
+          "url": "https://www.us27online.com/oemparts/p/can_am/703500923/tie-rod-assy?srsltid=AfmBOop6mzNpyMJyZY9ATMLak8fQf4GsOKXPZH8vX-lGVM1JX-wgCLJ-",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am 703500923 - Tie Rod Ass'y",
+          "snippet": "Genuine Can-Am OEM Parts. Tie Rod Ass'y. 703500923. Can-Am. Tie Rod Ass'y. 703500923. Can-Am. Tie Rod Ass'y. 703500923 703501037. Your Price: $110.99."
+        },
+        {
+          "url": "https://delcomgroup-tech.com/product/Right-Tie-Rod-Set-For-Can-Am-Outlander-Renegade-Replaces/457936",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Caltric Left & Right Tie Rod Set For Can-Am Outlander ...",
+          "snippet": "This 2-piece set includes both left and right tie rods that directly replace part numbers 703500923, 703500829, 703500922, and 703500783. The compatib"
+        },
+        {
+          "url": "https://www.canamoemparts.com/oemparts/a/cam/62a8c95d4f44ee6bd775b3fe/steering?srsltid=AfmBOopbDYxdhnu3HO3qOiA7YRIthNpTNfUqQM8ni_VpwF33Le9JOoqQ",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2019 Can-Am Outlander 570 EFI Steering",
+          "snippet": "180. Tie Rod Ass'y Package XMR. 703500923 703501037. $110.99. 180a. Ball Joint, LH Thread. 709401837 709402303. $36.99. 180b. Ball Joint, RH Thread. 7"
+        },
+        {
+          "url": "https://zocaranchi.com/reviews/product/542053",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Left & Right Tie Rod Set For Can-Am Outlander & Renegade",
+          "snippet": "Renegade Steering Parts Left & Right Tie Rod Set For Can-Am Outlander & Renegade - Caltric Replacement For 703500923 ATV Steering Tie Rods."
+        },
+        {
+          "url": "https://www.ebay.ca/itm/389420416267",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NICHE Tie Rods for Can-Am Outlander 450 570 650 850 1000 ...",
+          "snippet": "NICHE Tie Rods for Can-Am Outlander 450 570 650 850 1000 703500923 703500923 ; Manufacturer Part Number. 519-KTR2330B ; Est. delivery. Wed, Jan 21 - F"
+        },
+        {
+          "url": "https://www.ubuy.com.bn/en/product/JV5JMV2IG-atv-utv-replace-parts-accessories-for-703500923-703500829-703500922-703500783-left-or-right-tie-rod-for-can-am-mod-jhg9568-13328",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "ATV&UTV Replace Parts & Accessories For 703500923 ...",
+          "snippet": "ATV&UTV Replace Parts & Accessories For 703500923 703500829 703500922 703500783 Left or Right Tie Rod For Can-Am Mod-JHG9568-13328. Item #: 85849065."
+        },
+        {
+          "url": "https://ikayaprimary.co.za/Z900-ZH2-2020-2025-Low-Profile-Tail-Tidy-License-Plate-Mount-588786",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Fender Eliminator Kit For Kawasaki Z900 & ZH2 2020-2025",
+          "snippet": "It's one of those mods that makes a huge visual impact for a reasonable price! ... 703500923. $12. Add to Cart ..."
+        },
+        {
+          "url": "https://www.bee1.com.br/Rod-End-Kit-For-Can-Am-Outlander-1000-XMR-2013-Replacement-i-1323343",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NICHE Tie Rod End Kit For Can-Am Outlander 1000 XMR ...",
+          "snippet": "Buy Can-Am Outlander Tie Rod End Kit Replacement 2013 XMR ... They replace OEM part numbers 703500922, 709401837, 709402303, 709401839, and 703500923."
+        },
+        {
+          "url": "https://nicheindustries.com/products/niche-519-ktr2330b?srsltid=AfmBOopPIPThdV5_kn2rEwU366iZfB6EkqMDIsQP7ah4zprEzQfyi98j",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Tie Rods Kit For Can-Am 709401257 703501037 ...",
+          "snippet": "25; Length (cm) 35; Weight 340g; Material Iron Steel. Direct Replacement for the Following OEM Part Numbers: 709401257, 703501037, 703500923, 70350082"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "5135113",
+      "timestamp": "2026-01-15T04:01:05.261276",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 2028,
+        "response_size": 3809
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1428,
+        "response_size": 3347
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://eastlakeaxle.com/products/polaris-rah303single-2-polaris-sportsman-ranger-6x6-middle-left-or-right-single-hub?srsltid=AfmBOoqStq0_1251H_Ihqr0ihNDE2iPcV3anE_KL9krrq-MvyEoWyH1E",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.2,
+          "unit": "kg",
+          "kg": 1.2,
+          "url": "https://mati-powersports.com/products/rear-wheel-hub-for-polaris-rzr-800-sportsman-400-450-500-570-600-700-800-ace-325-570-ext-5135113-copy?srsltid=AfmBOoqzGhw--lH3s13-tuyGRE9GzUFD1mz7QHDCTCwKO_cB5WYdRT8P"
+        },
+        {
+          "value": 4.0,
+          "unit": "lb",
+          "kg": 1.8144,
+          "url": "https://business.walmart.com/ip/SEBLAFF-Wheel-Hub-Rear-Service-Kit-Complete-For-Polaris-5135113-7518378-351463/1758057226"
+        },
+        {
+          "value": 2.7,
+          "unit": "lb",
+          "kg": 1.2247,
+          "url": "https://business.walmart.com/ip/RAParts-5135113-Rear-Wheel-Hub-Fits-Polaris-HAWKEYE-400-HO-2X4-RANGER-400-4X4/16318371029"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Polaris-Wheel-Black-Genuine-5135113-067/dp/B084JF8ZQH",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris HUB-WHEEL,REAR,MACH,BLK [FROM 10/31/22] ...",
+          "snippet": "Buy Polaris HUB-WHEEL,REAR,MACH,BLK [FROM 10/31/22], Genuine OEM Part ... 5135113 5135113-067 5135113-463."
+        },
+        {
+          "url": "https://www.amazon.com/5135113-Wheel-Bearing-Polaris-Replace/dp/B0F336KX47",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "5135113 Rear Wheel Hub with Bearing Bolt Fits for Polaris RZR ...",
+          "snippet": "Part Name:Rear Wheel Hub with Bearing Bolt · Part Number:5135113 · Application:Fits for Polaris RZR 800 RZR S 800 RZR 4 800."
+        },
+        {
+          "url": "https://www.amazon.com/5135113-Wheel-Bearing-Polaris-Replace/dp/B0FVXJ9ZCY",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "5135113 Rear Wheel Hub with Bearing Bolt Fits for Polaris RZR ...",
+          "snippet": "Part Name:Rear Wheel Hub with Bearing Bolt; Part Number:5135113; Application:Fits for Polaris RZR 800 RZR S 800 RZR 4 800. See more ..."
+        },
+        {
+          "url": "https://www.ebay.com/itm/234991034332",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris Rear Wheel Hub Assembly Machined, Genuine ...",
+          "snippet": "Polaris Rear Wheel Hub Assembly Machined, Genuine OEM Part 5135113, Qty 1 ; Condition. New ; Quantity. 1 available ; Item number. 234991034332 ; Brand"
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/rear-wheel-hub-assembly-machine-by-polaris-5135113?srsltid=AfmBOooTowhEPfALtwYL05GehkFavDYUNIfZW3srMDvqllmT4h-_jZx1",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Rear Wheel Hub Assembly Machine by Polaris",
+          "snippet": "Shop OEM Polaris Rear Wheel Hub Assembly #5135113. Top-quality parts for UTV, SXS, ATV. Free US shipping on orders over $159.99!"
+        },
+        {
+          "url": "https://nicheindustries.com/products/niche-519-cwh2224b?srsltid=AfmBOopXs3kmWVeFgz8dv-fBkt47dloFkPKQuTQ8uvvum5mjPHh6CWS5",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Wheel Hub For Polaris 5143629 5135113",
+          "snippet": "Wheel Hub For Polaris 5143629 5135113. NICHESKU: C-WHB-0002. Price: Sale price$36.95 USD Regular price$43.99 USD. / ... Description. Direct Replacemen"
+        },
+        {
+          "url": "https://www.walmart.com/ip/Polaris-2006-2017-Sportsman-Ranger-RZR-325-400-500-570-700-800-4x4-4-Crew-S-EFI-Rear-Wheel-Hub-5135113-New-OEM/126037565",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Polaris 2006-2017 Sportsman Ranger RZR 325 400 500 ...",
+          "snippet": "Buy Polaris 2006-2017 Sportsman Ranger RZR 325 400 500 570 700 800 4x4 4 Crew S EFI Rear Wheel Hub 5135113 New OEM at Walmart.com."
+        },
+        {
+          "url": "https://www.ebay.com/itm/177254980480",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Rear Wheel Hub 5135113 OEM 2008 Polaris 800 HO EFI ...",
+          "snippet": "Rear Wheel Hub 5135113 OEM 2008 Polaris 800 HO EFI Sportsman 4x4 ATV ; Est. delivery. Fri, Sep 19 - Tue, Sep 23. From Duluth, Minnesota, United States"
+        },
+        {
+          "url": "https://repowermotorsports.com/products/2020-polaris-sportsman-450-hub-rear-right-oem-5135113-5248250?srsltid=AfmBOopVp8fXSD1YJloFRlItcGReoGFGZC_RPmKwpzx2vcWX5K2aVPX4",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2020 POLARIS Sportsman 450 Hub Rear Right OEM - RPM",
+          "snippet": "2020 POLARIS Sportsman 450 Hub Rear Right OEM: 5135113 5248250. 2020 POLARIS Sportsman 450 Hub Rear Right OEM: 5135113 5248250. Regular price $41.90 U"
+        },
+        {
+          "url": "https://www.ebay.com/itm/277275505069",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2008 Polaris Ranger 700 Oem Rear Wheel Hub 5135113 ...",
+          "snippet": "2008 Polaris Ranger 700 Oem Rear Wheel Hub 5135113 5143629 XP0.1. EBAYS CERTIFIED USED PARTS WAREHOUSE."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "420611407",
+      "timestamp": "2026-01-15T04:01:06.125102",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1505,
+        "response_size": 3721
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1946,
+        "response_size": 3657
+      },
+      "serper_results": 19,
+      "filtered_count": 17,
+      "rejected_count": 2,
+      "rejected_reasons": [
+        {
+          "url": "https://www.amazon.ca/HECASA-Compatible-Bombardier-Outlander-Replacement/dp/B0CGHY6BZL",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.desertcart.in/products/507771197-kuafu-inner-clutch-cover-compatible-with-2006-2014-can-am-outlander-renegade-500-650-800-800r-1000-bombardier-outlander-650-800-replacement-for-420611400-420611405-420611407-black",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 5.0,
+          "unit": "lb",
+          "kg": 2.268,
+          "url": "https://canampartsguy.com/product/420611407/"
+        },
+        {
+          "value": 0.1,
+          "unit": "kg",
+          "kg": 0.1,
+          "url": "https://www.ebay.com/itm/404621188855"
+        },
+        {
+          "value": 1.72,
+          "unit": "kg",
+          "kg": 1.72,
+          "url": "https://www.amazon.ca/Can-Am-Commander-Inner-Clutch-420611407/dp/B01NCJPGNQ"
+        },
+        {
+          "value": 400.0,
+          "unit": "lb",
+          "kg": 181.4368,
+          "url": "https://kalebfurniture.com/mall/?p=Cover-Fits-Can-Am-Outlander-1000-Max-1000-2012-2020-e-864219"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/s?k=420611407",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Amazon.com: 420611407",
+          "snippet": "... 420611407 New Oem. Add to cart. See all details ... #US Replacement Parts Drive Belt Clutch Cover W/Air Guide ... Price: Low to High · Price: High"
+        },
+        {
+          "url": "https://www.amazon.ca/Can-Am-Commander-Inner-Clutch-420611407/dp/B01NCJPGNQ",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Can-Am 2011-2012 Outlander Max 800R ...",
+          "snippet": "Can-Am 2011-2012 Outlander Max 800R Outlander 800R Cvt Air Guide Kit 420611407 New Oem in Engine ... Item Weight, ‎1.72 kg. Additional Information. AS"
+        },
+        {
+          "url": "https://www.ebay.com/itm/205699866319",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NEW Can-Am OEM CVT Air Guide Kit Inner Clutch Cover ...",
+          "snippet": "The NEW Can-Am OEM CVT Air Guide Kit Inner Clutch Cover 420611407 is a genuine OEM part by BRP designed specifically for Can-Am vehicles."
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/cvt-air-guide-kit-by-can-am-420611407?srsltid=AfmBOopmRwiE197Ma_HnFpSHYQHhggmRjj7Wcb4-ZRuYnCz3IhqE-1IX",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am CVT Air Guide Kit #420611407 Witchdoctors",
+          "snippet": "Looking for a CVT Air Guide Kit, part # 420611407, for your Can-Am UTV, side-by-side (SXS) or ATV off road vehicle? Look no further than buywitchdocto"
+        },
+        {
+          "url": "https://fixmytoys.com/products/brp-420611407?srsltid=AfmBOoqOs7hK4FaKHwJHD7fEOZfUV2LwILi-0bZYSsDiB7CkFhhK4jFX",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "BRP 420611407 CVT Inner Clutch Guide Cover Kit",
+          "snippet": "Genuine OEM BRP Cover Commander Renegade XC Outlander 420611407 BRP CVT ... Sale price$127.95 Regular price$134.99. /. Quantity: Free Shipping* Ships "
+        },
+        {
+          "url": "https://www.ebay.com/itm/365873552885",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "07 Can Am Renegade 800 Inner CVT Clutch Cover 420611407 ...",
+          "snippet": "07 Can Am Renegade 800 Inner CVT Clutch Cover 420611407 2007-2011 ; Returns. Accepted within 30 days. Seller pays return shipping ; Top Rated Plus. To"
+        },
+        {
+          "url": "https://junkyguild.com/itm/Air-Guide-Inner-Clutch-Cover-Copatible-With/602944",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Caltric CVT Air Guide Inner Clutch Cover Copatible With",
+          "snippet": "... OEM Part Number: 420611407 / 420611400 / 420611404 / 420611405, Superseded Part Number: 420612304 / 420611408 / 420611409 California Prop 65 Warni"
+        },
+        {
+          "url": "https://www.ebay.com/itm/297736593382",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Commander 1000 XT 11 Belt Clutch Cover Inner ...",
+          "snippet": "Can-Am Commander 1000 XT 11 Belt Clutch Cover Inner 420611407 52703 ; Condition Description. “Good Usable Condition.” ; Quantity. 1 available ; Item n"
+        },
+        {
+          "url": "https://www.ubuy.is/en/product/7UYYB720-can-am-2011-2012-outlander-max-800r-outlander-800r-cvt-air-guide-kit-420611407-new-oem",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am 2011-2012 Outlander Max 800R ...",
+          "snippet": "The Can-Am 2011-2012 Outlander Max 800R Outlander 800R Cvt Air Guide Kit 420611407 New Oem has received positive feedback from customers. It is said t"
+        },
+        {
+          "url": "https://www.ebay.ca/itm/365020109809",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NOS BRP Can Am CVT Air Guide Kit Outlander Renegade ...",
+          "snippet": "NOS BRP Can Am CVT Air Guide Kit Outlander Renegade Commander 420611407 ... Approx. C $158.42. US $114.99. C $27.54 shipping."
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "888761Q04",
+      "timestamp": "2026-01-15T04:01:06.764552",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1393,
+        "response_size": 3691
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1351,
+        "response_size": 4147
+      },
+      "serper_results": 20,
+      "filtered_count": 17,
+      "rejected_count": 3,
+      "rejected_reasons": [
+        {
+          "url": "https://www.mercruiserparts.com/888761q04-anode-kit?srsltid=AfmBOors3l7a5VVjlAR2mmLKvRkv0VQCIsFqdZ-XTh09Ut_7xsESQcDw",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/126355285281",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.aliexpress.com/item/1005004563747523.html",
+          "reason": "blocklist:aliexpress"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 1.27,
+          "unit": "kg",
+          "kg": 1.27,
+          "url": "https://www.brismarine.com.au/product/mercruiser-bravo-i-ii-iii-anode-kit-888761q04/?srsltid=AfmBOopYtp9SprBna3eSQg40Ss4UnrstMmKYHAU84QEsslPLB3J7dAHE"
+        },
+        {
+          "value": 3.0,
+          "unit": "lb",
+          "kg": 1.3608,
+          "url": "https://boatzincs.com/bravo3-kit-al/?srsltid=AfmBOop-I-NXZ8VI5bMIBoaQWUg8kwpnJinABrowRuOZBM_QMy-3RhRh"
+        },
+        {
+          "value": 2.7,
+          "unit": "lb",
+          "kg": 1.2247,
+          "url": "https://performancemetals.com/products/10165a-mercruiser-bravo-3-2004-complete-anode-kit"
+        }
+      ],
+      "pending_urls_count": 17,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/bravo-3-anode-kit/s?k=bravo+3+anode+kit&page=2",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Bravo 3 Anode Kit",
+          "snippet": "Zinc Anode Kit Fits Mercruiser Bravo 3 2004 and Newer Full Kit with Hardware US Military Grade Zinc Kit Replaces 888761Q04, CMBRAV3KIT, 95081, 18-6154"
+        },
+        {
+          "url": "https://www.amazon.com.be/-/en/Quicksilver-888761Q04-Aluminium-Anodizing-Kit/dp/B000XBFEMA",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Quicksilver 888761Q04 Aluminium Anodizing Kit",
+          "snippet": "Quicksilver 888761Q04 Aluminium Anodizing Kit - MerCruiser Bravo III Drive ... OEM parts are the best, pricey but you get what you pay for. OEM parts "
+        },
+        {
+          "url": "https://www.amazon.ca/Quicksilver-888761Q04-Aluminum-Anode-Kit/dp/B000XBFEMA",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Quicksilver 888761Q04 Aluminum Anode Kit for ...",
+          "snippet": "Quicksilver 888761Q04 Aluminum Anode Kit for MerCruiser Bravo III Drives : Amazon.ca: Automotive. ... Batteries Included? ‎No. Brand, ‎Quicksilver. It"
+        },
+        {
+          "url": "https://www.amazon.ca/yourour-CMBRAVO3KITA-Aluminum-888761Q02-888761Q04/dp/B0BHDYQGM7",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "CMBRAVO3KITA Aluminum Anode Kit for Mercury Bravo III ...",
+          "snippet": "CMBRAVO3KITA Aluminum Anode Kit for Mercury Bravo III Bravo 3 (2004 2005 2006 2007 2008 2009 to Present) Replace OEM 888761Q02, 888761Q04."
+        },
+        {
+          "url": "https://powerboatsupply.com/mercruiser-anodes/anode-kits/oem-quicksilver-mercury-anode-kit-bravo-3-03-up-aluminum-97-888761q04/?srsltid=AfmBOoom0ypYio6Aid_mNuOFjbwlY3sFKkOL2Zs70d6btL4DQcVTiDHB",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Quicksilver/Mercury Anode Kit- Bravo 3- '03 & Up",
+          "snippet": "OEM Quicksilver/Mercury Anode Kit - Bravo 3 - '03 & Up - Aluminum 97-888761Q04 ; Shipping: Free Shipping Over $99 ; UPC: 745061588455 ; MPN: 97-888761"
+        },
+        {
+          "url": "https://www.ebay.com/itm/262600035592",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "MerCruiser OEM Anode Kit 888761Q04",
+          "snippet": "MerCruiser OEM Anode Kit 888761Q04 ... 4 interest-free payments of $18.75 available with 4 interest-free payments of $18.75 available with Klarna."
+        },
+        {
+          "url": "https://leadersrpmshop.com/mercury-marine-mercruiser-new-oem-anode-kit-888761q04/?srsltid=AfmBOoo96DcT7VSR-dSoH4gQ5lQXecIvhBH1qFxu1Z1sf2Wl838l9CFi",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Mercury Marine/Mercruiser New OEM Anode Kit ...",
+          "snippet": "Mercury Marine/Mercruiser New OEM Anode Kit, 888761Q04. Mercury Marine / Mercruiser. MSRP: Now: $104.37."
+        },
+        {
+          "url": "https://www.ebay.com/itm/136280637117",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Mercury Mercruiser Original Bravo 3 Anode Kit 888761Q04",
+          "snippet": "888761Q04. Item description from the seller. This is a complete anode kit to replace all factory installed anodes found on the drive unit. Fits 2003 a"
+        },
+        {
+          "url": "https://www.ebay.com/itm/126789005641?chn=ps&mkevt=1&mkcid=28&google_free_listing_action=view_item",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Mercrusier Bravo III 2003&Up Anode Kit Aluminum 888761Q04 ...",
+          "snippet": "Mercrusier Bravo III 2003&Up Anode Kit Aluminum 888761Q04 Lower Unit Sterndrive · Buy It Now · Add to cart. Adding to your cart · Add to Watchlist ..."
+        },
+        {
+          "url": "https://www.ebay.com/itm/376674306626",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Anode Kit for 2004+ Mercruiser Bravo III Drives Sterndrives ...",
+          "snippet": "Replace for OEM CMBRAVO3KITA, 888761Q02, 888761Q04 ... Buy 6$45.19/ea$45.19 each. Buy ... *****- Feedback left by buyer. Past 6 months. Verified purch"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "420632371",
+      "timestamp": "2026-01-15T04:01:08.007613",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1371,
+        "response_size": 3925
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1410,
+        "response_size": 3263
+      },
+      "serper_results": 19,
+      "filtered_count": 18,
+      "rejected_count": 1,
+      "rejected_reasons": [
+        {
+          "url": "https://rodavictoriausa.com/producto/6808rs-ball-bearing-40x52x7-compatible-with-can-am-420632377-420632371-42/?srsltid=AfmBOop3hPl601-bj1urYsPw3sBVIqXHLSQuaQySfWxIYnxnWaYMsZlS",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        }
+      ],
+      "weights_extracted": [],
+      "pending_urls_count": 18,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.com/Replacement-Bearing-Outlander-2003-2020-1725-01397/dp/B0FJ2Y5NDZ",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "US Replacement Parts 2 Ball Bearing 6808RS 40x52x7 for Can ...",
+          "snippet": "Amazon.com : #US Replacement Parts ... OE/OEM Part Number : 420632377 420632371 420632372 420632375 ... Price. No featured offers available. Other sel"
+        },
+        {
+          "url": "https://www.amazon.com/Replacement-Maverick-2016-2019-diep-1725-09884/dp/B0FJ79CQVS",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "US Replacement Parts 6808RS Ball Bearing 40x52x7 for Can- ...",
+          "snippet": "OE/OEM Part Number: for 420632377 420632371 420632372 420632375; Package included: 1Pcs/Set/Lot or depend on your selection. See more. Product specifi"
+        },
+        {
+          "url": "https://www.amazon.com/6808-Ball-Bearing-Replacement-Maverik/dp/B0G38D93S8",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "6808 Ball Bearing Replacement for G1 G2 OR Maverik 330 400 ...",
+          "snippet": "Item Weight, ‎1.76 ounces. Product Dimensions, ‎0.39 ... 420632371 420632372 420632375 420684345 420684675 ... 420632371 420632372 420632375 420684345"
+        },
+        {
+          "url": "https://www.amazon.ca/Motorcycle-Bearing-Commander-Renegade-420632377/dp/B0DT2QBFNR",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Motorcycle 6808 Bearing Fit for G1 G2 Qt OR Commander ...",
+          "snippet": "Item Weight, ‎50 Grams. Assembly Required, ‎No ... 420632371 420632372 420632375 420684345 420684675 ... Fit For Models: 420632377 420632371 420632372"
+        },
+        {
+          "url": "https://www.amazon.ca/Bearing-Commander-Maverik-Renegade-420632377/dp/B0FK2R5SGK",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "6808 Bearing Fit For G1 G2 Qt OR Commander Maverik ...",
+          "snippet": "Item Weight, ‎50 g. Country of origin, ‎China ... 420632371 420632372 420632375 420684345 420684675 ... 420632371 420632372 420632375 420684345 ..."
+        },
+        {
+          "url": "https://www.amazon.co.uk/6808-Bearing-Maverik-800R-420632377/dp/B0FNWJKWM7",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "6808 Bearing for G1 G2 Maverik 330 400 450 500 570 650 800 ...",
+          "snippet": "Product specifications. Manufacturer, ‎QUIGHZX. Part number, ‎UIHZBYU92. Item Weight ... 420632371 420632372 420632375 420684345 420684675 ... 4206323"
+        },
+        {
+          "url": "https://www.partzilla.com/catalog/can-am/atv/2007/outlander-400-std-4-x-4/transmission?srsltid=AfmBOorvWrGhxEZm2pf0jcjh75GhBjxUlh79Fsv_YH2Bp3eBKcSUtaOL",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am OUTLANDER 400 4 X 4 TRANSMISSION Diagram",
+          "snippet": "Buy OEM Parts for Can-Am ATV 2007 TRANSMISSION Diagram. ... 420632371. In Stock. Sign in to see price. 22, Retaining Ring 420245950. In Stock."
+        },
+        {
+          "url": "https://www.ebay.com/itm/304251066705",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "NOS Can Am OEM Ball Bearing 2006 Outlander MAX 800 650 ...",
+          "snippet": "NOS Can Am OEM Ball Bearing 2006 Outlander MAX 800 650 420632371 ; Quantity. 2 sold. 1 available ; Item number. 304251066705 ; Manufacturer Part Numbe"
+        },
+        {
+          "url": "https://www.seadoopartshouse.com/oemparts/a/cam/500b43d7f8700228ecf59596/cvt-transmission",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "2004 Can-Am Outlander 400 XT 4 X 4 Cvt / Transmission",
+          "snippet": "Shop online for OEM Cvt / Transmission parts that fit your 2004 Can-Am ... 420632371 420632377. $49.99. 21. Retaining Ring. 420245950 420245951. $5.31"
+        },
+        {
+          "url": "https://www.nicos-shrimps.com/Balls-One-Way-Clutch-Bearing-Kit-Parts-Giant-g-888191",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "All Balls One Way Clutch Bearing Kit - Parts Giant",
+          "snippet": "... 【OEM Part Number】420632377 420632371 420632372 420632375 420684345 420684675 711632370 If you have any questions, our 24/7 CUSTOMER SERVICE team i"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    },
+    {
+      "article": "715002459",
+      "timestamp": "2026-01-15T04:01:08.754918",
+      "success": true,
+      "error": null,
+      "http_price": {
+        "status_code": 200,
+        "elapsed_ms": 1481,
+        "response_size": 4119
+      },
+      "http_weight": {
+        "status_code": 200,
+        "elapsed_ms": 1422,
+        "response_size": 3974
+      },
+      "serper_results": 20,
+      "filtered_count": 16,
+      "rejected_count": 4,
+      "rejected_reasons": [
+        {
+          "url": "https://www.kemimoto.com/products/side-mirrors-can-am-defender?srsltid=AfmBOoqPDvBE0oHdvdfj5JW8jDxbRNdQnFCteJtQuEDaCVPJOgTFvzcy",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.kemimoto.com/products/side-mirrors-can-am-defender?srsltid=AfmBOooDmOYPFC4EIwJvFWSzvDdzUXwfhxrQ6aluLRv8K0FjEn9684I1",
+          "reason": "aftermarket:\\bcompatible\\s+with\\b"
+        },
+        {
+          "url": "https://www.ebay.com/itm/195959372157",
+          "reason": "aftermarket:\\baftermarket\\b"
+        },
+        {
+          "url": "https://www.alibaba.com/product-introduction/YongJin-1-pair-Rear-View-Side_1600227061880.html",
+          "reason": "blocklist:alibaba"
+        }
+      ],
+      "weights_extracted": [
+        {
+          "value": 4.0,
+          "unit": "lb",
+          "kg": 1.8144,
+          "url": "https://canampartsguy.com/product/715002459/"
+        },
+        {
+          "value": 1.81,
+          "unit": "kg",
+          "kg": 1.81,
+          "url": "https://www.amazon.ca/Can-Am-Heavy-Duty-Aluminum-715002459-715008101/dp/B0CHHRQ926"
+        }
+      ],
+      "pending_urls_count": 15,
+      "pending_urls": [
+        {
+          "url": "https://www.amazon.ca/Can-Am-Heavy-Duty-Aluminum-715002459-715008101/dp/B0CHHRQ926",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Can-Am New OEM, Heavy-Duty Aluminum Side Mirror ...",
+          "snippet": "Can-Am New OEM, Heavy-Duty Aluminum Side Mirror, Defender, 715002459 715008101 in Complete Wing Mirrors ... item-weight, 1.81 kg. Size, Onesize. Colou"
+        },
+        {
+          "url": "https://can-am-shop.brp.com/off-road/us/en/side-mirror-can-am-defender-715002459.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Side Mirror Can-Am Defender 715002459",
+          "snippet": "Side Mirror Can-Am Defender. Add to wish list. SKU. 715002459. $127.99 USD. Terms and conditions. Confirm selection Add vehicle. Add a vehicle to find"
+        },
+        {
+          "url": "https://utvraceshop.com/products/can-am-new-oem-defender-side-mirror-715002459?srsltid=AfmBOooMPESFsokBdKufjbsRmG6TL-RfC1VP82uKsM6wamamDvCc31E6",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am New OEM Defender Side Mirror - Genuine BRP ...",
+          "snippet": "Can-Am New OEM Defender Side Mirror - Genuine BRP Accessory. Regular price $148.99 ... Part # 715002459 Fits Only 2021 and older Defender Cab Units (U"
+        },
+        {
+          "url": "https://www.ebay.com/itm/355057695105",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am OEM Part 715002459 Side Mirror",
+          "snippet": "Can-Am OEM Part 715002459 Side Mirror ; Genuine OEM. Yes ; Est. delivery. Fri, Dec 26 - Wed, Dec 31. From Sanford, Florida, United States ; Returns. A"
+        },
+        {
+          "url": "https://buywitchdoctors.com/products/side-mirror-by-can-am-715002459?srsltid=AfmBOorlAKW3FVGCziXGvV0A7ISxkFrH1paDLplEBlOYSD86a0l0xt_I",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-Am Side Mirror #715002459 - OEM UTV, SXS & ATV ...",
+          "snippet": "Shop genuine Can-Am Side Mirror #715002459 for UTVs & ATVs at buywitchdoctors.com. Quality assured, expert advice, fast shipping."
+        },
+        {
+          "url": "https://thepartslodge.com/products/can-am-side-mirror-715002459?srsltid=AfmBOopW97oti2FyISzabuIoR6396FT5EG4tsS0oD9l3XnQEEKoYjt3t",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "Can-am Side Mirror 715002459",
+          "snippet": "715002459. (0). Regular price $127.99. Pay in 4 interest ... + Increase quantity for Can-am Side Mirror 715002459. Add to cart. Buy with. More payment"
+        },
+        {
+          "url": "https://www.ebay.com/itm/358003845222",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "New OEM Defender Side Mirror, 715002459",
+          "snippet": "New OEM Defender Side Mirror, 715002459. B ... Great quality product at a great price. Would definitely buy from them again ... America, Southeast Asi"
+        },
+        {
+          "url": "https://cubi-al.com/61074020250522051840.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "OEM Can am Side Mirror 715002459",
+          "snippet": "OEM Can am Side Mirror 715002459 · USD : 54.0 · WASHING INSTRUCTIONS:."
+        },
+        {
+          "url": "https://canampartsguy.com/product/715002459/",
+          "needs_price": true,
+          "needs_weight": false,
+          "title": "Defender OEM Genuine BRP Mirror 715008101 Left/Right",
+          "snippet": "OUT OF STOCK, Available for purchase on backorder. Part Number 715008101 ... SKU: 715002459 Categories: Body & Frame, Defender. Additional information"
+        },
+        {
+          "url": "https://picclick.com/Can-Am-New-OEM-Defender-Side-Mirror-715002459-224096413837.html",
+          "needs_price": true,
+          "needs_weight": true,
+          "title": "CAN-AM NEW OEM Defender Side Mirror, 715002459 $109.99",
+          "snippet": "Can-Am New OEM Defender Side Mirror, 715002459 ; Sold $109.99 Buy It Now, FREE Shipping, 30-Day Returns, eBay Money Back Guarantee ; Seller: upcycle-s"
+        }
+      ],
+      "db_operations": {
+        "pending_saved": true,
+        "audit_saved": true
+      }
+    }
+  ]
+}

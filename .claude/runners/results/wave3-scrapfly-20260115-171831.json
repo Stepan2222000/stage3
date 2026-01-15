@@ -1,0 +1,203 @@
+{
+  "meta": {
+    "test_name": "Wave 3 Full Pipeline (Serper + Scrapfly)",
+    "start_time": "2026-01-15T17:18:31.351434",
+    "end_time": "2026-01-15T17:35:24.644877",
+    "duration_seconds": 1013.29,
+    "articles_count": 5,
+    "processed_count": 5,
+    "fatal_error": null
+  },
+  "summary": {
+    "successful": 5,
+    "failed": 0,
+    "with_price": 1,
+    "with_weight": 5
+  },
+  "config": {
+    "oem_brands": [
+      "SKODA",
+      "BUICK",
+      "FAW",
+      "ZF",
+      "MAN",
+      "NISSIN",
+      "SCANIA",
+      "CAN-AM",
+      "LANCIA",
+      "K&N"
+    ],
+    "scrapfly_key_suffix": "aa2d9cdf86"
+  },
+  "results": [
+    {
+      "article": "A0009052504",
+      "timestamp": "2026-01-15T17:18:31.351452",
+      "success": true,
+      "error": null,
+      "duration_seconds": 58.77,
+      "pipeline": {
+        "serper_phase": {
+          "pending_urls_count": 3,
+          "snippet_weights_count": 1,
+          "is_recovery_mode": false
+        },
+        "scrapfly_phase": {},
+        "validation_phase": {},
+        "aggregation_phase": {
+          "valid_prices": 1,
+          "invalid_prices": 1,
+          "total_prices": 2,
+          "all_prices": [
+            {
+              "url": "https://modulemechanics.com/product/a0009052504-radar-sensor-module-with-warranty-infiniti-qx30-oem-control-module/",
+              "price_original": 349.95,
+              "currency": "USD",
+              "price_usd": 349.95,
+              "brand": "Infiniti",
+              "is_valid": true,
+              "validation_reason": null
+            },
+            {
+              "url": "https://multigenus.com/en/products/blind-spot-radar-sensor-a0009052504-for-mercedes-benz-ml-gl-s?srsltid=AfmBOoqBZVmmpIuMjxL6Zte6kRBRuOXwOjXweV5M1TsTrVbAhKV2ReSV",
+              "price_original": 600.0,
+              "currency": "PLN",
+              "price_usd": null,
+              "brand": "MXR",
+              "is_valid": false,
+              "validation_reason": "brand_not_oem"
+            }
+          ]
+        }
+      },
+      "final_result": {
+        "min_price_usd": 349.95,
+        "min_price_source": "https://modulemechanics.com/product/a0009052504-radar-sensor-module-with-warranty-infiniti-qx30-oem-control-module/",
+        "min_price_brand": "Infiniti",
+        "weight_kg": 5.0,
+        "weight_source": "snippet",
+        "status": "done"
+      }
+    },
+    {
+      "article": "LR011710",
+      "timestamp": "2026-01-15T17:19:30.122392",
+      "success": true,
+      "error": null,
+      "duration_seconds": 148.27,
+      "pipeline": {
+        "serper_phase": {
+          "pending_urls_count": 7,
+          "snippet_weights_count": 1,
+          "is_recovery_mode": false
+        },
+        "scrapfly_phase": {},
+        "validation_phase": {},
+        "aggregation_phase": {
+          "valid_prices": 0,
+          "invalid_prices": 0,
+          "total_prices": 0,
+          "all_prices": []
+        }
+      },
+      "final_result": {
+        "min_price_usd": null,
+        "min_price_source": null,
+        "min_price_brand": null,
+        "weight_kg": 0.1089,
+        "weight_source": "snippet",
+        "status": "done"
+      }
+    },
+    {
+      "article": "4M1820021C",
+      "timestamp": "2026-01-15T17:21:58.393722",
+      "success": true,
+      "error": null,
+      "duration_seconds": 198.53,
+      "pipeline": {
+        "serper_phase": {
+          "pending_urls_count": 8,
+          "snippet_weights_count": 2,
+          "is_recovery_mode": false
+        },
+        "scrapfly_phase": {},
+        "validation_phase": {},
+        "aggregation_phase": {
+          "valid_prices": 0,
+          "invalid_prices": 0,
+          "total_prices": 0,
+          "all_prices": []
+        }
+      },
+      "final_result": {
+        "min_price_usd": null,
+        "min_price_source": null,
+        "min_price_brand": null,
+        "weight_kg": 1.4969,
+        "weight_source": "snippet",
+        "status": "done"
+      }
+    },
+    {
+      "article": "703500806",
+      "timestamp": "2026-01-15T17:25:16.924187",
+      "success": true,
+      "error": null,
+      "duration_seconds": 310.32,
+      "pipeline": {
+        "serper_phase": {
+          "pending_urls_count": 11,
+          "snippet_weights_count": 1,
+          "is_recovery_mode": false
+        },
+        "scrapfly_phase": {},
+        "validation_phase": {},
+        "aggregation_phase": {
+          "valid_prices": 0,
+          "invalid_prices": 0,
+          "total_prices": 0,
+          "all_prices": []
+        }
+      },
+      "final_result": {
+        "min_price_usd": null,
+        "min_price_source": null,
+        "min_price_brand": null,
+        "weight_kg": 19.0509,
+        "weight_source": "snippet",
+        "status": "done"
+      }
+    },
+    {
+      "article": "420893796",
+      "timestamp": "2026-01-15T17:30:27.246365",
+      "success": true,
+      "error": null,
+      "duration_seconds": 292.4,
+      "pipeline": {
+        "serper_phase": {
+          "pending_urls_count": 12,
+          "snippet_weights_count": 2,
+          "is_recovery_mode": false
+        },
+        "scrapfly_phase": {},
+        "validation_phase": {},
+        "aggregation_phase": {
+          "valid_prices": 0,
+          "invalid_prices": 0,
+          "total_prices": 0,
+          "all_prices": []
+        }
+      },
+      "final_result": {
+        "min_price_usd": null,
+        "min_price_source": null,
+        "min_price_brand": null,
+        "weight_kg": 2.7216,
+        "weight_source": "snippet",
+        "status": "done"
+      }
+    }
+  ]
+}
