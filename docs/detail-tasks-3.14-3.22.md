@@ -62,7 +62,7 @@
 ## Вопрос 9: [ЗАКРЫТ]
 **Тема:** Формат all_prices — что именно хранить
 **Шаг:** web-search-save-results
-**Решение:** Все цены (валидные + невалидные) с причиной. Структура: `{price_usd, original_price, currency, url, brand, is_valid, validation_reason}`. Аудит и анализ качества источников.
+**Решение:** Все цены (валидные + невалидные) с причиной. Структура: `{price_usd, price_original, currency, url, brand, is_valid, validation_reason}`. Аудит и анализ качества источников.
 
 ---
 

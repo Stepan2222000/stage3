@@ -6,8 +6,9 @@
 Поддерживает конвертацию любой валюты в USD.
 Использует Exchange Rate API для получения актуальных курсов.
 Кэширует курсы на 1 час для снижения нагрузки на API.
+Для редких валют использует Pair API (или base-currency fallback).
 
-ВАЖНО: Fallback курсов НЕ используем! Устаревшие курсы хуже отсутствия данных.
+ВАЖНО: Fallback устаревших курсов НЕ используем! Устаревшие курсы хуже отсутствия данных.
 При ошибке API → raise ExchangeAPIError.
 """
 import asyncio
@@ -19,6 +20,7 @@ import logging
 import aiohttp
 
 from src.config import (
+    EXCHANGE_API_KEY,
     EXCHANGE_CACHE_TTL,
     EXCHANGE_API_TIMEOUT,
     SUPPORTED_CURRENCIES,
@@ -93,6 +95,76 @@ async def get_all_rates() -> dict[str, Decimal]:
             raise ExchangeAPIError("Exchange API timeout") from e
 
 
+async def _convert_via_pair_api(
+    amount: int | float | Decimal,
+    from_currency: str,
+    to_currency: str = "USD",
+) -> Optional[Decimal]:
+    """Fallback конвертация через Pair API или base-currency rates."""
+    from_currency = from_currency.upper().strip()
+    to_currency = to_currency.upper().strip()
+
+    # Если есть ключ — используем Pair API
+    if EXCHANGE_API_KEY:
+        url = (
+            "https://api.exchangerate-api.com/v6/"
+            f"{EXCHANGE_API_KEY}/pair/{from_currency}/{to_currency}/{amount}"
+        )
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(
+                    url,
+                    timeout=aiohttp.ClientTimeout(total=EXCHANGE_API_TIMEOUT),
+                ) as response:
+                    if response.status != 200:
+                        raise ExchangeAPIError(
+                            f"Pair API HTTP error: status={response.status}"
+                        )
+                    data = await response.json()
+        except aiohttp.ClientError as e:
+            raise ExchangeAPIError(f"Pair API network error: {e}") from e
+        except asyncio.TimeoutError as e:
+            raise ExchangeAPIError("Pair API timeout") from e
+
+        if "conversion_result" in data:
+            return Decimal(str(data["conversion_result"])).quantize(Decimal("0.01"))
+        if "conversion_rate" in data:
+            result = Decimal(str(amount)) * Decimal(str(data["conversion_rate"]))
+            return result.quantize(Decimal("0.01"))
+
+        logger.warning(f"Pair API returned no conversion for {from_currency}->{to_currency}")
+        return None
+
+    # Fallback без ключа: base-currency rates
+    url = f"https://api.exchangerate-api.com/v4/latest/{from_currency}"
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                url,
+                timeout=aiohttp.ClientTimeout(total=EXCHANGE_API_TIMEOUT),
+            ) as response:
+                if response.status == 404:
+                    logger.warning(f"Unknown currency for pair fallback: {from_currency}")
+                    return None
+                if response.status != 200:
+                    raise ExchangeAPIError(
+                        f"Pair fallback HTTP error: status={response.status}"
+                    )
+                data = await response.json()
+    except aiohttp.ClientError as e:
+        raise ExchangeAPIError(f"Pair fallback network error: {e}") from e
+    except asyncio.TimeoutError as e:
+        raise ExchangeAPIError("Pair fallback timeout") from e
+
+    rates = data.get("rates") or {}
+    if to_currency not in rates:
+        logger.warning(f"Pair fallback missing rate: {from_currency}->{to_currency}")
+        return None
+
+    result = Decimal(str(amount)) * Decimal(str(rates[to_currency]))
+    return result.quantize(Decimal("0.01"))
+
+
 async def convert_to_usd(
     amount: int | float | Decimal | None,
     currency: str | None,
@@ -119,10 +191,10 @@ async def convert_to_usd(
 
     currency = currency.upper().strip()
 
-    # Неизвестная валюта — возвращаем None (не ошибка)
+    # Неизвестная валюта — пробуем fallback (Pair API / base-currency rates)
     if currency not in SUPPORTED_CURRENCIES:
-        logger.warning(f"Unknown currency: {currency}")
-        return None
+        logger.warning(f"Unknown currency: {currency}. Trying fallback conversion.")
+        return await _convert_via_pair_api(amount, currency, "USD")
 
     # USD → USD без конвертации
     if currency == "USD":
@@ -132,8 +204,8 @@ async def convert_to_usd(
     rates = await get_all_rates()
 
     if currency not in rates:
-        logger.warning(f"Currency not in rates: {currency}")
-        return None
+        logger.warning(f"Currency not in rates: {currency}. Trying fallback conversion.")
+        return await _convert_via_pair_api(amount, currency, "USD")
 
     rate = rates[currency]
     if rate == 0:

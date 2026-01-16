@@ -38,6 +38,7 @@ CREATE TABLE image_scraper.scrapfly_results (
 
     -- Статус и ошибки
     error TEXT,
+    raw_response JSONB,
 
     -- Временные метки
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
