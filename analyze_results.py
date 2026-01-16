@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json
 
-with open('.claude/runners/results/wave3-debug-20260115-223724.json', 'r') as f:
+with open('.claude/runners/results/wave4-debug-20260115-223724.json', 'r') as f:
     data = json.load(f)
 
 for result in data['results']:

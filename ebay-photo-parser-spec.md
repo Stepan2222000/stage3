@@ -2,7 +2,7 @@
 
 > **Статус:** Обсуждение (размещение в YAML — позже)
 > **Дата:** 2026-01-16
-> **Расположение в pipeline:** ПЕРЕД Avito Parser (волна 0)
+> **Расположение в pipeline:** ПЕРЕД Avito Parser (волна 1)
 
 ---
 
@@ -44,7 +44,7 @@
 ```
 [eBay Photo Parser] → [Avito Parser] → [Agent 1] → [Web Search] → [Agent 2]
        ↑                    ↑
-   Волна 0              Волна 1
+   Волна 1              Волна 2
    (новая)            (существует)
 ```
 
@@ -290,84 +290,84 @@ CREATE TABLE ebay_photos.images (...);
 
 ## Предлагаемая структура алгоритма
 
-### Волна 0: eBay Photo Parser
+### Волна 1: eBay Photo Parser
 
 ```
-ebay-parser-start (0.1)
+ebay-parser-start (1.1)
     │
     ▼
-ebay-parser-deploy-workers (0.2)
+ebay-parser-deploy-workers (1.2)
     │   - SSH + rsync + Docker Compose
     │   - Параллельно на все серверы
     │
     ▼
-ebay-parser-load-tasks (0.3)
+ebay-parser-load-tasks (1.3)
     │   - Загрузка item_id в очередь задач
     │   - Источник item_id — внешний (вне скоупа)
     │
     ▼
-ebay-parser-wait-completion (0.4)
+ebay-parser-wait-completion (1.4)
     │   - Поллинг БД каждые N секунд
     │   - tqdm progress bar
     │   - Таймаут по неактивности
     │
     ▼
-ebay-parser-exit-results (0.5) ──→ [Avito Parser / Orchestrator]
+ebay-parser-exit-results (1.5) ──→ [Avito Parser / Orchestrator]
 ```
 
 ### Воркер (в контейнере)
 
 ```
-ebay-worker-start (0.6)
+ebay-worker-start (1.6)
     │
     ▼
-ebay-worker-acquire-proxy (0.7)
+ebay-worker-acquire-proxy (1.7)
     │   - SELECT FOR UPDATE SKIP LOCKED
     │
     ▼
-ebay-worker-create-browser (0.8)
+ebay-worker-create-browser (1.8)
     │   - Camoufox с настройками
     │
     ▼
-ebay-worker-main-loop (0.9) ◄────────────────────┐
+ebay-worker-main-loop (1.9) ◄────────────────────┐
     │                                             │
     ▼                                             │
-ebay-worker-acquire-task (0.10)                   │
+ebay-worker-acquire-task (1.10)                   │
     │   - Атомарный захват задачи                 │
     │                                             │
     ▼                                             │
-ebay-worker-navigate (0.11)                       │
+ebay-worker-navigate (1.11)                       │
     │   - https://www.ebay.com/itm/{item_id}      │
     │   - Обход Cloudflare                        │
     │                                             │
     ▼                                             │
-ebay-worker-check-page (0.12)                     │
+ebay-worker-check-page (1.12)                     │
     │                                             │
     ├── 404/Error ──→ mark as not_found ──────────┤
     │                                             │
     ▼                                             │
-ebay-worker-parse-gallery (0.13)                  │
+ebay-worker-parse-gallery (1.13)                  │
     │   - Извлечение URL изображений              │
     │   - Селекторы галереи eBay                  │
     │                                             │
     ▼                                             │
-ebay-worker-download-images (0.14)                │
+ebay-worker-download-images (1.14)                │
     │   - aiohttp GET запросы                     │
     │   - Параллельная загрузка                   │
     │   - Retry при ошибках                       │
     │                                             │
     ▼                                             │
-ebay-worker-deduplicate-hash (0.15)               │
+ebay-worker-deduplicate-hash (1.15)               │
     │   - SHA256 для каждого изображения          │
     │   - Пропуск дубликатов                      │
     │                                             │
     ▼                                             │
-ebay-worker-save-to-db (0.16)                     │
+ebay-worker-save-to-db (1.16)                     │
     │   - INSERT ebay_photos.images               │
     │   - ON CONFLICT DO NOTHING (по хешу)        │
     │                                             │
     ▼                                             │
-ebay-worker-complete-task (0.17) ─────────────────┘
+ebay-worker-complete-task (1.17) ─────────────────┘
 ```
 
 ---
@@ -385,7 +385,7 @@ ebay-worker-complete-task (0.17) ───────────────�
 
 ### Q2: Отдельная волна или часть существующей?
 
-**Ответ:** Новая волна (Можно другие все ствинуть на 1 волну вперед при необъодимости) (перед волной 1 Avito Parser). это будет волной номер 1
+**Ответ:** Новая волна (Можно другие все ствинуть на 1 волну вперед при необъодимости) (перед волной 2 Avito Parser). это будет волной номер 2
 
 **Обоснование:**
 - Принцип изоляции модулей

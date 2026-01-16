@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Runner для тестирования Agent 1 (tasks 2.1-2.18) на РЕАЛЬНЫХ данных из БД.
+Runner для тестирования Agent 1 (tasks 3.1-3.18) на РЕАЛЬНЫХ данных из БД.
 
 Загружает данные из ebay_validation_info.image_scraper:
 - listings — объявления Avito
