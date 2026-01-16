@@ -99,44 +99,44 @@ principles:
       API ключи хранятся в коде (src/config.py) — это НЕ проблема.
       
       Для данного проекта допустимо хранить ключи в конфигурационном файле.
-    config_documentation_flexibility: |
-      Значения конфигов в документации (YAML docs) НЕ обязаны совпадать с реальными значениями в config.py.
-      Документация описывает логику и примеры, реальные значения могут меняться независимо.
   waves:
-    wave-1-ebay-photo-parser: |
-      Волна 1: Загрузка фотографий eBay.
+    wave-4-ebay-photo-parser: |
+      Волна 4: eBay Photo Parser (загрузка фотографий eBay).
+
+      Архитектура:
+      - Разделен на local/ (управление) и container/ (воркеры в Docker).
+
+      Место в pipeline:
+      - Последний этап перед Agent 2
+      - Запускается только для товаров, дошедших до финального анализа
 
       Принцип изоляции:
-      - Модуль НЕ знает про Orchestrator, Avito, Agent 1/2
-      - Получает на вход: список item_id (идентификаторов eBay)
-      - Возвращает: фото в БД (таблица ebay_photos.images)
+      - Модуль не знает про Orchestrator, Avito, Agent 1/2
+      - Вход: список item_id
+      - Выход: EbayPhotoResult с разбивкой успехов и ошибок
 
-      Формат хранения: BYTEA (PostgreSQL)
-      Дедупликация: SHA256 хеш изображения
+      Хранение:
+      - Фото хранятся в PostgreSQL как BYTEA
+      - Дубликаты фото не удаляются, сохраняем как есть
 
-      Технология: Camoufox (headless Firefox + fingerprint)
-
-      Порядок реализации:
-      1. PACK 1 (core): Воркер + парсинг галереи → тестируется локально
-      2. PACK 2 (deploy): Deployer + Controller → интеграция в пайплайн
+      Параметры (в конфиге):
+      - Лимит фото: 12
+      - TTL фото: 30 дней
 steps:
   orchestrator-start:
-    task: '7.1'
+    task: '6.1'
     pack: pack-orchestrator-init
     title: Точка входа Orchestrator
     type: start
     description: |
       Точка входа системы валидации.
       Принимает пакет eBay объявлений для обработки.
-
-      Первый этап: загрузка фото eBay (Волна 1).
-      Фото нужны для визуального сравнения в Agent 2.
     docs:
     - ebay-listing-structure
     flow:
-    - ebay-parser-start
+    - orchestrator-init-session
   orchestrator-init-session:
-    task: '7.2'
+    task: '6.2'
     pack: pack-orchestrator-init
     title: Инициализация сессии обработки
     type: process
@@ -155,7 +155,7 @@ steps:
     - orchestrator-check-empty-after-dedup: есть товары для обработки
     - orchestrator-exit-batch-success: все товары уже обработаны
   orchestrator-check-empty-after-dedup:
-    task: '7.3'
+    task: '6.3'
     pack: pack-orchestrator-init
     title: Проверка после дедупликации
     type: decision
@@ -168,7 +168,7 @@ steps:
     - orchestrator-group-by-smart-article: есть товары
     - orchestrator-exit-batch-success: пакет пуст
   orchestrator-group-by-smart-article:
-    task: '7.4'
+    task: '6.4'
     pack: pack-orchestrator-init
     title: Группировка по smart_article
     type: process
@@ -196,7 +196,7 @@ steps:
     flow:
     - orchestrator-check-empty-after-group
   orchestrator-check-empty-after-group:
-    task: '7.5'
+    task: '6.5'
     pack: pack-orchestrator-init
     title: Проверка после группировки
     type: decision
@@ -206,7 +206,7 @@ steps:
     - orchestrator-batch-load-kb-data: есть группы
     - orchestrator-exit-batch-success: все товары без smart_article
   orchestrator-batch-load-kb-data:
-    task: '7.6'
+    task: '6.6'
     pack: pack-orchestrator-kb
     title: Пакетная загрузка данных из БД
     type: process
@@ -226,7 +226,7 @@ steps:
     - orchestrator-process-stage-kb-check: данные загружены
     - orchestrator-exit-batch-failed: ошибка БД
   orchestrator-process-stage-kb-check:
-    task: '7.7'
+    task: '6.7'
     pack: pack-orchestrator-kb
     title: 'Этап 1: KB CHECK'
     type: process
@@ -247,7 +247,7 @@ steps:
     flow:
     - kb-check-start
   orchestrator-expand-to-articuls:
-    task: '7.8'
+    task: '6.8'
     pack: pack-orchestrator-avito
     title: Развернуть smart_article в артикулы
     type: process
@@ -264,7 +264,7 @@ steps:
     flow:
     - orchestrator-build-articul-mapping
   orchestrator-build-articul-mapping:
-    task: '7.9'
+    task: '6.9'
     pack: pack-orchestrator-avito
     title: Построить маппинг артикул - smart_article
     type: process
@@ -277,7 +277,7 @@ steps:
     flow:
     - orchestrator-collect-articuls-with-prices
   orchestrator-collect-articuls-with-prices:
-    task: '7.10'
+    task: '6.10'
     pack: pack-orchestrator-avito
     title: Собрать артикулы с ценами eBay и весом
     type: process
@@ -296,7 +296,7 @@ steps:
     flow:
     - orchestrator-call-avito-module
   orchestrator-call-avito-module:
-    task: '7.11'
+    task: '6.11'
     pack: pack-orchestrator-avito
     title: Вызвать модуль Avito Parser
     type: process
@@ -315,7 +315,7 @@ steps:
     flow:
     - avito-parser-start
   orchestrator-group-results-by-smart:
-    task: '7.12'
+    task: '6.12'
     pack: pack-orchestrator-avito
     title: Группировка результатов по smart_article
     type: process
@@ -333,7 +333,7 @@ steps:
     flow:
     - orchestrator-check-need-agent-1
   orchestrator-check-need-agent-1:
-    task: '7.13'
+    task: '6.13'
     pack: pack-orchestrator-avito
     title: Проверка необходимости Agent 1
     type: decision
@@ -349,7 +349,7 @@ steps:
     - orchestrator-process-stage-agent-1: нужен Agent 1
     - orchestrator-check-cache-validity: новых объявлений нет
   orchestrator-check-cache-validity:
-    task: '7.14'
+    task: '6.14'
     pack: pack-orchestrator-avito
     title: Проверка валидности кэша
     type: decision
@@ -374,7 +374,7 @@ steps:
     - orchestrator-reject-no-avito-data: Agent 1 никогда не запускался
     - orchestrator-reject-insufficient-cache: мало оригиналов в кэше
   orchestrator-reject-no-avito-data:
-    task: '7.15'
+    task: '6.15'
     pack: pack-orchestrator-avito
     title: 'REJECT: Нет данных Avito'
     type: exit
@@ -386,7 +386,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-reject-insufficient-cache:
-    task: '7.16'
+    task: '6.16'
     pack: pack-orchestrator-avito
     title: 'REJECT: Недостаточно оригиналов (кэш)'
     type: exit
@@ -401,7 +401,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-process-stage-agent-1:
-    task: '7.17'
+    task: '6.17'
     pack: pack-orchestrator-agent1
     title: 'Этап 3: AGENT 1 (Фильтр)'
     type: process
@@ -422,7 +422,7 @@ steps:
     flow:
     - agent-1-start
   orchestrator-check-original-count:
-    task: '7.18'
+    task: '6.18'
     pack: pack-orchestrator-agent1
     title: Проверка количества оригиналов
     type: decision
@@ -438,7 +438,7 @@ steps:
     - orchestrator-point-2-economics: достаточно оригиналов
     - orchestrator-reject-insufficient-originals: мало оригиналов
   orchestrator-reject-insufficient-originals:
-    task: '7.19'
+    task: '6.19'
     pack: pack-orchestrator-agent1
     title: 'REJECT: Недостаточно оригиналов'
     type: exit
@@ -453,7 +453,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-point-2-economics:
-    task: '7.20'
+    task: '6.20'
     pack: pack-orchestrator-agent1
     title: 'Точка 2: Расчёт экономики (без доставки)'
     type: decision
@@ -475,7 +475,7 @@ steps:
     - orchestrator-check-web-search-data: цена допустима
     - orchestrator-reject-price-point-2: цена выше максимальной
   orchestrator-reject-price-point-2:
-    task: '7.21'
+    task: '6.21'
     pack: pack-orchestrator-agent1
     title: 'REJECT: Цена выше максимальной (Точка 2)'
     type: exit
@@ -488,7 +488,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-check-web-search-data:
-    task: '7.22'
+    task: '6.22'
     pack: pack-orchestrator-agent1
     title: Проверка статуса Web Search
     type: decision
@@ -525,7 +525,7 @@ steps:
     - orchestrator-point-3-usa-price: поиск завершён (done)
     - orchestrator-prepare-web-search-params: нужен поиск (processing/NULL/нет записи)
   orchestrator-prepare-web-search-params:
-    task: '7.23'
+    task: '6.23'
     pack: pack-orchestrator-websearch
     title: Подготовка параметров Web Search
     type: process
@@ -544,7 +544,7 @@ steps:
     flow:
     - orchestrator-process-stage-web-search
   orchestrator-process-stage-web-search:
-    task: '7.24'
+    task: '6.24'
     pack: pack-orchestrator-websearch
     title: 'Этап 4: WEB SEARCH'
     type: process
@@ -568,7 +568,7 @@ steps:
     flow:
     - web-search-start
   orchestrator-point-3-usa-price:
-    task: '7.25'
+    task: '6.25'
     pack: pack-orchestrator-websearch
     title: 'Точка 3: Сравнение с ценой США'
     type: decision
@@ -580,12 +580,12 @@ steps:
       Если минимальная цена США не найдена:
       - Web Search не нашёл цену (редкая запчасть)
       - Точка 3 ПРОПУСКАЕТСЯ
-      - Переход сразу к Agent 2
+      - Переход к этапу подготовки фото перед Agent 2
     flow:
-    - orchestrator-process-stage-agent-2: цена допустима или USA не найдена
+    - orchestrator-ensure-ebay-photos: цена допустима или USA не найдена
     - orchestrator-reject-usa-cheaper: в США дешевле
   orchestrator-reject-usa-cheaper:
-    task: '7.26'
+    task: '6.26'
     pack: pack-orchestrator-websearch
     title: 'REJECT: В США дешевле'
     type: exit
@@ -601,13 +601,66 @@ steps:
       Важно: Seller Reputation API НЕ вызывается (товар ок, просто невыгодно).
     flow:
     - results-storage-start
+  orchestrator-ensure-ebay-photos:
+    task: '6.38'
+    pack: pack-orchestrator-agent2
+    title: Проверка наличия фото eBay
+    type: decision
+    description: |
+      Проверка доступны ли фото eBay для товаров, дошедших до Agent 2.
+
+      Фото нужны для финального визуального сравнения.
+      Этап выполняется только для товаров, дошедших до финальной стадии.
+      Источник item_id определяет Orchestrator (любой путь до Agent 2).
+
+      Алгоритм:
+      1. Собрать item_id, готовые к Agent 2
+      2. Если список пуст — перейти к Agent 2 (ничего не обрабатываем)
+      3. Проверить наличие фото в БД
+      4. Если фото есть для всех — перейти к Agent 2
+      5. Если есть пропуски — вызвать eBay Photo Parser для недостающих
+
+      Граничные случаи:
+      - Часть фото уже есть → загружаем только недостающие
+      - Ошибка проверки в БД → критическая ошибка batch
+    flow:
+    - orchestrator-process-stage-agent-2: фото уже есть или список пуст
+    - ebay-controller-start: есть item_id без фото
+    - orchestrator-exit-batch-failed: ошибка проверки в БД
+  orchestrator-handle-ebay-photo-results:
+    task: '6.39'
+    pack: pack-orchestrator-agent2
+    title: Обработка результата загрузки фото
+    type: decision
+    description: |
+      Обработка EbayPhotoResult после загрузки фото.
+
+      Цель: разделить item_id по статусам и передать фото в Agent 2
+      только для тех, где загрузка успешна.
+
+      Алгоритм:
+      1. Разделить item_id на ready / blocked / deleted
+      2. Для deleted — REJECT с причиной item_deleted
+      3. Для blocked — статус photo_blocked (техническая проблема)
+      4. Ready — передать фото eBay в Agent 2
+
+      Граничные случаи:
+      - Все item_id в blocked/deleted → Agent 2 не вызывается
+      - Частичные результаты → продолжаем с тем что есть
+    flow:
+    - orchestrator-process-stage-agent-2: есть item_id для Agent 2
+    - results-storage-start: item_deleted (REJECT)
+    - results-storage-start: photo_blocked (технический статус)
   orchestrator-process-stage-agent-2:
-    task: '7.27'
+    task: '6.27'
     pack: pack-orchestrator-agent2
     title: 'Этап 5: AGENT 2 (Main Brain)'
     type: process
     description: |
       Запуск этапа Agent 2 для финального анализа.
+
+      Orchestrator загружает фото eBay из БД и передаёт их в Agent 2
+      вместе с данными объявления.
 
       Режим: С СЕМАФОРОМ (2 параллельных, в конфиге).
       Тяжёлая VL модель Qwen.
@@ -622,7 +675,7 @@ steps:
     flow:
     - agent-2-start
   orchestrator-handle-agent2-decision:
-    task: '7.28'
+    task: '6.28'
     pack: pack-orchestrator-agent2
     title: Обработка решения Agent 2
     type: decision
@@ -643,7 +696,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-finalize-item:
-    task: '7.29'
+    task: '6.29'
     pack: pack-orchestrator-finalize
     title: Финализация обработки товара
     type: process
@@ -657,7 +710,7 @@ steps:
     flow:
     - orchestrator-check-batch-complete
   orchestrator-check-batch-complete:
-    task: '7.30'
+    task: '6.30'
     pack: pack-orchestrator-finalize
     title: Проверка завершения batch
     type: decision
@@ -673,7 +726,7 @@ steps:
     - orchestrator-exit-batch-success: все товары обработаны
     - orchestrator-process-stage-kb-check: есть необработанные группы
   orchestrator-exit-batch-success:
-    task: '7.31'
+    task: '6.31'
     pack: pack-orchestrator-finalize
     title: Batch обработан успешно
     type: exit
@@ -688,7 +741,7 @@ steps:
       - Все решения сохранены в истории проверок
       - Все статистики обновлены
   orchestrator-exit-batch-failed:
-    task: '7.32'
+    task: '6.32'
     pack: pack-orchestrator-finalize
     title: Batch остановлен из-за критической ошибки
     type: exit
@@ -704,7 +757,7 @@ steps:
 
       Важно: Только невалидный ответ от Agent 2 останавливает пакет.
   kb-check-start:
-    task: '6.1'
+    task: '5.1'
     pack: pack-kb-check
     title: Точка входа KB Check
     type: start
@@ -717,7 +770,7 @@ steps:
     flow:
     - kb-check-validate-input
   kb-check-validate-input:
-    task: '6.2'
+    task: '5.2'
     pack: pack-kb-check
     title: Валидация входных данных
     type: decision
@@ -736,7 +789,7 @@ steps:
     - kb-check-exit-reject-no-price: цена eBay не указана
     - kb-check-exit-need-avito: нет данных Avito (первое объявление)
   kb-check-check-price-limits:
-    task: '6.3'
+    task: '5.3'
     pack: pack-kb-check
     title: 'Проверка 1: Ценовые лимиты'
     type: decision
@@ -764,7 +817,7 @@ steps:
     - kb-check-exit-reject-formula: цена выше формулы
     - kb-check-exit-reject-user-limit: цена выше лимита пользователя
   kb-check-check-agent2-limit:
-    task: '6.4'
+    task: '5.4'
     pack: pack-kb-check
     title: 'Проверка 2: Лимит Agent 2'
     type: decision
@@ -786,7 +839,7 @@ steps:
     - kb-check-check-usa-price-early: лимит невалиден или цена допустима
     - kb-check-exit-reject-agent2-limit: цена выше валидного лимита
   kb-check-check-usa-price-early:
-    task: '6.5'
+    task: '5.5'
     pack: pack-kb-check
     title: 'Проверка 3: Цена США (ранняя)'
     type: decision
@@ -805,7 +858,7 @@ steps:
     - kb-check-check-all-data-in-kb: цена допустима или USA неизвестна
     - kb-check-exit-reject-usa-cheaper: в США дешевле
   kb-check-exit-reject-no-price:
-    task: '6.6'
+    task: '5.6'
     pack: pack-kb-check
     title: 'EXIT: Reject — цена eBay не указана'
     type: exit
@@ -816,7 +869,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-formula:
-    task: '6.7'
+    task: '5.7'
     pack: pack-kb-check
     title: 'EXIT: Reject по формуле'
     type: exit
@@ -832,7 +885,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-user-limit:
-    task: '6.8'
+    task: '5.8'
     pack: pack-kb-check
     title: 'EXIT: Reject по лимиту пользователя'
     type: exit
@@ -843,7 +896,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-agent2-limit:
-    task: '6.9'
+    task: '5.9'
     pack: pack-kb-check
     title: 'EXIT: Fast Reject по лимиту Agent 2'
     type: exit
@@ -860,7 +913,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-usa-cheaper:
-    task: '6.10'
+    task: '5.10'
     pack: pack-kb-check
     title: 'EXIT: Reject по цене США'
     type: exit
@@ -873,7 +926,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-check-all-data-in-kb:
-    task: '6.11'
+    task: '5.11'
     pack: pack-kb-check
     title: 'Проверка: все данные в KB?'
     type: decision
@@ -903,7 +956,7 @@ steps:
     - kb-check-exit-need-web-search: нужен Web Search напрямую
     - kb-check-exit-need-avito: нужен Avito Parser
   kb-check-point-1-full-calculation:
-    task: '6.12'
+    task: '5.12'
     pack: pack-kb-check
     title: 'Точка 1: Полный расчёт для early exit'
     type: decision
@@ -929,12 +982,15 @@ steps:
     - kb-check-exit-early-to-agent2: цена допустима
     - kb-check-exit-unprofitable-kb: невыгодно
   kb-check-exit-early-to-agent2:
-    task: '6.13'
+    task: '5.13'
     pack: pack-kb-check
     title: 'EXIT: Early exit к Agent 2'
     type: exit
     description: |
       Переход к Agent 2 через early exit.
+
+      Перед запуском Agent 2 проверяются и при необходимости
+      подгружаются фото eBay.
 
       Пропущены этапы:
       - Avito Parser (данные уже в KB)
@@ -949,9 +1005,9 @@ steps:
       Это оптимизация: если артикул уже обрабатывался и ситуация
       не изменилась — используем кэшированные данные.
     flow:
-    - orchestrator-process-stage-agent-2
+    - orchestrator-ensure-ebay-photos
   kb-check-exit-unprofitable-kb:
-    task: '6.14'
+    task: '5.14'
     pack: pack-kb-check
     title: 'EXIT: Невыгодно по данным из KB'
     type: exit
@@ -965,7 +1021,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-need-web-search:
-    task: '6.15'
+    task: '5.15'
     pack: pack-kb-check
     title: 'EXIT: Нужен Web Search (напрямую)'
     type: exit
@@ -982,7 +1038,7 @@ steps:
     flow:
     - orchestrator-prepare-web-search-params
   kb-check-exit-need-avito:
-    task: '6.16'
+    task: '5.16'
     pack: pack-kb-check
     title: 'EXIT: Нужен Avito Parser'
     type: exit
@@ -2578,7 +2634,7 @@ steps:
 
       Подготовка запроса:
       - Нормализация артикула (удаление спецсимволов)
-      - Запрос: '{article} weight' (БЕЗ кавычек, БЕЗ "kg"!)
+      - Запрос: '"{article}" weight' (БЕЗ "kg"!)
       - Конвертация в килограммы на этапе extract-validate-data
 
       Параметры: аналогично search-price-serper (в конфиге).
@@ -2718,7 +2774,7 @@ steps:
 
           return None
     flow:
-    - web-search-merge-prioritize-urls
+    - web-search-save-pending-urls
   web-search-filter-aftermarket-results:
     task: '3.9'
     pack: pack-websearch-serper
@@ -2791,10 +2847,9 @@ steps:
 
       После фильтрации aftermarket — URL сохраняются в pending:
       - smart_article
-      - url
+      - url (без title/snippet — уже не нужны!)
       - needs_price: bool — нужна ли цена
       - needs_weight: bool — нужен ли вес
-      - title, snippet (опционально — могут сохраняться для справки)
 
       При прерывании — URL останутся для восстановления.
       При успешной обработке Scrapfly — URL удаляется из pending.
@@ -2803,7 +2858,7 @@ steps:
     docs:
     - pending-urls-storage
     flow:
-    - web-search-scrape-with-scrapfly
+    - web-search-merge-prioritize-urls
   web-search-merge-prioritize-urls:
     task: '3.13'
     pack: pack-websearch-serper
@@ -2838,7 +2893,7 @@ steps:
       - Если приоритетных доменов нет — берём что есть
       - Лучше цена с неизвестного сайта чем ничего
     flow:
-    - web-search-save-pending-urls
+    - web-search-scrape-with-scrapfly
   web-search-scrape-with-scrapfly:
     task: '3.14'
     pack: pack-websearch-scrapfly
@@ -3000,6 +3055,9 @@ steps:
       - По одному URL — один вес (конфликта невозможен)
       - Источники: title/snippet (Serper) + scrapfly (страницы)
 
+      Объём (volume_cm3):
+      - Может быть вычислен из габаритов
+
       Габариты:
       - Сохраняем если найдены (для расчёта доставки)
       - Правило: все 3 измерения или ничего
@@ -3032,7 +3090,7 @@ steps:
       ФОРМАТ all_prices (для аудита и анализа):
       Сохраняем ВСЕ найденные цены с причиной валидации:
       - price_usd: конвертированная цена
-      - price_original: исходная цена
+      - original_price: исходная цена
       - currency: исходная валюта
       - url: источник
       - brand: бренд товара
@@ -3063,8 +3121,574 @@ steps:
 
       Возвращает WebSearchResult с error: null.
     flow: []
+  ebay-worker-start:
+    task: '4.1'
+    pack: pack-ebay-photo-core
+    title: Инициализация воркера eBay Photo
+    type: start
+    description: |
+      Запуск воркер-процесса для загрузки фото eBay.
+
+      Воркер подготавливает окружение и запускает основной цикл задач.
+      Фоново запускается очистка зависших задач.
+      Ошибки логируются в БД для анализа, консоль — только ход работы.
+
+      Алгоритм:
+      1. Проверить подключение к БД
+      2. Настроить логирование и контекст воркера
+      3. Освободить зависшие прокси и задачи при старте
+      4. Запустить основной цикл воркера
+      5. Запустить периодическую очистку задач
+
+      Граничные случаи:
+      - База данных недоступна → модуль не стартует
+    implement: |
+      src/stages/parser_ebay/main.py: Application.startup, Application.run
+      src/stages/parser_ebay/utils/logging.py: setup_logging, start_db_logging, set_worker_context
+      src/stages/parser_ebay/database/connection.py: Database.is_connected
+    flow:
+    - ebay-proxy-cleanup
+    - ebay-task-cleanup
+  ebay-worker-main-loop:
+    task: '4.4'
+    pack: pack-ebay-photo-core
+    title: Основной цикл воркера
+    type: process
+    description: |
+      Бесконечный цикл обработки задач на загрузку фото.
+
+      Воркеры обрабатывают задачи по одной, сохраняя состояние между задачами.
+
+      Алгоритм:
+      1. Убедиться что есть активный прокси и браузер
+      2. Получить следующую задачу
+      3. Выполнить обработку листинга
+      4. Вернуться к получению следующей задачи
+
+      Граничные случаи:
+      - Получен сигнал остановки → завершить текущую задачу и выйти
+    implement: |
+      src/stages/parser_ebay/main.py: Application._run_worker
+    flow:
+    - ebay-worker-acquire-proxy
+  ebay-worker-acquire-proxy:
+    task: '4.2'
+    pack: pack-ebay-photo-core
+    title: Захват прокси из пула
+    type: decision
+    description: |
+      Получение свободного прокси для работы воркера.
+
+      Прокси закрепляется за воркером, чтобы исключить одновременное использование.
+
+      Алгоритм:
+      1. Если прокси уже есть — переход к получению задачи
+      2. Найти свободный прокси в пуле
+      3. Если найден — закрепить за воркером
+      4. Если нет — подождать и повторить
+
+      Граничные случаи:
+      - Нет доступных прокси → ожидание и повтор
+    implement: |
+      src/stages/parser_ebay/proxy/manager.py: ProxyManager.acquire_proxy
+      src/stages/parser_ebay/database/queries.py: PROXY_SELECT_AVAILABLE, PROXY_MARK_ACTIVE
+    flow:
+    - ebay-worker-create-browser: получен новый прокси
+    - ebay-worker-acquire-task: прокси уже есть
+    - ebay-worker-acquire-proxy: нет доступных прокси
+  ebay-worker-create-browser:
+    task: '4.3'
+    pack: pack-ebay-photo-core
+    title: Создание браузера с прокси
+    type: decision
+    description: |
+      Создание браузера с антидетект-настройками и прокси.
+
+      Браузер нужен для открытия страницы eBay и доступа к галерее.
+
+      Алгоритм:
+      1. Создать браузер с прокси и нужными параметрами
+      2. Подготовить страницу и таймауты
+
+      Граничные случаи:
+      - Ошибка создания браузера → освободить прокси и повторить
+    implement: |
+      src/stages/parser_ebay/browser/manager.py: BrowserManager.create
+      src/stages/parser_ebay/config.py: headless_mode, browser_humanize, browser_geoip, browser_os
+    flow:
+    - ebay-worker-acquire-task: браузер создан
+    - ebay-proxy-release: ошибка создания браузера
+  ebay-worker-acquire-task:
+    task: '4.5'
+    pack: pack-ebay-photo-core
+    title: Захват задачи из очереди
+    type: decision
+    description: |
+      Получение следующей задачи на обработку item_id.
+
+      Задача должна быть взята эксклюзивно одним воркером.
+
+      Алгоритм:
+      1. Попытаться взять задачу из очереди
+      2. Если задач нет — подождать и повторить
+      3. Если задача есть — перейти к обработке
+
+      Граничные случаи:
+      - Очередь пуста → ожидание и повтор
+    implement: |
+      src/stages/parser_ebay/tasks/manager.py: TaskManager.acquire_listing_task
+      src/stages/parser_ebay/database/queries.py: LISTING_ACQUIRE, LISTING_MARK_IN_PROGRESS
+    flow:
+    - ebay-worker-navigate: задача получена
+    - ebay-worker-acquire-task: очередь пуста
+  ebay-worker-navigate:
+    task: '4.6'
+    pack: pack-ebay-photo-core
+    title: Переход на страницу eBay
+    type: decision
+    description: |
+      Открытие страницы eBay по item_id.
+
+      Страница должна быть загружена до начала парсинга галереи.
+
+      Граничные случаи:
+      - Таймаут загрузки или навигации → вернуть задачу в очередь
+    implement: |
+      src/stages/parser_ebay/browser/cloudflare.py: CloudflareHandler.handle_navigation
+      src/stages/parser_ebay/config.py: page_timeout
+    flow:
+    - ebay-worker-handle-cloudflare: страница загружена
+    - ebay-task-return: ошибка навигации
+  ebay-worker-handle-cloudflare:
+    task: '4.7'
+    pack: pack-ebay-photo-core
+    title: Обход Cloudflare challenge
+    type: decision
+    description: |
+      Проверка и прохождение Cloudflare challenge при открытии страницы.
+
+      При неудачах учитывается счетчик для прокси.
+
+      Алгоритм:
+      1. Если challenge обнаружен — ожидать прохождения
+      2. При успехе продолжить обработку
+      3. При неуспехе увеличить счетчик прокси
+
+      Граничные случаи:
+      - Превышен лимит неудач → прокси замораживается
+      - Лимит не достигнут → задачу вернуть в очередь
+    implement: |
+      src/stages/parser_ebay/browser/cloudflare.py: CloudflareHandler.wait_for_challenge
+      src/stages/parser_ebay/proxy/manager.py: ProxyManager.increment_cloudflare_fail
+      src/stages/parser_ebay/config.py: cloudflare_max_retries, cloudflare_wait_seconds
+    flow:
+    - ebay-worker-check-page: challenge пройден или отсутствует
+    - ebay-task-return: challenge не пройден
+    - ebay-proxy-freeze: достигнут лимит неудач
+  ebay-worker-check-page:
+    task: '4.8'
+    pack: pack-ebay-photo-core
+    title: Проверка страницы товара
+    type: decision
+    description: |
+      Проверка что страница является валидным товаром eBay.
+
+      Важно различать удалённый товар и техническую ошибку.
+      item_deleted — бизнес-отклонение (REJECT).
+
+      Граничные случаи:
+      - Страница удалена → статус item_deleted
+      - Страница ошибки/404 → статус not_found
+      - Контент не распознан → вернуть задачу в очередь
+    implement: |
+      src/stages/parser_ebay/browser/cloudflare.py: CloudflareHandler.is_error_page
+    flow:
+    - ebay-worker-parse-gallery: страница товара
+    - ebay-worker-complete-task: item_deleted
+    - ebay-worker-complete-task: not_found
+    - ebay-task-return: контент не распознан
+  ebay-worker-parse-gallery:
+    task: '4.9'
+    pack: pack-ebay-photo-core
+    title: Парсинг галереи eBay
+    type: decision
+    description: |
+      Извлечение списка URL изображений из галереи товара.
+
+      Изображения берутся из миниатюр, видео исключаются.
+      Дубликаты не удаляются — сохраняем как есть.
+
+      Алгоритм:
+      1. Найти изображения галереи
+      2. Отфильтровать видео по alt
+      3. Преобразовать URL к полному размеру
+      4. Ограничить список до 12 фото
+
+      Граничные случаи:
+      - Галерея не найдена → статус no_images + фиксация ошибки
+      - Ошибка парсинга → вернуть задачу в очередь
+    implement: |
+      src/stages/parser_ebay/main.py: Application._process_listing (парсинг галереи)
+      Селекторы: .ux-image-grid-container img, fallback .filmstrip img
+      src/stages/parser_ebay/config.py: photo_limit
+    flow:
+    - ebay-worker-download-images: найдены URL изображений
+    - ebay-worker-complete-task: no_images
+    - ebay-task-return: ошибка парсинга
+  ebay-worker-download-images:
+    task: '4.10'
+    pack: pack-ebay-photo-core
+    title: Загрузка изображений по URL
+    type: decision
+    description: |
+      Загрузка бинарных данных изображений по найденным URL.
+
+      Частичная загрузка допустима: успех если загружено хотя бы одно фото.
+      Ошибки сохраняются для отладки.
+
+      Граничные случаи:
+      - Ни одно изображение не загружено → вернуть задачу в очередь
+
+      Параметры (в конфиге):
+      - parallel_downloads = 5
+      - max_retries = 3
+      - initial_delay = 1 сек
+      - max_delay = 10 сек
+      - multiplier = 2
+    implement: |
+      src/stages/parser_ebay/main.py: Application._process_listing (загрузка изображений)
+      HTTP клиент: aiohttp
+      src/stages/parser_ebay/config.py: parallel_downloads, max_retries, initial_delay, max_delay, multiplier
+    flow:
+    - ebay-worker-save-to-db: есть загруженные фото
+    - ebay-task-return: нет загруженных фото
+  ebay-worker-save-to-db:
+    task: '4.11'
+    pack: pack-ebay-photo-core
+    title: Сохранение фото в БД
+    type: decision
+    description: |
+      Сохранение изображений в БД.
+
+      Фото сохраняются как бинарные данные для дальнейшего анализа.
+      Сохраняются все фото item_id одной операцией (атомарно).
+
+      Минимальные поля:
+      - item_id, photo_number, original_url, file_size
+      - photo_data (BYTEA), created_at
+
+      Граничные случаи:
+      - Ошибка БД → вернуть задачу в очередь
+
+      Параметры (в конфиге):
+      - photo_ttl = 30 дней
+      - db_timeout_per_item = 1 час
+    implement: |
+      src/stages/parser_ebay/main.py: Application._process_listing (сохранение)
+      src/stages/parser_ebay/database/connection.py: Database.execute, Database.transaction
+      src/stages/parser_ebay/config.py: photo_ttl, db_timeout_per_item
+    flow:
+    - ebay-worker-complete-task: сохранение успешно
+    - ebay-task-return: ошибка сохранения
+  ebay-worker-complete-task:
+    task: '4.12'
+    pack: pack-ebay-photo-core
+    title: Завершение задачи
+    type: process
+    description: |
+      Завершение обработки задачи item_id с фиксацией результата.
+
+      Возможные результаты:
+      - completed: фото загружены
+      - no_images: галерея пуста
+      - not_found: страница 404
+      - item_deleted: товар удалён (REJECT)
+      - failed: техническая ошибка
+    implement: |
+      src/stages/parser_ebay/tasks/manager.py: TaskManager.complete_listing_task
+      src/stages/parser_ebay/database/queries.py: LISTING_COMPLETE
+    flow:
+    - ebay-worker-acquire-task
+  ebay-proxy-release:
+    task: '4.13'
+    pack: pack-ebay-photo-core
+    title: Освобождение прокси
+    type: process
+    description: |
+      Освобождение текущего прокси воркером.
+
+      Прокси возвращается в пул как доступный.
+
+      Граничные случаи:
+      - Нет активного прокси → шаг пропускается
+    implement: |
+      src/stages/parser_ebay/proxy/manager.py: ProxyManager.release_proxy
+      src/stages/parser_ebay/database/queries.py: PROXY_RELEASE
+    flow:
+    - ebay-worker-acquire-proxy
+  ebay-proxy-freeze:
+    task: '4.14'
+    pack: pack-ebay-photo-core
+    title: Заморозка прокси
+    type: process
+    description: |
+      Заморозка прокси при критических ошибках.
+
+      Замороженный прокси исключается из пула на заданный срок.
+
+      Граничные случаи:
+      - Нет активного прокси → шаг пропускается
+    implement: |
+      src/stages/parser_ebay/proxy/manager.py: ProxyManager.freeze_proxy
+      src/stages/parser_ebay/config.py: proxy_freeze_hours
+    flow:
+    - ebay-task-return
+  ebay-proxy-cleanup:
+    task: '4.15'
+    pack: pack-ebay-photo-core
+    title: Очистка зависших прокси
+    type: process
+    description: |
+      Освобождение прокси, оставшихся занятыми после падений.
+
+      Очистка выполняется при старте воркера и снимает блокировки.
+
+      Граничные случаи:
+      - Зависших прокси нет → шаг без действий
+    implement: |
+      src/stages/parser_ebay/proxy/manager.py: ProxyManager.cleanup_stale_locks
+      src/stages/parser_ebay/database/queries.py: PROXY_CLEANUP_BY_SERVER, PROXY_CLEANUP_OLD
+    flow:
+    - ebay-worker-main-loop
+  ebay-task-create:
+    task: '4.16'
+    pack: pack-ebay-photo-core
+    title: Создание задач на загрузку фото
+    type: process
+    description: |
+      Создание задач по item_id для воркеров.
+
+      Задачи создаются только для item_id без фото
+      и без активных задач (pending/in_progress).
+
+      Граничные случаи:
+      - Пустой список item_id → задачи не создаются
+    implement: |
+      src/stages/parser_ebay/tasks/manager.py: TaskManager.create_listing_tasks
+      src/stages/parser_ebay/database/queries.py: LISTING_INSERT (нужен)
+    flow:
+    - ebay-controller-deploy
+  ebay-task-return:
+    task: '4.17'
+    pack: pack-ebay-photo-core
+    title: Возврат задачи в очередь
+    type: decision
+    description: |
+      Возврат текущей задачи в очередь при ошибке обработки.
+
+      При превышении числа попыток задача помечается как failed.
+
+      Граничные случаи:
+      - Достигнут лимит попыток → задача получает статус failed
+    implement: |
+      src/stages/parser_ebay/tasks/manager.py: TaskManager.return_current_task
+      src/stages/parser_ebay/database/queries.py: LISTING_RETURN
+    flow:
+    - ebay-worker-acquire-task: повторная попытка возможна
+    - ebay-worker-acquire-task: лимит попыток исчерпан
+  ebay-task-cleanup:
+    task: '4.18'
+    pack: pack-ebay-photo-core
+    title: Очистка зависших задач
+    type: process
+    description: |
+      Возврат зависших задач в очередь для повторной обработки.
+
+      Зависшими считаются задачи, которые долго находятся в работе без прогресса.
+
+      Граничные случаи:
+      - Зависших задач нет → шаг без действий
+    implement: |
+      src/stages/parser_ebay/tasks/manager.py: TaskManager.cleanup_stale_tasks
+      src/stages/parser_ebay/main.py: Application._periodic_cleanup
+    flow:
+    - ebay-task-cleanup: повторять периодически
+  ebay-deployer-load-config:
+    task: '4.19'
+    pack: pack-ebay-photo-deployer
+    title: Загрузка конфигурации серверов
+    type: decision
+    description: |
+      Загрузка и валидация конфигурации серверов для запуска воркеров.
+
+      Формат servers.yaml:
+      - id, host, user, password, workers_count
+
+      Граничные случаи:
+      - Конфигурация невалидна → завершить модуль с ошибкой
+    implement: |
+      src/stages/parser_ebay/deployer.py: load_servers_config
+    flow:
+    - ebay-deployer-deploy-servers: конфигурация валидна
+    - ebay-controller-exit-results: конфигурация невалидна
+  ebay-deployer-deploy-servers:
+    task: '4.20'
+    pack: pack-ebay-photo-deployer
+    title: Деплой воркеров на серверы
+    type: decision
+    description: |
+      Развёртывание контейнеров воркеров на удалённых серверах.
+      Копирует папку container/ через rsync и запускает Docker Compose.
+
+      Ошибка на одном сервере не должна останавливать весь деплой.
+
+      Граничные случаи:
+      - Все сервера недоступны → завершить модуль с ошибкой
+    implement: |
+      src/stages/parser_ebay/deployer.py: deploy_workers
+    flow:
+    - ebay-deployer-wait-ready: есть запущенные воркеры
+    - ebay-controller-exit-results: все сервера недоступны
+  ebay-deployer-wait-ready:
+    task: '4.21'
+    pack: pack-ebay-photo-deployer
+    title: Ожидание готовности воркеров
+    type: decision
+    description: |
+      Ожидание готовности контейнеров после деплоя.
+
+      Воркеры должны быть готовы до начала обработки задач.
+
+      Граничные случаи:
+      - Воркеры не стали готовы → завершить модуль с ошибкой
+    implement: |
+      src/stages/parser_ebay/deployer.py: wait_workers_ready
+    flow:
+    - ebay-controller-wait-completion: воркеры готовы
+    - ebay-controller-exit-results: воркеры не готовы
+    - ebay-worker-start: воркеры запущены
+  ebay-controller-start:
+    task: '4.22'
+    pack: pack-ebay-photo-controller
+    title: Точка входа eBay Photo Parser
+    type: start
+    description: |
+      Локальная точка входа контроллера загрузки фото eBay.
+
+      Интерфейс:
+      - Вход: EbayPhotoRequest(item_ids)
+      - Выход: EbayPhotoResult(success_count, error_count, blocked_item_ids, deleted_item_ids)
+
+      Контроллер создаёт задачи и ожидает их выполнения.
+      Воркеры могут быть запущены отдельно или через Deployer.
+    implement: |
+      src/stages/parser_ebay/controller.py: EbayPhotoController.start
+    flow:
+    - ebay-controller-filter-existing
+  ebay-controller-filter-existing:
+    task: '4.23'
+    pack: pack-ebay-photo-controller
+    title: Фильтрация item_id с фото
+    type: decision
+    description: |
+      Проверка наличия фото в БД для каждого item_id.
+
+      Если фото уже есть или задача уже в статусе pending/in_progress,
+      item_id считается успешным и новые задачи не создаются.
+
+      Граничные случаи:
+      - Все item_id уже имеют фото → завершить без запуска воркеров
+      - Пустой список item_id → завершить без запуска воркеров
+      - Ошибка проверки → завершить модуль с ошибкой
+    implement: |
+      src/stages/parser_ebay/controller.py: EbayPhotoController.filter_existing
+    flow:
+    - ebay-controller-create-tasks: есть item_id без фото
+    - ebay-controller-exit-results: все фото уже есть
+    - ebay-controller-exit-results: ошибка проверки
+  ebay-controller-create-tasks:
+    task: '4.24'
+    pack: pack-ebay-photo-controller
+    title: Подготовка задач для воркеров
+    type: process
+    description: |
+      Подготовка списка задач для item_id без фото.
+    implement: |
+      src/stages/parser_ebay/controller.py: EbayPhotoController.prepare_tasks
+    flow:
+    - ebay-task-create
+  ebay-controller-deploy:
+    task: '4.25'
+    pack: pack-ebay-photo-controller
+    title: Проверка запуска воркеров
+    type: decision
+    description: |
+      Определение нужно ли запускать воркеры через Deployer.
+
+      Если воркеры уже запущены (ручной запуск или прежний деплой),
+      деплой пропускается.
+
+      Граничные случаи:
+      - Deployer обязателен для prod окружения
+    implement: |
+      src/stages/parser_ebay/controller.py: EbayPhotoController.ensure_workers
+    flow:
+    - ebay-controller-wait-completion: воркеры уже запущены
+    - ebay-deployer-load-config: требуется деплой
+  ebay-controller-wait-completion:
+    task: '4.26'
+    pack: pack-ebay-photo-controller
+    title: Ожидание завершения задач
+    type: decision
+    description: |
+      Ожидание завершения всех задач в очереди.
+
+      Контроллер периодически проверяет прогресс.
+
+      Граничные случаи:
+      - Долгое отсутствие прогресса → прекращаем ожидание и собираем результаты
+
+      Параметры (в конфиге):
+      - progress_timeout = 10 минут
+    implement: |
+      src/stages/parser_ebay/controller.py: EbayPhotoController.wait_completion
+      src/stages/parser_ebay/config.py: progress_timeout
+    flow:
+    - ebay-controller-collect-results: все задачи завершены
+    - ebay-controller-collect-results: прогресс остановился
+  ebay-controller-collect-results:
+    task: '4.27'
+    pack: pack-ebay-photo-controller
+    title: Сбор результатов загрузки
+    type: process
+    description: |
+      Сбор статистики и определение blocked/deleted item_id.
+
+      blocked_item_ids — технические ошибки (photo_blocked).
+      deleted_item_ids — удалённые товары (REJECT).
+    implement: |
+      src/stages/parser_ebay/controller.py: EbayPhotoController.collect_results
+    flow:
+    - ebay-controller-exit-results
+  ebay-controller-exit-results:
+    task: '4.28'
+    pack: pack-ebay-photo-controller
+    title: 'EXIT: Результаты eBay Photo Parser'
+    type: exit
+    description: |
+      Возврат summary загрузки фото eBay.
+
+      Summary содержит:
+      - success_count
+      - error_count
+      - blocked_item_ids
+      - deleted_item_ids
+    implement: |
+      src/stages/parser_ebay/controller.py: EbayPhotoController.build_result
+    flow:
+    - orchestrator-handle-ebay-photo-results
   agent-2-start:
-    task: '5.1'
+    task: '4.29'
     pack: pack-agent2
     title: Точка входа Agent 2
     type: start
@@ -3074,7 +3698,7 @@ steps:
     flow:
     - agent-2-exit-decision
   agent-2-exit-decision:
-    task: '5.2'
+    task: '4.30'
     pack: pack-agent2
     title: 'EXIT: Решение Agent 2'
     type: exit
@@ -3083,7 +3707,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   results-storage-start:
-    task: '7.33'
+    task: '6.33'
     pack: pack-results-storage
     title: Точка входа Results Storage
     type: start
@@ -3093,12 +3717,12 @@ steps:
     flow:
     - results-storage-save-decision
   results-storage-save-decision:
-    task: '7.34'
+    task: '6.34'
     pack: pack-results-storage
     title: Сохранение решения в БД
     type: process
     description: |
-      Сохранение финального outcome валидации.
+      Сохранение результата валидации.
 
       Основные данные:
       - Идентификаторы: eBay товар, артикул, продавец
@@ -3106,27 +3730,81 @@ steps:
       - Причина отклонения: цена, подделка, качество, некомплект, США дешевле, fast reject
       - Цены: eBay, расчётная максимальная, минимальная Авито, минимальная США
       - Вес (использованный и переопределённый)
+      - Полный анализ модели
+      - JSON ответа модели
+      - Сообщение продавцу (если clarify)
       - Время обработки
+
+      История решений Agent 2:
+      - ВСЕ решения записываются в историю
+      - Хранится: решение, цена, причины изменения цены
+
+      Обновление статуса артикула:
+      - Максимальная цена Agent 2 обновляется
 
       Для уточнения (clarify):
       - Сохраняется расчётная максимальная цена
       - Сохраняется сообщение для продавца
       - Дальнейшая обработка вне скоупа системы
+    flow:
+    - results-storage-check-reputation-api
+  results-storage-check-reputation-api:
+    task: '6.35'
+    pack: pack-results-storage
+    title: Проверка отправки в Reputation API
+    type: decision
+    description: |
+      Определение нужно ли отправлять данные в Seller Reputation API.
 
-     
+      ОТПРАВЛЯЕМ при:
+      - Отклонение за подделку
+      - Отклонение за качество
+
+      НЕ ОТПРАВЛЯЕМ при:
+      - Отклонение по цене (товар ок, просто дорого)
+      - Отклонение "США дешевле"
+      - Отклонение "мало оригиналов"
+      - Уточнение (ещё не знаем)
+      - Покупка (товар хороший)
+
+      URL: http://81.30.105.134:8081/api/v1/report/invalid
+    flow:
+    - results-storage-send-to-reputation-api: нужна отправка
+    - results-storage-exit-saved: отправка не нужна
+  results-storage-send-to-reputation-api:
+    task: '6.36'
+    pack: pack-results-storage
+    title: Отправка в Seller Reputation API
+    type: process
+    description: |
+      Отправка данных о недобросовестном продавце.
+
+      Endpoint: POST /api/v1/report/invalid
+
+      Формат:
+      {
+        "validations": [{
+          "ebay_number": ebay_item_id,
+          "seller_name": seller_name
+        }]
+      }
+
+      Мы только ОТПРАВЛЯЕМ данные. НЕ проверяем blacklist продавцов.
     flow:
     - results-storage-exit-saved
   results-storage-exit-saved:
-    task: '7.37'
+    task: '6.37'
     pack: pack-results-storage
     title: 'EXIT: Результат сохранён'
     type: exit
     description: |
-      Финальный outcome успешно сохранён.
+      Результат успешно сохранён.
 
       Действия выполнены:
       - Запись решения в историю валидаций
-      - Дедуп по ebay_item_id (статус "обработан")
+      - Запись в историю решений Agent 2 (если применимо)
+      - Обновление максимальной цены артикула
+      - Отправка в Reputation API (если нужно)
 
       Следующий шаг: Финализация товара в Orchestrator.
     flow:
@@ -3418,7 +4096,7 @@ docs:
       - Точка 1 (KB CHECK early exit): полный расчёт с доставкой
       - Точка 2 (после Agent 1): без доставки (weight может быть неизвестен)
       - Точка 3 (после Web Search): сравнение с min_price_usa
-      - Точка 4 (Agent 2): финальный расчёт, может переопределить weight
+      - Точка 4 (Agent 2): финальный расчёт, может переопределить weight/volume
 
       КОНСТАНТЫ (из конфига):
       - DELIVERY_RATE = $18/кг
@@ -3769,11 +4447,11 @@ docs:
       2. Удаляется: после успешной обработки Scrapfly
       3. Остаётся: при прерывании (credits кончились, ошибка API)
 
-      Title/snippet:
-      - Могут сохраняться в pending_urls для справки (опционально)
-      - К моменту сохранения в pending фильтрация aftermarket уже выполнена
+      БЕЗ title/snippet:
+      К моменту сохранения в pending:
+      - Фильтрация aftermarket уже выполнена
       - Вес из snippet уже извлечён и сохранён
-      - Сохранение title/snippet не обязательно, но допустимо
+      - Title/snippet больше не нужны — экономим место
 
       РЕЖИМ ВОССТАНОВЛЕНИЯ:
       Если pending_urls существуют для smart_article:
