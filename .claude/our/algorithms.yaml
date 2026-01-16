@@ -99,10 +99,13 @@ principles:
       API ключи хранятся в коде (src/config.py) — это НЕ проблема.
       
       Для данного проекта допустимо хранить ключи в конфигурационном файле.
+    config_documentation_flexibility: |
+      Значения конфигов в документации (YAML docs) НЕ обязаны совпадать с реальными значениями в config.py.
+      Документация описывает логику и примеры, реальные значения могут меняться независимо.
   waves: {}
 steps:
   orchestrator-start:
-    task: '5.1'
+    task: '6.1'
     pack: pack-orchestrator-init
     title: Точка входа Orchestrator
     type: start
@@ -114,7 +117,7 @@ steps:
     flow:
     - orchestrator-init-session
   orchestrator-init-session:
-    task: '5.2'
+    task: '6.2'
     pack: pack-orchestrator-init
     title: Инициализация сессии обработки
     type: process
@@ -133,7 +136,7 @@ steps:
     - orchestrator-check-empty-after-dedup: есть товары для обработки
     - orchestrator-exit-batch-success: все товары уже обработаны
   orchestrator-check-empty-after-dedup:
-    task: '5.3'
+    task: '6.3'
     pack: pack-orchestrator-init
     title: Проверка после дедупликации
     type: decision
@@ -146,7 +149,7 @@ steps:
     - orchestrator-group-by-smart-article: есть товары
     - orchestrator-exit-batch-success: пакет пуст
   orchestrator-group-by-smart-article:
-    task: '5.4'
+    task: '6.4'
     pack: pack-orchestrator-init
     title: Группировка по smart_article
     type: process
@@ -174,7 +177,7 @@ steps:
     flow:
     - orchestrator-check-empty-after-group
   orchestrator-check-empty-after-group:
-    task: '5.5'
+    task: '6.5'
     pack: pack-orchestrator-init
     title: Проверка после группировки
     type: decision
@@ -184,7 +187,7 @@ steps:
     - orchestrator-batch-load-kb-data: есть группы
     - orchestrator-exit-batch-success: все товары без smart_article
   orchestrator-batch-load-kb-data:
-    task: '5.6'
+    task: '6.6'
     pack: pack-orchestrator-kb
     title: Пакетная загрузка данных из БД
     type: process
@@ -204,7 +207,7 @@ steps:
     - orchestrator-process-stage-kb-check: данные загружены
     - orchestrator-exit-batch-failed: ошибка БД
   orchestrator-process-stage-kb-check:
-    task: '5.7'
+    task: '6.7'
     pack: pack-orchestrator-kb
     title: 'Этап 1: KB CHECK'
     type: process
@@ -225,7 +228,7 @@ steps:
     flow:
     - kb-check-start
   orchestrator-expand-to-articuls:
-    task: '5.8'
+    task: '6.8'
     pack: pack-orchestrator-avito
     title: Развернуть smart_article в артикулы
     type: process
@@ -242,7 +245,7 @@ steps:
     flow:
     - orchestrator-build-articul-mapping
   orchestrator-build-articul-mapping:
-    task: '5.9'
+    task: '6.9'
     pack: pack-orchestrator-avito
     title: Построить маппинг артикул - smart_article
     type: process
@@ -255,7 +258,7 @@ steps:
     flow:
     - orchestrator-collect-articuls-with-prices
   orchestrator-collect-articuls-with-prices:
-    task: '5.9'
+    task: '6.10'
     pack: pack-orchestrator-avito
     title: Собрать артикулы с ценами eBay и весом
     type: process
@@ -274,7 +277,7 @@ steps:
     flow:
     - orchestrator-call-avito-module
   orchestrator-call-avito-module:
-    task: '5.9'
+    task: '6.11'
     pack: pack-orchestrator-avito
     title: Вызвать модуль Avito Parser
     type: process
@@ -293,7 +296,7 @@ steps:
     flow:
     - avito-parser-start
   orchestrator-group-results-by-smart:
-    task: '5.9'
+    task: '6.12'
     pack: pack-orchestrator-avito
     title: Группировка результатов по smart_article
     type: process
@@ -311,7 +314,7 @@ steps:
     flow:
     - orchestrator-check-need-agent-1
   orchestrator-check-need-agent-1:
-    task: '5.9'
+    task: '6.13'
     pack: pack-orchestrator-avito
     title: Проверка необходимости Agent 1
     type: decision
@@ -327,7 +330,7 @@ steps:
     - orchestrator-process-stage-agent-1: нужен Agent 1
     - orchestrator-check-cache-validity: новых объявлений нет
   orchestrator-check-cache-validity:
-    task: '5.9'
+    task: '6.14'
     pack: pack-orchestrator-avito
     title: Проверка валидности кэша
     type: decision
@@ -352,7 +355,7 @@ steps:
     - orchestrator-reject-no-avito-data: Agent 1 никогда не запускался
     - orchestrator-reject-insufficient-cache: мало оригиналов в кэше
   orchestrator-reject-no-avito-data:
-    task: '5.9'
+    task: '6.15'
     pack: pack-orchestrator-avito
     title: 'REJECT: Нет данных Avito'
     type: exit
@@ -364,7 +367,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-reject-insufficient-cache:
-    task: '5.9'
+    task: '6.16'
     pack: pack-orchestrator-avito
     title: 'REJECT: Недостаточно оригиналов (кэш)'
     type: exit
@@ -379,7 +382,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-process-stage-agent-1:
-    task: '5.9'
+    task: '6.17'
     pack: pack-orchestrator-agent1
     title: 'Этап 3: AGENT 1 (Фильтр)'
     type: process
@@ -400,7 +403,7 @@ steps:
     flow:
     - agent-1-start
   orchestrator-check-original-count:
-    task: '5.9'
+    task: '6.18'
     pack: pack-orchestrator-agent1
     title: Проверка количества оригиналов
     type: decision
@@ -416,7 +419,7 @@ steps:
     - orchestrator-point-2-economics: достаточно оригиналов
     - orchestrator-reject-insufficient-originals: мало оригиналов
   orchestrator-reject-insufficient-originals:
-    task: '5.9'
+    task: '6.19'
     pack: pack-orchestrator-agent1
     title: 'REJECT: Недостаточно оригиналов'
     type: exit
@@ -431,7 +434,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-point-2-economics:
-    task: '5.9'
+    task: '6.20'
     pack: pack-orchestrator-agent1
     title: 'Точка 2: Расчёт экономики (без доставки)'
     type: decision
@@ -453,7 +456,7 @@ steps:
     - orchestrator-check-web-search-data: цена допустима
     - orchestrator-reject-price-point-2: цена выше максимальной
   orchestrator-reject-price-point-2:
-    task: '5.9'
+    task: '6.21'
     pack: pack-orchestrator-agent1
     title: 'REJECT: Цена выше максимальной (Точка 2)'
     type: exit
@@ -466,7 +469,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-check-web-search-data:
-    task: '5.9'
+    task: '6.22'
     pack: pack-orchestrator-agent1
     title: Проверка статуса Web Search
     type: decision
@@ -503,7 +506,7 @@ steps:
     - orchestrator-point-3-usa-price: поиск завершён (done)
     - orchestrator-prepare-web-search-params: нужен поиск (processing/NULL/нет записи)
   orchestrator-prepare-web-search-params:
-    task: '5.9'
+    task: '6.23'
     pack: pack-orchestrator-websearch
     title: Подготовка параметров Web Search
     type: process
@@ -522,7 +525,7 @@ steps:
     flow:
     - orchestrator-process-stage-web-search
   orchestrator-process-stage-web-search:
-    task: '5.9'
+    task: '6.24'
     pack: pack-orchestrator-websearch
     title: 'Этап 4: WEB SEARCH'
     type: process
@@ -546,7 +549,7 @@ steps:
     flow:
     - web-search-start
   orchestrator-point-3-usa-price:
-    task: '5.9'
+    task: '6.25'
     pack: pack-orchestrator-websearch
     title: 'Точка 3: Сравнение с ценой США'
     type: decision
@@ -563,7 +566,7 @@ steps:
     - orchestrator-process-stage-agent-2: цена допустима или USA не найдена
     - orchestrator-reject-usa-cheaper: в США дешевле
   orchestrator-reject-usa-cheaper:
-    task: '5.9'
+    task: '6.26'
     pack: pack-orchestrator-websearch
     title: 'REJECT: В США дешевле'
     type: exit
@@ -580,7 +583,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-process-stage-agent-2:
-    task: '5.9'
+    task: '6.27'
     pack: pack-orchestrator-agent2
     title: 'Этап 5: AGENT 2 (Main Brain)'
     type: process
@@ -600,7 +603,7 @@ steps:
     flow:
     - agent-2-start
   orchestrator-handle-agent2-decision:
-    task: '5.9'
+    task: '6.28'
     pack: pack-orchestrator-agent2
     title: Обработка решения Agent 2
     type: decision
@@ -621,7 +624,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-finalize-item:
-    task: '5.9'
+    task: '6.29'
     pack: pack-orchestrator-finalize
     title: Финализация обработки товара
     type: process
@@ -635,7 +638,7 @@ steps:
     flow:
     - orchestrator-check-batch-complete
   orchestrator-check-batch-complete:
-    task: '5.9'
+    task: '6.30'
     pack: pack-orchestrator-finalize
     title: Проверка завершения batch
     type: decision
@@ -651,7 +654,7 @@ steps:
     - orchestrator-exit-batch-success: все товары обработаны
     - orchestrator-process-stage-kb-check: есть необработанные группы
   orchestrator-exit-batch-success:
-    task: '5.9'
+    task: '6.31'
     pack: pack-orchestrator-finalize
     title: Batch обработан успешно
     type: exit
@@ -666,7 +669,7 @@ steps:
       - Все решения сохранены в истории проверок
       - Все статистики обновлены
   orchestrator-exit-batch-failed:
-    task: '5.9'
+    task: '6.32'
     pack: pack-orchestrator-finalize
     title: Batch остановлен из-за критической ошибки
     type: exit
@@ -682,7 +685,7 @@ steps:
 
       Важно: Только невалидный ответ от Agent 2 останавливает пакет.
   kb-check-start:
-    task: '5.9'
+    task: '5.1'
     pack: pack-kb-check
     title: Точка входа KB Check
     type: start
@@ -695,7 +698,7 @@ steps:
     flow:
     - kb-check-validate-input
   kb-check-validate-input:
-    task: '5.9'
+    task: '5.2'
     pack: pack-kb-check
     title: Валидация входных данных
     type: decision
@@ -714,7 +717,7 @@ steps:
     - kb-check-exit-reject-no-price: цена eBay не указана
     - kb-check-exit-need-avito: нет данных Avito (первое объявление)
   kb-check-check-price-limits:
-    task: '5.9'
+    task: '5.3'
     pack: pack-kb-check
     title: 'Проверка 1: Ценовые лимиты'
     type: decision
@@ -742,7 +745,7 @@ steps:
     - kb-check-exit-reject-formula: цена выше формулы
     - kb-check-exit-reject-user-limit: цена выше лимита пользователя
   kb-check-check-agent2-limit:
-    task: '5.9'
+    task: '5.4'
     pack: pack-kb-check
     title: 'Проверка 2: Лимит Agent 2'
     type: decision
@@ -764,7 +767,7 @@ steps:
     - kb-check-check-usa-price-early: лимит невалиден или цена допустима
     - kb-check-exit-reject-agent2-limit: цена выше валидного лимита
   kb-check-check-usa-price-early:
-    task: '5.9'
+    task: '5.5'
     pack: pack-kb-check
     title: 'Проверка 3: Цена США (ранняя)'
     type: decision
@@ -783,7 +786,7 @@ steps:
     - kb-check-check-all-data-in-kb: цена допустима или USA неизвестна
     - kb-check-exit-reject-usa-cheaper: в США дешевле
   kb-check-exit-reject-no-price:
-    task: '5.9'
+    task: '5.6'
     pack: pack-kb-check
     title: 'EXIT: Reject — цена eBay не указана'
     type: exit
@@ -794,7 +797,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-formula:
-    task: '5.9'
+    task: '5.7'
     pack: pack-kb-check
     title: 'EXIT: Reject по формуле'
     type: exit
@@ -810,7 +813,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-user-limit:
-    task: '5.9'
+    task: '5.8'
     pack: pack-kb-check
     title: 'EXIT: Reject по лимиту пользователя'
     type: exit
@@ -838,7 +841,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-usa-cheaper:
-    task: '5.9'
+    task: '5.10'
     pack: pack-kb-check
     title: 'EXIT: Reject по цене США'
     type: exit
@@ -851,7 +854,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-check-all-data-in-kb:
-    task: '5.9'
+    task: '5.11'
     pack: pack-kb-check
     title: 'Проверка: все данные в KB?'
     type: decision
@@ -881,7 +884,7 @@ steps:
     - kb-check-exit-need-web-search: нужен Web Search напрямую
     - kb-check-exit-need-avito: нужен Avito Parser
   kb-check-point-1-full-calculation:
-    task: '5.9'
+    task: '5.12'
     pack: pack-kb-check
     title: 'Точка 1: Полный расчёт для early exit'
     type: decision
@@ -907,7 +910,7 @@ steps:
     - kb-check-exit-early-to-agent2: цена допустима
     - kb-check-exit-unprofitable-kb: невыгодно
   kb-check-exit-early-to-agent2:
-    task: '5.9'
+    task: '5.13'
     pack: pack-kb-check
     title: 'EXIT: Early exit к Agent 2'
     type: exit
@@ -929,7 +932,7 @@ steps:
     flow:
     - orchestrator-process-stage-agent-2
   kb-check-exit-unprofitable-kb:
-    task: '5.9'
+    task: '5.14'
     pack: pack-kb-check
     title: 'EXIT: Невыгодно по данным из KB'
     type: exit
@@ -943,7 +946,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-need-web-search:
-    task: '5.9'
+    task: '5.15'
     pack: pack-kb-check
     title: 'EXIT: Нужен Web Search (напрямую)'
     type: exit
@@ -960,7 +963,7 @@ steps:
     flow:
     - orchestrator-prepare-web-search-params
   kb-check-exit-need-avito:
-    task: '5.9'
+    task: '5.16'
     pack: pack-kb-check
     title: 'EXIT: Нужен Avito Parser'
     type: exit
@@ -2556,7 +2559,7 @@ steps:
 
       Подготовка запроса:
       - Нормализация артикула (удаление спецсимволов)
-      - Запрос: '"{article}" weight' (БЕЗ "kg"!)
+      - Запрос: '{article} weight' (БЕЗ кавычек, БЕЗ "kg"!)
       - Конвертация в килограммы на этапе extract-validate-data
 
       Параметры: аналогично search-price-serper (в конфиге).
@@ -2696,7 +2699,7 @@ steps:
 
           return None
     flow:
-    - web-search-save-pending-urls
+    - web-search-merge-prioritize-urls
   web-search-filter-aftermarket-results:
     task: '3.9'
     pack: pack-websearch-serper
@@ -2769,9 +2772,10 @@ steps:
 
       После фильтрации aftermarket — URL сохраняются в pending:
       - smart_article
-      - url (без title/snippet — уже не нужны!)
+      - url
       - needs_price: bool — нужна ли цена
       - needs_weight: bool — нужен ли вес
+      - title, snippet (опционально — могут сохраняться для справки)
 
       При прерывании — URL останутся для восстановления.
       При успешной обработке Scrapfly — URL удаляется из pending.
@@ -2780,7 +2784,7 @@ steps:
     docs:
     - pending-urls-storage
     flow:
-    - web-search-merge-prioritize-urls
+    - web-search-scrape-with-scrapfly
   web-search-merge-prioritize-urls:
     task: '3.13'
     pack: pack-websearch-serper
@@ -2815,7 +2819,7 @@ steps:
       - Если приоритетных доменов нет — берём что есть
       - Лучше цена с неизвестного сайта чем ничего
     flow:
-    - web-search-scrape-with-scrapfly
+    - web-search-save-pending-urls
   web-search-scrape-with-scrapfly:
     task: '3.14'
     pack: pack-websearch-scrapfly
@@ -2977,9 +2981,6 @@ steps:
       - По одному URL — один вес (конфликта невозможен)
       - Источники: title/snippet (Serper) + scrapfly (страницы)
 
-      Объём (volume_cm3):
-      - Может быть вычислен из габаритов
-
       Габариты:
       - Сохраняем если найдены (для расчёта доставки)
       - Правило: все 3 измерения или ничего
@@ -3012,7 +3013,7 @@ steps:
       ФОРМАТ all_prices (для аудита и анализа):
       Сохраняем ВСЕ найденные цены с причиной валидации:
       - price_usd: конвертированная цена
-      - original_price: исходная цена
+      - price_original: исходная цена
       - currency: исходная валюта
       - url: источник
       - brand: бренд товара
@@ -3063,7 +3064,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   results-storage-start:
-    task: '5.9'
+    task: '6.33'
     pack: pack-results-storage
     title: Точка входа Results Storage
     type: start
@@ -3073,12 +3074,12 @@ steps:
     flow:
     - results-storage-save-decision
   results-storage-save-decision:
-    task: '5.9'
+    task: '6.34'
     pack: pack-results-storage
     title: Сохранение решения в БД
     type: process
     description: |
-      Сохранение результата валидации.
+      Сохранение финального outcome валидации.
 
       Основные данные:
       - Идентификаторы: eBay товар, артикул, продавец
@@ -3086,81 +3087,27 @@ steps:
       - Причина отклонения: цена, подделка, качество, некомплект, США дешевле, fast reject
       - Цены: eBay, расчётная максимальная, минимальная Авито, минимальная США
       - Вес (использованный и переопределённый)
-      - Полный анализ модели
-      - JSON ответа модели
-      - Сообщение продавцу (если clarify)
       - Время обработки
-
-      История решений Agent 2:
-      - ВСЕ решения записываются в историю
-      - Хранится: решение, цена, причины изменения цены
-
-      Обновление статуса артикула:
-      - Максимальная цена Agent 2 обновляется
 
       Для уточнения (clarify):
       - Сохраняется расчётная максимальная цена
       - Сохраняется сообщение для продавца
       - Дальнейшая обработка вне скоупа системы
-    flow:
-    - results-storage-check-reputation-api
-  results-storage-check-reputation-api:
-    task: '5.9'
-    pack: pack-results-storage
-    title: Проверка отправки в Reputation API
-    type: decision
-    description: |
-      Определение нужно ли отправлять данные в Seller Reputation API.
 
-      ОТПРАВЛЯЕМ при:
-      - Отклонение за подделку
-      - Отклонение за качество
-
-      НЕ ОТПРАВЛЯЕМ при:
-      - Отклонение по цене (товар ок, просто дорого)
-      - Отклонение "США дешевле"
-      - Отклонение "мало оригиналов"
-      - Уточнение (ещё не знаем)
-      - Покупка (товар хороший)
-
-      URL: http://81.30.105.134:8081/api/v1/report/invalid
-    flow:
-    - results-storage-send-to-reputation-api: нужна отправка
-    - results-storage-exit-saved: отправка не нужна
-  results-storage-send-to-reputation-api:
-    task: '5.9'
-    pack: pack-results-storage
-    title: Отправка в Seller Reputation API
-    type: process
-    description: |
-      Отправка данных о недобросовестном продавце.
-
-      Endpoint: POST /api/v1/report/invalid
-
-      Формат:
-      {
-        "validations": [{
-          "ebay_number": ebay_item_id,
-          "seller_name": seller_name
-        }]
-      }
-
-      Мы только ОТПРАВЛЯЕМ данные. НЕ проверяем blacklist продавцов.
+     
     flow:
     - results-storage-exit-saved
   results-storage-exit-saved:
-    task: '5.9'
+    task: '6.37'
     pack: pack-results-storage
     title: 'EXIT: Результат сохранён'
     type: exit
     description: |
-      Результат успешно сохранён.
+      Финальный outcome успешно сохранён.
 
       Действия выполнены:
       - Запись решения в историю валидаций
-      - Запись в историю решений Agent 2 (если применимо)
-      - Обновление максимальной цены артикула
-      - Отправка в Reputation API (если нужно)
+      - Дедуп по ebay_item_id (статус "обработан")
 
       Следующий шаг: Финализация товара в Orchestrator.
     flow:
@@ -3452,7 +3399,7 @@ docs:
       - Точка 1 (KB CHECK early exit): полный расчёт с доставкой
       - Точка 2 (после Agent 1): без доставки (weight может быть неизвестен)
       - Точка 3 (после Web Search): сравнение с min_price_usa
-      - Точка 4 (Agent 2): финальный расчёт, может переопределить weight/volume
+      - Точка 4 (Agent 2): финальный расчёт, может переопределить weight
 
       КОНСТАНТЫ (из конфига):
       - DELIVERY_RATE = $18/кг
@@ -3803,11 +3750,11 @@ docs:
       2. Удаляется: после успешной обработки Scrapfly
       3. Остаётся: при прерывании (credits кончились, ошибка API)
 
-      БЕЗ title/snippet:
-      К моменту сохранения в pending:
-      - Фильтрация aftermarket уже выполнена
+      Title/snippet:
+      - Могут сохраняться в pending_urls для справки (опционально)
+      - К моменту сохранения в pending фильтрация aftermarket уже выполнена
       - Вес из snippet уже извлечён и сохранён
-      - Title/snippet больше не нужны — экономим место
+      - Сохранение title/snippet не обязательно, но допустимо
 
       РЕЖИМ ВОССТАНОВЛЕНИЯ:
       Если pending_urls существуют для smart_article:
