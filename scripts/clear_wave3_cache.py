@@ -27,6 +27,7 @@ from src.config import VALIDATION_INFO
 
 # Таблицы web_search модуля
 WEB_SEARCH_TABLES = [
+    "pending_snippet_weights",
     "pending_urls",
     "scrapfly_results",
     "web_search_filter_audit",

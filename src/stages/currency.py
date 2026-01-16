@@ -39,6 +39,48 @@ _rates_cache: Optional[dict[str, Decimal]] = None
 _rates_cache_time: float = 0.0
 _rates_lock = asyncio.Lock()
 
+# Retry настройки для Exchange API
+RETRY_ATTEMPTS = 3
+RETRY_DELAYS = [1, 2, 4]
+RETRYABLE_HTTP_STATUSES = {429, 500, 502, 503, 504}
+
+
+async def _request_json_with_retry(
+    session: aiohttp.ClientSession,
+    url: str,
+    error_prefix: str,
+    allow_404: bool = False,
+) -> Optional[dict]:
+    for attempt in range(RETRY_ATTEMPTS):
+        try:
+            async with session.get(
+                url,
+                timeout=aiohttp.ClientTimeout(total=EXCHANGE_API_TIMEOUT),
+            ) as response:
+                if response.status == 200:
+                    return await response.json()
+                if allow_404 and response.status == 404:
+                    return None
+                if response.status in RETRYABLE_HTTP_STATUSES and attempt < RETRY_ATTEMPTS - 1:
+                    logger.warning(
+                        f"{error_prefix} retry {attempt + 1}/{RETRY_ATTEMPTS} "
+                        f"for status={response.status}"
+                    )
+                    await asyncio.sleep(RETRY_DELAYS[attempt])
+                    continue
+                raise ExchangeAPIError(f"{error_prefix} HTTP error: status={response.status}")
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as e:
+            if attempt < RETRY_ATTEMPTS - 1:
+                logger.warning(f"{error_prefix} retry {attempt + 1}/{RETRY_ATTEMPTS}: {e}")
+                await asyncio.sleep(RETRY_DELAYS[attempt])
+                continue
+            if isinstance(e, asyncio.TimeoutError):
+                raise ExchangeAPIError(f"{error_prefix} timeout") from e
+            if isinstance(e, aiohttp.ClientError):
+                raise ExchangeAPIError(f"{error_prefix} network error: {e}") from e
+            raise ExchangeAPIError(f"{error_prefix} parse error: {e}") from e
+    return None
+
 
 async def get_all_rates() -> dict[str, Decimal]:
     """@alg: web-search/extract-validate-data (exchange)
@@ -62,37 +104,24 @@ async def get_all_rates() -> dict[str, Decimal]:
         # Запрашиваем курсы через API
         url = "https://api.exchangerate-api.com/v4/latest/USD"
 
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(
-                    url,
-                    timeout=aiohttp.ClientTimeout(total=EXCHANGE_API_TIMEOUT)
-                ) as response:
-                    if response.status == 200:
-                        data = await response.json()
+        async with aiohttp.ClientSession() as session:
+            data = await _request_json_with_retry(session, url, "Exchange API")
 
-                        # Парсим все поддерживаемые валюты
-                        rates: dict[str, Decimal] = {"USD": Decimal("1.0")}
-                        for currency in SUPPORTED_CURRENCIES:
-                            if currency in data["rates"]:
-                                rates[currency] = Decimal(str(data["rates"][currency]))
+        if not data:
+            raise ExchangeAPIError("Exchange API returned empty response")
 
-                        # Обновляем кэш
-                        _rates_cache = rates
-                        _rates_cache_time = time.time()
+        # Парсим все поддерживаемые валюты
+        rates: dict[str, Decimal] = {"USD": Decimal("1.0")}
+        for currency in SUPPORTED_CURRENCIES:
+            if currency in data.get("rates", {}):
+                rates[currency] = Decimal(str(data["rates"][currency]))
 
-                        logger.info(f"Exchange rates updated: {len(rates)} currencies")
-                        return rates
-                    else:
-                        # HTTP ошибка — НЕ fallback, а исключение!
-                        raise ExchangeAPIError(
-                            f"Exchange API HTTP error: status={response.status}"
-                        )
-        except aiohttp.ClientError as e:
-            # Сетевая ошибка — НЕ fallback, а исключение!
-            raise ExchangeAPIError(f"Exchange API network error: {e}") from e
-        except asyncio.TimeoutError as e:
-            raise ExchangeAPIError("Exchange API timeout") from e
+        # Обновляем кэш
+        _rates_cache = rates
+        _rates_cache_time = time.time()
+
+        logger.info(f"Exchange rates updated: {len(rates)} currencies")
+        return rates
 
 
 async def _convert_via_pair_api(
@@ -110,21 +139,11 @@ async def _convert_via_pair_api(
             "https://api.exchangerate-api.com/v6/"
             f"{EXCHANGE_API_KEY}/pair/{from_currency}/{to_currency}/{amount}"
         )
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(
-                    url,
-                    timeout=aiohttp.ClientTimeout(total=EXCHANGE_API_TIMEOUT),
-                ) as response:
-                    if response.status != 200:
-                        raise ExchangeAPIError(
-                            f"Pair API HTTP error: status={response.status}"
-                        )
-                    data = await response.json()
-        except aiohttp.ClientError as e:
-            raise ExchangeAPIError(f"Pair API network error: {e}") from e
-        except asyncio.TimeoutError as e:
-            raise ExchangeAPIError("Pair API timeout") from e
+        async with aiohttp.ClientSession() as session:
+            data = await _request_json_with_retry(session, url, "Pair API")
+
+        if not data:
+            raise ExchangeAPIError("Pair API returned empty response")
 
         if "conversion_result" in data:
             return Decimal(str(data["conversion_result"])).quantize(Decimal("0.01"))
@@ -137,24 +156,17 @@ async def _convert_via_pair_api(
 
     # Fallback без ключа: base-currency rates
     url = f"https://api.exchangerate-api.com/v4/latest/{from_currency}"
-    try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(
-                url,
-                timeout=aiohttp.ClientTimeout(total=EXCHANGE_API_TIMEOUT),
-            ) as response:
-                if response.status == 404:
-                    logger.warning(f"Unknown currency for pair fallback: {from_currency}")
-                    return None
-                if response.status != 200:
-                    raise ExchangeAPIError(
-                        f"Pair fallback HTTP error: status={response.status}"
-                    )
-                data = await response.json()
-    except aiohttp.ClientError as e:
-        raise ExchangeAPIError(f"Pair fallback network error: {e}") from e
-    except asyncio.TimeoutError as e:
-        raise ExchangeAPIError("Pair fallback timeout") from e
+    async with aiohttp.ClientSession() as session:
+        data = await _request_json_with_retry(
+            session,
+            url,
+            "Pair fallback",
+            allow_404=True,
+        )
+
+    if data is None:
+        logger.warning(f"Unknown currency for pair fallback: {from_currency}")
+        return None
 
     rates = data.get("rates") or {}
     if to_currency not in rates:
