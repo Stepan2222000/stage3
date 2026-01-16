@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Очистка кэша Wave 4 (web_search) в БД.
+"""Очистка кэша Wave 3 (web_search) в БД.
 
 Таблицы web_search в схеме image_scraper:
 - pending_urls          — URL для скрейпинга
@@ -8,10 +8,10 @@
 - web_search_results    — финальные агрегированные результаты
 
 Использование:
-    python scripts/clear_wave4_cache.py                       # показать статистику
-    python scripts/clear_wave4_cache.py --all                 # очистить ВСЁ
-    python scripts/clear_wave4_cache.py A0009052504           # один артикул
-    python scripts/clear_wave4_cache.py A0009052504 LR011710  # несколько
+    python scripts/clear_wave3_cache.py                       # показать статистику
+    python scripts/clear_wave3_cache.py --all                 # очистить ВСЁ
+    python scripts/clear_wave3_cache.py A0009052504           # один артикул
+    python scripts/clear_wave3_cache.py A0009052504 LR011710  # несколько
 """
 
 import asyncio

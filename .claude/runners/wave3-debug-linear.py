@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Debug Runner для Wave 4 Web Search с линейным JSON выводом.
+"""Debug Runner для Wave 3 Web Search с линейным JSON выводом.
 
 Линейная структура: каждый URL содержит ВСЮ информацию о себе:
 - serper: откуда пришёл (title, snippet, source)
@@ -9,9 +9,9 @@
 - validation: результат валидации
 
 Запуск:
-    python .claude/runners/wave4-debug-linear.py
+    python .claude/runners/wave3-debug-linear.py
 
-Результат сохраняется в .claude/runners/results/wave4-debug-{timestamp}.json
+Результат сохраняется в .claude/runners/results/wave3-debug-{timestamp}.json
 """
 
 import asyncio
@@ -34,7 +34,7 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-5s | %(name)s | %(message)s",
     datefmt="%H:%M:%S",
 )
-logger = logging.getLogger("wave4-debug")
+logger = logging.getLogger("wave3-debug")
 
 # Тестовые артикулы
 TEST_ARTICLES = [
@@ -261,7 +261,7 @@ async def process_article(article: str) -> dict:
 async def main():
     """Основная точка входа."""
     logger.info("=" * 60)
-    logger.info("Wave 4 Debug Runner (Linear JSON)")
+    logger.info("Wave 3 Debug Runner (Linear JSON)")
     logger.info("=" * 60)
 
     start_time = datetime.now()
@@ -296,7 +296,7 @@ async def main():
     # Формируем итоговый JSON
     output = {
         "meta": {
-            "test_name": "Wave 4 Debug Runner (Linear)",
+            "test_name": "Wave 3 Debug Runner (Linear)",
             "start_time": start_time.isoformat(),
             "end_time": end_time.isoformat(),
             "duration_seconds": round(duration, 2),
@@ -310,7 +310,7 @@ async def main():
     results_dir.mkdir(exist_ok=True)
 
     timestamp = start_time.strftime("%Y%m%d-%H%M%S")
-    output_file = results_dir / f"wave4-debug-{timestamp}.json"
+    output_file = results_dir / f"wave3-debug-{timestamp}.json"
 
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)

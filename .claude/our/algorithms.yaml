@@ -102,7 +102,23 @@ principles:
     config_documentation_flexibility: |
       Значения конфигов в документации (YAML docs) НЕ обязаны совпадать с реальными значениями в config.py.
       Документация описывает логику и примеры, реальные значения могут меняться независимо.
-  waves: {}
+  waves:
+    wave-1-ebay-photo-parser: |
+      Волна 1: Загрузка фотографий eBay.
+
+      Принцип изоляции:
+      - Модуль НЕ знает про Orchestrator, Avito, Agent 1/2
+      - Получает на вход: список item_id (идентификаторов eBay)
+      - Возвращает: фото в БД (таблица ebay_photos.images)
+
+      Формат хранения: BYTEA (PostgreSQL)
+      Дедупликация: SHA256 хеш изображения
+
+      Технология: Camoufox (headless Firefox + fingerprint)
+
+      Порядок реализации:
+      1. PACK 1 (core): Воркер + парсинг галереи → тестируется локально
+      2. PACK 2 (deploy): Deployer + Controller → интеграция в пайплайн
 steps:
   orchestrator-start:
     task: '7.1'
@@ -112,10 +128,13 @@ steps:
     description: |
       Точка входа системы валидации.
       Принимает пакет eBay объявлений для обработки.
+
+      Первый этап: загрузка фото eBay (Волна 1).
+      Фото нужны для визуального сравнения в Agent 2.
     docs:
     - ebay-listing-structure
     flow:
-    - orchestrator-init-session
+    - ebay-parser-start
   orchestrator-init-session:
     task: '7.2'
     pack: pack-orchestrator-init
@@ -978,7 +997,7 @@ steps:
     flow:
     - orchestrator-expand-to-articuls
   avito-parser-start:
-    task: '2.1'
+    task: '1.1'
     pack: pack-avito-parser
     title: Точка входа модуля Avito
     type: start
@@ -992,7 +1011,7 @@ steps:
     flow:
     - avito-parser-deploy-workers
   avito-parser-deploy-workers:
-    task: '2.2'
+    task: '1.2'
     pack: pack-avito-parser
     title: Автодеплой воркеров на серверы
     type: process
@@ -1022,7 +1041,7 @@ steps:
     flow:
     - avito-parser-load-proxies
   avito-parser-load-proxies:
-    task: '2.3'
+    task: '1.3'
     pack: pack-avito-parser
     title: Загрузка прокси из файла
     type: process
@@ -1047,7 +1066,7 @@ steps:
     flow:
     - avito-parser-load-data-from-databases
   avito-parser-load-data-from-databases:
-    task: '2.4'
+    task: '1.4'
     pack: pack-avito-parser
     title: Параллельная загрузка данных из 3 БД
     type: process
@@ -1077,7 +1096,7 @@ steps:
     flow:
     - avito-parser-calculate-ebay-prices
   avito-parser-calculate-ebay-prices:
-    task: '2.5'
+    task: '1.5'
     pack: pack-avito-parser
     title: Расчёт цены eBay для артикулов
     type: process
@@ -1103,7 +1122,7 @@ steps:
     flow:
     - avito-parser-pre-filter-by-price
   avito-parser-pre-filter-by-price:
-    task: '2.6'
+    task: '1.6'
     pack: pack-avito-parser
     title: Pre-filtering по экономической выгодности
     type: decision
@@ -1136,7 +1155,7 @@ steps:
     - avito-parser-compare-with-cache: есть прошедшие фильтр
     - avito-parser-exit-results: все отфильтрованы
   avito-parser-compare-with-cache:
-    task: '2.7'
+    task: '1.7'
     pack: pack-avito-parser
     title: Сравнение с кэшем
     type: process
@@ -1164,7 +1183,7 @@ steps:
     - avito-parser-create-tasks: есть новые объявления
     - avito-parser-collect-results: все в кэше
   avito-parser-create-tasks:
-    task: '2.8'
+    task: '1.8'
     pack: pack-avito-parser
     title: Создание задач в БД
     type: process
@@ -1188,7 +1207,7 @@ steps:
     - avito-parser-wait-for-completion
     - avito-worker-start: воркеры обрабатывают задачи (в контейнере)
   avito-parser-wait-for-completion:
-    task: '2.9'
+    task: '1.9'
     pack: pack-avito-parser
     title: Ожидание завершения парсинга
     type: process
@@ -1214,7 +1233,7 @@ steps:
     flow:
     - avito-parser-collect-results
   avito-parser-collect-results:
-    task: '2.10'
+    task: '1.10'
     pack: pack-avito-parser
     title: Сбор результатов парсинга
     type: process
@@ -1241,7 +1260,7 @@ steps:
     flow:
     - avito-parser-exit-results
   avito-parser-exit-results:
-    task: '2.11'
+    task: '1.11'
     pack: pack-avito-parser
     title: 'EXIT: Результаты модуля Avito'
     type: exit
@@ -1265,7 +1284,7 @@ steps:
     flow:
     - orchestrator-group-results-by-smart
   avito-worker-start:
-    task: '2.12'
+    task: '1.12'
     pack: pack-avito-parser
     title: Инициализация воркера
     type: start
@@ -1279,7 +1298,7 @@ steps:
     - avito-worker-acquire-proxy
     - avito-heartbeat-monitor-start: параллельный мониторинг heartbeat
   avito-worker-acquire-proxy:
-    task: '2.13'
+    task: '1.13'
     pack: pack-avito-parser
     title: Захват прокси из пула
     type: process
@@ -1304,7 +1323,7 @@ steps:
     flow:
     - avito-worker-create-browser
   avito-worker-create-browser:
-    task: '2.14'
+    task: '1.14'
     pack: pack-avito-parser
     title: Создание браузера с прокси
     type: process
@@ -1328,7 +1347,7 @@ steps:
     flow:
     - avito-worker-main-loop
   avito-worker-main-loop:
-    task: '2.15'
+    task: '1.15'
     pack: pack-avito-parser
     title: Основной цикл обработки задач
     type: decision
@@ -1353,7 +1372,7 @@ steps:
     - avito-worker-acquire-task: очередь не пуста
     - avito-worker-cleanup: очередь пуста или shutdown
   avito-worker-acquire-task:
-    task: '2.16'
+    task: '1.16'
     pack: pack-avito-parser
     title: Захват задачи из очереди
     type: process
@@ -1377,7 +1396,7 @@ steps:
     flow:
     - avito-worker-navigate-to-page
   avito-worker-navigate-to-page:
-    task: '2.17'
+    task: '1.17'
     pack: pack-avito-parser
     title: Переход на страницу Avito
     type: process
@@ -1402,7 +1421,7 @@ steps:
     flow:
     - avito-worker-parse-card
   avito-worker-parse-card:
-    task: '2.18'
+    task: '1.18'
     pack: pack-avito-parser
     title: Парсинг карточки через avito-library
     type: decision
@@ -1434,7 +1453,7 @@ steps:
     flow:
     - avito-worker-handle-parse-result
   avito-worker-handle-parse-result:
-    task: '2.19'
+    task: '1.19'
     pack: pack-avito-parser
     title: Обработка результата парсинга
     type: decision
@@ -1457,7 +1476,7 @@ steps:
     - avito-worker-handle-proxy-block: PROXY_BLOCKED
     - avito-worker-handle-errors: NOT_FOUND, CAPTCHA_FAILED, PAGE_NOT_DETECTED
   avito-worker-save-to-database:
-    task: '2.20'
+    task: '1.20'
     pack: pack-avito-parser
     title: Сохранение данных в БД
     type: process
@@ -1486,7 +1505,7 @@ steps:
     flow:
     - avito-worker-main-loop
   avito-worker-handle-errors:
-    task: '2.21'
+    task: '1.21'
     pack: pack-avito-parser
     title: Обработка ошибок и retry
     type: process
@@ -1510,7 +1529,7 @@ steps:
     flow:
     - avito-worker-main-loop
   avito-worker-handle-proxy-block:
-    task: '2.22'
+    task: '1.22'
     pack: pack-avito-parser
     title: Обработка блокировки прокси
     type: process
@@ -1534,7 +1553,7 @@ steps:
     flow:
     - avito-worker-acquire-proxy
   avito-worker-cleanup:
-    task: '2.23'
+    task: '1.23'
     pack: pack-avito-parser
     title: Освобождение ресурсов
     type: process
@@ -1559,7 +1578,7 @@ steps:
     flow:
     - avito-worker-exit-worker
   avito-worker-exit-worker:
-    task: '2.24'
+    task: '1.24'
     pack: pack-avito-parser
     title: 'EXIT: Завершение воркера'
     type: exit
@@ -1579,7 +1598,7 @@ steps:
       - 1 — критическая ошибка
     flow: []
   avito-heartbeat-monitor-start:
-    task: '2.25'
+    task: '1.25'
     pack: pack-avito-parser
     title: Запуск фонового мониторинга
     type: start
@@ -1602,7 +1621,7 @@ steps:
     flow:
     - avito-heartbeat-check-stuck-tasks
   avito-heartbeat-check-stuck-tasks:
-    task: '2.26'
+    task: '1.26'
     pack: pack-avito-parser
     title: Поиск зависших задач
     type: process
@@ -1626,7 +1645,7 @@ steps:
     - avito-heartbeat-reset-stuck-tasks: найдены зависшие
     - avito-heartbeat-check-stuck-tasks: цикл мониторинга
   avito-heartbeat-reset-stuck-tasks:
-    task: '2.27'
+    task: '1.27'
     pack: pack-avito-parser
     title: Возврат зависших задач в очередь
     type: process
@@ -1653,7 +1672,7 @@ steps:
     flow:
     - avito-heartbeat-check-stuck-tasks
   agent-1-start:
-    task: '3.1'
+    task: '2.1'
     pack: pack-agent1-classify
     title: Точка входа Agent 1
     type: start
@@ -1672,7 +1691,7 @@ steps:
     flow:
     - agent-1-prepare-images
   agent-1-prepare-images:
-    task: '3.2'
+    task: '2.2'
     pack: pack-agent1-classify
     title: Выборка изображений для анализа
     type: decision
@@ -1708,7 +1727,7 @@ steps:
     - agent-1-compress-images: есть фото для обработки
     - agent-1-exit-no-photos: все объявления без фото
   agent-1-exit-no-photos:
-    task: '3.2'
+    task: '2.2'
     pack: pack-agent1-classify
     title: 'EXIT: Все объявления без фото'
     type: exit
@@ -1725,7 +1744,7 @@ steps:
     flow:
     - results-storage-start
   agent-1-compress-images:
-    task: '3.21'
+    task: '2.21'
     pack: pack-agent1-classify
     title: Сжатие изображений для модели
     type: process
@@ -1755,7 +1774,7 @@ steps:
     flow:
     - agent-1-filter-by-keywords
   agent-1-filter-by-keywords:
-    task: '3.22'
+    task: '2.22'
     pack: pack-agent1-classify
     title: Предварительная фильтрация по ключевым словам
     type: process
@@ -1790,7 +1809,7 @@ steps:
     flow:
     - agent-1-deduplicate-by-hash
   agent-1-deduplicate-by-hash:
-    task: '3.3'
+    task: '2.3'
     pack: pack-agent1-classify
     title: Дедупликация по хешу изображения
     type: process
@@ -1828,7 +1847,7 @@ steps:
     flow:
     - agent-1-deduplicate-by-seller
   agent-1-deduplicate-by-seller:
-    task: '3.31'
+    task: '2.31'
     pack: pack-agent1-classify
     title: Дедупликация по продавцу
     type: process
@@ -1861,7 +1880,7 @@ steps:
     flow:
     - agent1-reasoning-start
   agent-1-call-qwen-model:
-    task: '3.9'
+    task: '2.9'
     pack: pack-agent1-classify
     title: Вызов модели Qwen через SiliconFlow
     type: decision
@@ -1897,7 +1916,7 @@ steps:
     - agent-1-parse-model-response: ответ получен
     - agent-1-exit-model-error: ошибка API или таймаут
   agent-1-parse-model-response:
-    task: '3.10'
+    task: '2.10'
     pack: pack-agent1-classify
     title: Парсинг ответа модели
     type: decision
@@ -1935,7 +1954,7 @@ steps:
     - agent-1-exit-empty-response: пустой массив listings
     - agent-1-exit-model-error: невалидный JSON
   agent-1-exit-empty-response:
-    task: '3.10'
+    task: '2.10'
     pack: pack-agent1-classify
     title: 'EXIT: Пустой ответ модели'
     type: exit
@@ -1955,7 +1974,7 @@ steps:
     flow:
     - results-storage-start
   agent-1-exit-model-error:
-    task: '3.11'
+    task: '2.11'
     pack: pack-agent1-classify
     title: 'EXIT: Ошибка ответа модели'
     type: exit
@@ -1971,7 +1990,7 @@ steps:
     flow:
     - results-storage-start
   agent-1-classify-listings:
-    task: '3.12'
+    task: '2.12'
     pack: pack-agent1-classify
     title: Применение результатов классификации
     type: process
@@ -2007,7 +2026,7 @@ steps:
     flow:
     - agent-1-detect-visual-duplicates
   agent-1-detect-visual-duplicates:
-    task: '3.13'
+    task: '2.13'
     pack: pack-agent1-dedupe
     title: Обработка результатов дедупликации
     type: process
@@ -2048,7 +2067,7 @@ steps:
     flow:
     - agent-1-count-unique-originals
   agent-1-select-reference-photos:
-    task: '3.14'
+    task: '2.14'
     pack: pack-agent1-dedupe
     title: Сохранение эталонных фото
     type: process
@@ -2103,7 +2122,7 @@ steps:
     flow:
     - agent-1-save-results
   agent-1-calculate-min-price:
-    task: '3.15'
+    task: '2.15'
     pack: pack-agent1-dedupe
     title: Вычисление минимальной цены
     type: process
@@ -2129,7 +2148,7 @@ steps:
     flow:
     - agent-1-select-reference-photos
   agent-1-count-unique-originals:
-    task: '3.16'
+    task: '2.16'
     pack: pack-agent1-dedupe
     title: Подсчёт уникальных оригиналов
     type: process
@@ -2155,7 +2174,7 @@ steps:
     flow:
     - agent-1-calculate-min-price
   agent-1-save-results:
-    task: '3.17'
+    task: '2.17'
     pack: pack-agent1-save
     title: Сохранение результатов Agent 1
     type: decision
@@ -2176,7 +2195,7 @@ steps:
     - agent-1-exit-success: сохранено успешно
     - agent-1-exit-db-error: ошибка БД после retry
   agent-1-exit-db-error:
-    task: '3.17'
+    task: '2.17'
     pack: pack-agent1-save
     title: 'EXIT: Ошибка базы данных (FATAL)'
     type: exit
@@ -2193,7 +2212,7 @@ steps:
     flow:
     - results-storage-start
   agent-1-exit-success:
-    task: '3.18'
+    task: '2.18'
     pack: pack-agent1-save
     title: 'EXIT: Успешная фильтрация'
     type: exit
@@ -2216,7 +2235,7 @@ steps:
     flow:
     - orchestrator-check-original-count
   agent1-reasoning-start:
-    task: '3.4'
+    task: '2.4'
     pack: pack-agent1-prompt
     title: Формирование промпта Agent 1
     type: start
@@ -2229,7 +2248,7 @@ steps:
     flow:
     - agent1-reasoning-classification-criteria
   agent1-reasoning-classification-criteria:
-    task: '3.5'
+    task: '2.5'
     pack: pack-agent1-prompt
     title: Критерии классификации OEM/FAKE
     type: process
@@ -2265,7 +2284,7 @@ steps:
     flow:
     - agent1-reasoning-visual-dedup-criteria
   agent1-reasoning-visual-dedup-criteria:
-    task: '3.6'
+    task: '2.6'
     pack: pack-agent1-prompt
     title: Критерии визуальной дедупликации
     type: process
@@ -2295,7 +2314,7 @@ steps:
     flow:
     - agent1-reasoning-reference-photo-criteria
   agent1-reasoning-reference-photo-criteria:
-    task: '3.7'
+    task: '2.7'
     pack: pack-agent1-prompt
     title: Критерии выбора эталонных фото
     type: process
@@ -2340,7 +2359,7 @@ steps:
     flow:
     - agent1-reasoning-exit-prompt-ready
   agent1-reasoning-exit-prompt-ready:
-    task: '3.8'
+    task: '2.8'
     pack: pack-agent1-prompt
     title: 'EXIT: Промпт сформирован'
     type: exit
@@ -2358,7 +2377,7 @@ steps:
     flow:
     - agent-1-call-qwen-model
   web-search-start:
-    task: '4.1'
+    task: '3.1'
     pack: pack-websearch-serper
     title: Точка входа Web Search
     type: start
@@ -2384,7 +2403,7 @@ steps:
     flow:
     - web-search-check-processing-status
   web-search-check-processing-status:
-    task: '4.1'
+    task: '3.1'
     pack: pack-websearch-serper
     title: Проверка статуса processing
     type: decision
@@ -2401,7 +2420,7 @@ steps:
     - web-search-check-pending-urls: статус свободен
     - web-search-exit-already-processing: статус processing
   web-search-exit-already-processing:
-    task: '4.1'
+    task: '3.1'
     pack: pack-websearch-serper
     title: 'EXIT: Артикул уже обрабатывается'
     type: exit
@@ -2413,7 +2432,7 @@ steps:
       Возвращает результат с error: "already_processing".
     flow: []
   web-search-check-pending-urls:
-    task: '4.1'
+    task: '3.1'
     pack: pack-websearch-serper
     title: Проверка режима работы
     type: decision
@@ -2433,7 +2452,7 @@ steps:
     - web-search-load-pending-urls: есть pending (восстановление)
     - web-search-check-search-flags: нет pending (новый поиск)
   web-search-load-pending-urls:
-    task: '4.1'
+    task: '3.1'
     pack: pack-websearch-scrapfly
     title: Загрузка pending URLs
     type: process
@@ -2453,7 +2472,7 @@ steps:
     flow:
     - web-search-scrape-with-scrapfly
   web-search-check-search-flags:
-    task: '4.2'
+    task: '3.2'
     pack: pack-websearch-serper
     title: Проверка флагов поиска
     type: decision
@@ -2468,7 +2487,7 @@ steps:
     - web-search-run-searches: хотя бы один флаг true
     - web-search-exit-no-search-flags: оба флага false
   web-search-exit-no-search-flags:
-    task: '4.3'
+    task: '3.3'
     pack: pack-websearch-serper
     title: 'EXIT: Нет целей поиска (аномалия)'
     type: exit
@@ -2480,7 +2499,7 @@ steps:
       Возвращает результат с error: "no_search_flags".
     flow: []
   web-search-run-searches:
-    task: '4.4'
+    task: '3.4'
     pack: pack-websearch-serper
     title: Параллельный запуск поисков
     type: process
@@ -2508,7 +2527,7 @@ steps:
     - web-search-search-price-serper: search_price = true
     - web-search-search-weight-serper: search_weight = true
   web-search-search-price-serper:
-    task: '4.5'
+    task: '3.5'
     pack: pack-websearch-serper
     title: Поиск цены через Serper
     type: process
@@ -2546,7 +2565,7 @@ steps:
     flow:
     - web-search-check-search-errors
   web-search-search-weight-serper:
-    task: '4.6'
+    task: '3.6'
     pack: pack-websearch-serper
     title: Поиск веса через Serper
     type: process
@@ -2576,7 +2595,7 @@ steps:
     flow:
     - web-search-check-search-errors
   web-search-check-search-errors:
-    task: '4.7'
+    task: '3.7'
     pack: pack-websearch-serper
     title: Проверка ошибок поисков
     type: decision
@@ -2604,7 +2623,7 @@ steps:
     - web-search-filter-aftermarket-results: поиск завершён
     - web-search-exit-fatal-api-error: критическая ошибка API
   web-search-try-extract-weight-from-snippets:
-    task: '4.11'
+    task: '3.11'
     pack: pack-websearch-serper
     title: Извлечение веса из title/snippet
     type: process
@@ -2701,7 +2720,7 @@ steps:
     flow:
     - web-search-merge-prioritize-urls
   web-search-filter-aftermarket-results:
-    task: '4.9'
+    task: '3.9'
     pack: pack-websearch-serper
     title: Фильтрация aftermarket результатов
     type: process
@@ -2729,7 +2748,7 @@ steps:
     flow:
     - web-search-check-filtered-urls
   web-search-check-filtered-urls:
-    task: '4.10'
+    task: '3.10'
     pack: pack-websearch-serper
     title: Проверка результатов после фильтрации
     type: decision
@@ -2749,7 +2768,7 @@ steps:
     - web-search-try-extract-weight-from-snippets: есть URL для обработки
     - web-search-aggregate-results: все URL отфильтрованы
   web-search-exit-fatal-api-error:
-    task: '4.8'
+    task: '3.8'
     pack: pack-websearch-serper
     title: 'EXIT: Постоянная ошибка API Serper'
     type: exit
@@ -2761,7 +2780,7 @@ steps:
       Возвращает результат с error: "fatal_api_error".
     flow: []
   web-search-save-pending-urls:
-    task: '4.12'
+    task: '3.12'
     pack: pack-websearch-serper
     title: Сохранение URL в pending
     type: process
@@ -2786,7 +2805,7 @@ steps:
     flow:
     - web-search-scrape-with-scrapfly
   web-search-merge-prioritize-urls:
-    task: '4.13'
+    task: '3.13'
     pack: pack-websearch-serper
     title: Объединение и приоритизация URL
     type: process
@@ -2821,7 +2840,7 @@ steps:
     flow:
     - web-search-save-pending-urls
   web-search-scrape-with-scrapfly:
-    task: '4.14'
+    task: '3.14'
     pack: pack-websearch-scrapfly
     title: Скрейпинг страниц через Scrapfly
     type: process
@@ -2881,7 +2900,7 @@ steps:
     flow:
     - web-search-extract-validate-data
   web-search-extract-validate-data:
-    task: '4.17'
+    task: '3.17'
     pack: pack-websearch-scrapfly
     title: Извлечение и валидация данных
     type: process
@@ -2937,7 +2956,7 @@ steps:
     flow:
     - web-search-check-exchange-status
   web-search-check-exchange-status:
-    task: '4.18'
+    task: '3.18'
     pack: pack-websearch-scrapfly
     title: Проверка конвертации валют
     type: decision
@@ -2948,7 +2967,7 @@ steps:
     - web-search-aggregate-results: конвертация успешна
     - web-search-exit-exchange-api-failed: API недоступен
   web-search-exit-exchange-api-failed:
-    task: '4.19'
+    task: '3.19'
     pack: pack-websearch-scrapfly
     title: 'EXIT: API курсов валют недоступен'
     type: exit
@@ -2963,7 +2982,7 @@ steps:
       Возвращает результат с error: "exchange_api_failed".
     flow: []
   web-search-aggregate-results:
-    task: '4.20'
+    task: '3.20'
     pack: pack-websearch-save
     title: Агрегация результатов
     type: process
@@ -2994,7 +3013,7 @@ steps:
     flow:
     - web-search-save-results
   web-search-save-results:
-    task: '4.21'
+    task: '3.21'
     pack: pack-websearch-save
     title: Сохранение результатов поиска
     type: process
@@ -3030,7 +3049,7 @@ steps:
     flow:
     - web-search-exit-done
   web-search-exit-done:
-    task: '4.22'
+    task: '3.22'
     pack: pack-websearch-save
     title: 'EXIT: Web Search завершён'
     type: exit

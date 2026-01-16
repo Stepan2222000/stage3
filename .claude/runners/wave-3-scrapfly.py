@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Полный тест Wave 4: Serper → Scrapfly → валидация → агрегация → сохранение.
+Полный тест Wave 3: Serper → Scrapfly → валидация → агрегация → сохранение.
 
 Тестирует полный пайплайн web-search включая:
 - Поиск через Serper
@@ -164,7 +164,7 @@ async def main():
     start_time = datetime.now()
 
     print("="*80)
-    print("  WAVE 4 FULL PIPELINE TEST (Serper + Scrapfly)")
+    print("  WAVE 3 FULL PIPELINE TEST (Serper + Scrapfly)")
     print(f"  Время запуска: {start_time.isoformat()}")
     print(f"  Артикулов: {len(TEST_ARTICLES)}")
     print(f"  БД: {VALIDATION_INFO.dsn}")
@@ -203,7 +203,7 @@ async def main():
     # Формирование итогового отчёта
     report = {
         "meta": {
-            "test_name": "Wave 4 Full Pipeline (Serper + Scrapfly)",
+            "test_name": "Wave 3 Full Pipeline (Serper + Scrapfly)",
             "start_time": start_time.isoformat(),
             "end_time": end_time.isoformat(),
             "duration_seconds": round(duration, 2),
@@ -228,7 +228,7 @@ async def main():
     output_dir = Path(__file__).parent / "results"
     output_dir.mkdir(exist_ok=True)
 
-    output_file = output_dir / f"wave4-scrapfly-{start_time.strftime('%Y%m%d-%H%M%S')}.json"
+    output_file = output_dir / f"wave3-scrapfly-{start_time.strftime('%Y%m%d-%H%M%S')}.json"
 
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2, default=decimal_to_float)

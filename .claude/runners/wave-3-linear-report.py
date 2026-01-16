@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Линейный отчёт Wave 4 (Web Search) — плоская JSON структура.
+Линейный отчёт Wave 3 (Web Search) — плоская JSON структура.
 
 Для каждого артикула показывает ВСЕ ссылки:
 - Источник (PRICE / WEIGHT / PRICE + WEIGHT)
@@ -246,7 +246,7 @@ async def main():
     start_time = datetime.now()
 
     print("=" * 80)
-    print("  WAVE 4 LINEAR REPORT")
+    print("  WAVE 3 LINEAR REPORT")
     print(f"  Время: {start_time.isoformat()}")
     print(f"  Артикулов: {len(TEST_ARTICLES)}")
     print("=" * 80)
@@ -284,7 +284,7 @@ async def main():
 
     report = {
         "meta": {
-            "report_type": "Wave 4 Linear Report",
+            "report_type": "Wave 3 Linear Report",
             "start_time": start_time.isoformat(),
             "end_time": end_time.isoformat(),
             "duration_seconds": round(duration, 2),
@@ -304,7 +304,7 @@ async def main():
     # Сохранение
     output_dir = Path(__file__).parent / "results"
     output_dir.mkdir(exist_ok=True)
-    output_file = output_dir / f"wave4-linear-{start_time.strftime('%Y%m%d-%H%M%S')}.json"
+    output_file = output_dir / f"wave3-linear-{start_time.strftime('%Y%m%d-%H%M%S')}.json"
 
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
