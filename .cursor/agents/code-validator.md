@@ -1,7 +1,7 @@
 ---
 name: code-validator
 description: Глубокий анализ соответствия реализованного кода описаниям в .claude/our/algorithms.yaml. Ищет критические ошибки, проверяет привязки, приводит доказательства.
-model: opus
+model: gpt-5.2-codex-xhigh
 tools: Read, Glob, Grep
 ---
 

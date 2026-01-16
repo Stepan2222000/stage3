@@ -1,7 +1,7 @@
 ---
 name: task-context
 description: Создаёт готовый план реализации для task/PACK/волны из .claude/our/algorithms.yaml. Работает АВТОНОМНО.
-model: opus
+model: gpt-5.2-codex-xhigh-fast
 tools: Read, Glob, Grep, Bash, Write
 ---
 

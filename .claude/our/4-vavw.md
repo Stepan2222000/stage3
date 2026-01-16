@@ -133,3 +133,20 @@ CLARIFY (уточнить) — причины:
 
 
 
+--
+dop info
+
+### Agent2 wave (W4) — договорённости по интеграции (2026-01-16)
+
+- **Статус в `algorithms.yaml`**: Wave Agent2 (задачи 4.x) сейчас по сути “пустая/заглушка”, детальная спека живёт здесь.
+- **Финальное решение**: Agent2 по eBay item возвращает `BUY / REJECT / CLARIFY`.
+- **История Agent2 в БД**:
+  - Agent2 сам сохраняет историю решений/лимитов (нужна для Fast Reject в KB-Check).
+  - Точные поля истории пока не фиксируем (важен принцип: есть запись + TTL/валидность).
+- **Seller Reputation API**:
+  - Вызывает **только Agent2** и только при `REJECT` за `fake/quality`.
+  - Ошибка вызова **не должна валить batch**, но должна сохраняться в БД как `side-effect failed` (для ретрая отдельно).
+- **Роль KB-Check / Orchestrator**:
+  - KB-Check (Wave 5) — ранняя маршрутизация; может использовать данные из БД (или batched snapshot), потому что решения зависят от `min_price_avito`, `original_count`, данных WebSearch, лимитов пользователя и лимита Agent2.
+  - Orchestrator (Wave 6) — склеивает pipeline и фиксирует минимальный “final outcome” по eBay item (особенно когда Agent2 не вызывался из-за раннего REJECT).
+- **Ограничение**: реализованные волны `avito-parser`, `agent1`, `web_search` не модифицируем.
