@@ -245,10 +245,10 @@ arguments:
 
 ```bash
 # Для task (например 3.2):
-Grep: pattern="task: [\"']?3\.2" path=".claude/our/algorithms.yaml"
+Grep: pattern="task: [\"']?3\.2" path="our/algorithms.yaml"
 
 # Для волны (например W3):
-Grep: pattern="task: [\"']?3\." path=".claude/our/algorithms.yaml"
+Grep: pattern="task: [\"']?3\." path="our/algorithms.yaml"
 ```
 
 ### 2. Определение алгоритмов по результатам поиска
@@ -259,7 +259,7 @@ Grep покажет строки с номерами. Определить ка�
 
 Использовать Read с offset/limit для чтения конкретных алгоритмов:
 ```
-Read: file_path=".claude/our/algorithms.yaml" offset=150 limit=80
+Read: file_path="our/algorithms.yaml" offset=150 limit=80
 ```
 
 ### 4. Поиск связанных частей через flow

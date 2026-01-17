@@ -37,12 +37,15 @@ env/
 .env
 .env.local
 *.local
+src/.env
 
 # Logs
 *.log
 logs/
+lab/results/logs/
 
-# Test artifacts
+# Results and temporary files
+lab/results/
 test_data/e2e_results.json
 .pytest_cache/
 .coverage
@@ -56,3 +59,7 @@ Thumbs.db
 credentials.json
 secrets.yaml
 src/stages/parser_ebay/local/servers.yaml
+src/stages/parser_ebay/local/proxies.txt
+
+# Local settings
+.claude/settings.local.json

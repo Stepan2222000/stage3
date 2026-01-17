@@ -15,7 +15,7 @@ description: "Статическая + практическая валидаци
 invocation: user
 arguments:
   - name: scope
-    description: "PACK (pack-avito-fetch), algorithm (agent-1), task (3.2)"
+    description: "Волна (W2), модуль (agent-1), task (3.2)"
     required: false
   - name: "--no-run"
     description: "Отключить практическую проверку (только статическая)"
@@ -31,7 +31,7 @@ arguments:
 ## Обзор workflow
 
 ```
-/validate pack-avito-fetch
+/validate W2
      │
      ▼
 ┌─────────────────────────────────────────────────┐
@@ -41,7 +41,7 @@ arguments:
 │  3. Собрать и перепроверить отчёты              │
 │                                                 │
 │  ЧАСТЬ 2: Практическая проверка                 │
-│  4. Найти/создать runner в .claude/runners/     │
+│  4. Найти/создать runner в lab/runners/     │
 │  5. Запустить runner с реальными данными        │
 │  6. Проверить что результат появился            │
 │                                                 │
@@ -56,7 +56,7 @@ arguments:
 | Проверка | Что проверяет | Инструмент |
 |----------|---------------|------------|
 | **Статическая** | Код ↔ YAML (маркеры, description) | Субагенты code-validator |
-| **Практическая** | Код работает с реальными данными | Runner в .claude/runners/ |
+| **Практическая** | Код работает с реальными данными | Runner в lab/runners/ |
 
 ---
 
@@ -64,10 +64,10 @@ arguments:
 
 | Как вызван | Что проверять |
 |------------|---------------|
-| После `/implement .claude/context/pack-X.md` | PACK pack-X (все его task'и) |
-| После `/implement .claude/context/task-3.2.md` | Task 3.2 |
-| `/validate pack-avito-fetch` | Весь PACK |
-| `/validate agent-1` | Весь алгоритм agent-1 |
+| После `/implement docs/context/task-3.2.md` | Task 3.2 |
+| После `/implement docs/context/wave-3.md` | Вся волна 3 |
+| `/validate W2` | Вся волна 2 |
+| `/validate agent-1` | Весь модуль agent-1 |
 | `/validate 3.2` | Task 3.2 |
 
 **Если вызван после implement — ты знаешь что проверять.**
@@ -82,7 +82,7 @@ arguments:
 Task tool (параллельно, несколько вызовов в одном сообщении):
   subagent_type: code-validator
   model: opus
-  prompt: "Проанализируй реализацию task 3.2 в алгоритме agent-1.
+  prompt: "Проанализируй реализацию task 3.2 в модуле agent-1.
            Файлы: src/stages/agent_1/__init__.py
            Проверь соответствие кода и YAML, найди критические ошибки,
            проверь привязки (маркеры @alg:)."
@@ -225,16 +225,15 @@ Task tool (параллельно, несколько вызовов в одно
 
 ### Шаг 5.1: Найти или создать runner
 
-Runner хранится в `.claude/runners/`:
+Runner хранится в `lab/runners/`:
 ```
-.claude/runners/wave-2-avito.py       # на волну
-.claude/runners/pack-avito-fetch.py   # на PACK
+lab/runners/wave-2-avito.py       # на волну
 ```
 
 ### Шаг 5.2: Запустить runner
 
 ```bash
-python .claude/runners/wave-2-avito.py
+python lab/runners/wave-2-avito.py
 ```
 
 ### Шаг 5.3: Проверить результат
@@ -327,15 +326,15 @@ container_market_analyzer/proxy.py, метод _wait_for_active_proxy(), стр�
 
 ```yaml
 step-name:
-  impl_status: full      # partial → full
+  impl_status: full
   verified: true         # ДОБАВИТЬ
   verified_date: 2025-12-27  # ДОБАВИТЬ
 ```
 
-### 8.2 Запустить .claude/our/generate_flowchart.py
+### 8.2 Запустить our/generate_flowchart.py
 
 ```bash
-python .claude/our/generate_flowchart.py
+python our/generate_flowchart.py
 ```
 
 ### 8.3 Сообщить о завершении
@@ -343,7 +342,7 @@ python .claude/our/generate_flowchart.py
 ```markdown
 ✅ Валидация успешна!
 
-impl_status обновлён: partial → full
+impl_status: full
 verified: true
 
 Task X.Y готов.
@@ -355,24 +354,11 @@ Task X.Y готов.
 
 При анализе используй эти критерии:
 
-### mock
-- Класс называется `Mock*`
-- Метод возвращает hardcoded значения
-- Нет реальных API вызовов / SQL запросов
-- `return SomeResult(status="ok")` без логики
-
-### partial
-- Часть логики из description реализована
-- Есть `TODO` / `FIXME` в основной логике
-- Некоторые ветки не обработаны (`pass`, `...`)
-
 ### full
 - ВСЯ логика из description реализована
 - Реальные API вызовы / SQL запросы
 - Обработка граничных случаев
 
-### none
-- Файл не существует
 - Метод пустой / `raise NotImplementedError`
 
 ---
@@ -383,9 +369,9 @@ Task X.Y готов.
 ## Примеры использования
 
 ```
-/validate pack-avito-fetch   # весь PACK (статическая + практическая)
-/validate pack-avito-fetch --no-run  # только статическая
-/validate agent-1            # весь алгоритм
+/validate W2                 # вся волна 2 (статическая + практическая)
+/validate W2 --no-run        # только статическая
+/validate agent-1            # весь модуль
 /validate 3.2                # один task
 ```
 
@@ -418,7 +404,7 @@ Task X.Y готов.
 Шаг 8: Финализация
 [ ] impl_status: full?
 [ ] verified: true?
-[ ] .claude/our/generate_flowchart.py запущен?
+[ ] our/generate_flowchart.py запущен?
 ```
 
 ---

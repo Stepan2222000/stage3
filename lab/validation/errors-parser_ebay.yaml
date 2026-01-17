@@ -1,0 +1,299 @@
+meta:
+  target: src/stages/parser_ebay
+  created: 2026-01-17
+  last_updated: 2026-01-17T16:49:26
+
+errors:
+  - id: e-nn2n7i
+    file: src/stages/parser_ebay/container/app/parser_ebay/main.py
+    category: spec-mismatch
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      В _run_worker() создание браузера выполняется после захвата прокси.
+      Если browser_manager.create(proxy) падает (например, таймаут старта
+      Playwright/Camoufox), исключение попадает в общий except, и код
+      замораживает прокси через freeze_proxy().
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Ошибки создания браузера часто связаны с локальными причинами
+      (ресурсы, Playwright, сеть), а не с прокси. При таких сбоях здоровые
+      прокси будут помечаться как "frozen". При серии перезапусков воркеров
+      можно быстро заморозить весь пул и остановить обработку задач.
+      Это реальный сценарий при нестабильном старте браузера.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      По алгоритму ("Ошибка создания браузера → освободить прокси и повторить")
+      прокси нужно освобождать, а не замораживать. Ошибку создания браузера
+      обрабатывать отдельно: закрыть браузер, release_proxy(), повторить цикл.
+
+    code_example: |
+      # Проблемный код (main.py, _run_worker):
+      if not proxy_manager.has_proxy:
+          proxy = await proxy_manager.acquire_proxy()
+          if not proxy:
+              await asyncio.sleep(5)
+              continue
+          await browser_manager.create(proxy)  # ← ошибка создания попадёт в общий except
+
+      ...
+      except Exception as e:
+          ...
+          await task_manager.return_current_task()
+          if any(err in error_msg for err in browser_errors):
+              ...
+              await proxy_manager.release_proxy()
+          else:
+              await proxy_manager.freeze_proxy(str(e))  # ← замораживает здоровый прокси
+
+      # Как исправить:
+      try:
+          await browser_manager.create(proxy)
+      except Exception as e:
+          logger.warning(f"Browser create failed: {e}")
+          await browser_manager.close()
+          await proxy_manager.release_proxy()
+          continue
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-1
+        timestamp: 2026-01-17T16:13:41
+        agrees: true
+        note: |
+          Несоответствие алгоритму ebay-worker-create-browser.
+          Ошибка старта браузера вероятна и не связана с качеством прокси.
+          Заморозка приводит к исчерпанию пула и остановке воркеров.
+      - agent: validator-2
+        timestamp: 2026-01-17T16:49:26
+        agrees: true
+        note: |
+          Подтверждаю. Исключение на browser_manager.create(proxy) уходит в общий
+          except и приводит к freeze_proxy() для здорового прокси.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-ti014v
+    file: src/stages/parser_ebay/local/controller.py
+    category: data-loss
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      EbayPhotoController.start() всегда вызывает reload_proxies(),
+      которая делает "TRUNCATE http_logs, proxies RESTART IDENTITY".
+      Это происходит ДО проверки, что все item_id уже имеют фото.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если контроллер вызывается для item_id, которые уже обработаны,
+      метод всё равно очистит таблицу proxies и логи. Это может
+      сломать текущие активные воркеры (их прокси исчезают из БД),
+      а также потерять историю http_logs. Такой вызов реалистичен,
+      например при повторном запуске задачи или при дубликатах item_id.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Обновлять прокси только когда реально планируется запуск воркеров/
+      обработка задач. Если все фото уже есть, не трогать proxies/http_logs.
+      Минимум — перенести reload_proxies() после раннего return.
+
+    code_example: |
+      # Проблемный код (controller.py, start):
+      filter_result = await self.filter_existing(item_ids)
+      logger.info("Загрузка прокси")
+      await self.reload_proxies()
+
+      if len(filter_result.existing_photo_ids) == len(item_ids):
+          return EbayPhotoResult(...)
+
+      # Как исправить:
+      filter_result = await self.filter_existing(item_ids)
+      if len(filter_result.existing_photo_ids) == len(item_ids):
+          return EbayPhotoResult(...)
+      await self.reload_proxies()
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-1
+        timestamp: 2026-01-17T16:13:41
+        agrees: true
+        note: |
+          TRUNCATE proxies/http_logs без необходимости — это реальная
+          потеря данных и риск для работающих воркеров.
+      - agent: validator-2
+        timestamp: 2026-01-17T16:49:26
+        agrees: true
+        note: |
+          Подтверждаю. reload_proxies() вызывается до проверки существующих фото,
+          что приводит к ненужному TRUNCATE даже при "раннем выходе".
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-a05gs5
+    file: src/stages/parser_ebay/container/app/parser_ebay/browser/cloudflare.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      is_error_page() считает страницей ошибки любой title, где есть
+      "error/unavailable/404", и в _process_listing() такая страница
+      сразу маркируется как not_found (окончательный результат).
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При блокировке, временных сбоях eBay или "Access Denied"
+      заголовок тоже содержит "error/unavailable", хотя товар существует.
+      В итоге задача завершается как not_found без повторной попытки,
+      что приводит к пропуску реальных фото и неверной статистике.
+      Такие временные ошибки возникают регулярно при работе с прокси.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Детектировать только реальные 404/удалённые страницы.
+      Для прочих ошибок/блокировок нужно возвращать задачу в очередь
+      (или помечать failed), чтобы была повторная попытка с другим прокси.
+
+    code_example: |
+      # Проблемный код (cloudflare.py):
+      if any(x in title_lower for x in ['not found', '404', 'error', 'unavailable']):
+          return True
+
+      # Проблемный код (main.py, _process_listing):
+      if await cf_handler.is_error_page(page):
+          result = "not_found"
+          await task_manager.complete_listing_task(task["id"], result=result)
+          return
+
+      # Как исправить:
+      # 1) Ужесточить is_error_page только под 404/removed
+      # 2) Для "error/unavailable/access denied" -> return_current_task()
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-1
+        timestamp: 2026-01-17T16:13:41
+        agrees: true
+        note: |
+          Ошибка логики приводит к неверной классификации item_id
+          и пропуску загрузки фото без ретрая.
+      - agent: validator-2
+        timestamp: 2026-01-17T16:49:26
+        agrees: true
+        note: |
+          Подтверждаю. Сюда попадают временные ошибки/блокировки и
+          неправильно фиксируются как not_found без повторной попытки.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-rx8m2c
+    file: src/stages/parser_ebay/local/controller.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      _workers_running() считает количество воркеров только по логам
+      "Воркер запущен" за последние 5 минут (window_start = now - 5 min).
+      Если воркеры были запущены раньше, метод возвращает False и
+      ensure_workers() запускает деплой повторно.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При вызове контроллера спустя 5+ минут после старта воркеров
+      он почти всегда решит, что воркеров нет, и выполнит повторный
+      deploy. Это перезапускает контейнеры и может оборвать активные
+      задачи, вызвав потери прогресса и циклы перезапусков.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Проверять живость воркеров по актуальному состоянию (heartbeat,
+      healthcheck контейнеров, активные задачи) либо убрать 5‑минутное
+      окно и считать воркеров за больший/конфигурируемый период.
+
+    code_example: |
+      # Проблемный код (_workers_running):
+      window_start = datetime.now(timezone.utc) - timedelta(minutes=5)
+      rows = await Database.fetch(db_queries.WORKER_START_COUNT, server_ids, window_start)
+      current = sum(row["workers"] for row in rows) if rows else 0
+      return current >= expected_workers and expected_workers > 0
+
+      # Как исправить (пример):
+      # 1) Использовать более длительное окно или heartbeat
+      # 2) Либо проверять активные контейнеры/таски вместо "стартовых" логов
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-2
+        timestamp: 2026-01-17T16:49:26
+        agrees: true
+        note: |
+          Окно 5 минут делает детект воркеров нестабильным: через 5+ минут
+          контроллер почти всегда перезапускает уже работающие контейнеры.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-w3g6tq
+    file: src/stages/parser_ebay/local/controller.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      wait_completion() при отсутствии прогресса прерывает ожидание
+      (progress_timeout) и сразу вызывает collect_results(). В collect_results()
+      статусы pending/in_progress не попадают в blocked/deleted/completed,
+      а build_result() считает error_count только по blocked_item_ids.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если воркеры зависли или задачи "застряли", часть item_id останется
+      в pending/in_progress, но итоговый результат не отразит эти ошибки.
+      Итоговая статистика будет занижена, а вызывающая система подумает,
+      что всё обработано корректно, хотя часть задач так и не завершилась.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      После прогресс‑таймаута оставшиеся pending/in_progress нужно явно
+      относить к ошибкам (blocked/failed) и включать в error_count либо
+      возвращать их отдельным списком как незавершённые.
+
+    code_example: |
+      # Проблемный код (wait_completion):
+      if inactive_seconds >= progress_timeout:
+          logger.warning("Нет прогресса..., остановка ожидания")
+          break
+
+      # Проблемный код (collect_results/build_result):
+      result = row.get("result") or status
+      blocked = {item_id for item_id, result in result_by_item.items() if result in FINAL_BLOCKED}
+      deleted = {item_id for item_id, result in result_by_item.items() if result in FINAL_DELETED}
+      # pending/in_progress не входят никуда -> error_count их не учитывает
+
+      # Как исправить:
+      # Добавить pending/in_progress в blocked (или отдельный список) и учесть в error_count.
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-2
+        timestamp: 2026-01-17T16:49:26
+        agrees: true
+        note: |
+          При таймауте ожидания незавершённые задачи теряются в итоговой
+          статистике; это вводит в заблуждение и скрывает реальные ошибки.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""

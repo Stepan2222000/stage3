@@ -1,10 +1,10 @@
 ---
 name: implement
-description: "Реализация PACK/task из .claude/our/algorithms.yaml. Работает АВТОНОМНО часами до результата."
+description: "Реализация task/волны из our/algorithms.yaml. Работает АВТОНОМНО часами до результата."
 invocation: user
 arguments:
   - name: plan_path
-    description: "Путь к файлу плана (.claude/context/pack-avito-fetch.md)"
+    description: "Путь к файлу плана (docs/context/task-2.1.md)"
     required: true
   - name: "--no-run"
     description: "Отключить практическую проверку с runner"
@@ -13,14 +13,14 @@ arguments:
 
 # Skill: implement
 
-**Твоя задача:** Реализовать указанный PACK/task и **работать АВТОНОМНО часами** пока не получишь проверенный результат.
+**Твоя задача:** Реализовать указанный task или волну и **работать АВТОНОМНО часами** пока не получишь проверенный результат.
 
 ---
 
 ## КРИТИЧЕСКИ ВАЖНО
 
 ```
-✅ ПЛАН УЖЕ готов в .claude/context/ (создан через /task-context)
+✅ ПЛАН УЖЕ готов в docs/context/ (создан через /task-context)
 ✅ Читаешь план НАПРЯМУЮ — без промежуточных субагентов
 ✅ Работай АВТОНОМНО — не останавливайся до результата
 ✅ При ошибке: анализ → исправление → повторный тест
@@ -39,7 +39,7 @@ arguments:
 /task-context 2.3
      │
      ▼
-Готовый план в .claude/context/task-2.3.md
+Готовый план в docs/context/task-2.3.md
      │
      ▼
   ТЫ (implement)  ← читаешь ГОТОВЫЙ план!
@@ -59,7 +59,7 @@ arguments:
 ## Обзор workflow
 
 ```
-/implement .claude/context/pack-avito-fetch.md
+/implement docs/context/task-2.1.md
      │
      ▼
 ┌─────────────────────────────────────────────────┐
@@ -69,14 +69,14 @@ arguments:
                        │
                        ▼
 ┌─────────────────────────────────────────────────┐
-│  2. Orchestrator Rule (если orchestrator/*)     │
+│  2. Orchestrator Rule (если orchestrator-*)     │
 │     Проверить что все модули готовы             │
 └──────────────────────┬──────────────────────────┘
                        │
                        ▼
 ┌─────────────────────────────────────────────────┐
 │  3. ПРОЧИТАТЬ готовый план                      │
-│     Read(.claude/context/...)                   │
+│     Read(docs/context/...)                   │
 └──────────────────────┬──────────────────────────┘
                        │
                        ▼
@@ -108,10 +108,9 @@ arguments:
 ## Форматы вызова
 
 ```
-/implement .claude/context/pack-avito-fetch.md          → PACK
-/implement .claude/context/task-3.2.md                  → один task
-/implement .claude/context/wave-3.md                    → вся волна
-/implement .claude/context/pack-avito-fetch.md --no-run → без runner
+/implement docs/context/task-3.2.md                  → один task
+/implement docs/context/wave-3.md                    → вся волна
+/implement docs/context/task-3.2.md --no-run         → без runner
 ```
 
 ---
@@ -121,22 +120,22 @@ arguments:
 Пользователь передаёт путь к файлу плана при вызове:
 
 ```
-/implement .claude/context/pack-avito-fetch.md
-/implement .claude/context/task-3.2.md
+/implement docs/context/task-3.2.md
+/implement docs/context/wave-3.md
 ```
 
 **План УЖЕ готов** — создан через `/task-context`.
 
 ---
 
-## Шаг 2: Проверить Orchestrator Rule (для orchestrator/*)
+## Шаг 2: Проверить Orchestrator Rule (для orchestrator-*)
 
-**Если реализуешь шаги из orchestrator/** — СТОП! Проверь:
+**Если реализуешь шаги из orchestrator-*** — СТОП! Проверь:
 
 ```
 ✅ ВСЕ capability-волны имеют impl_status: full?
 ✅ Router-волна имеет impl_status: full?
-✅ Есть runner'ы для каждого модуля в .claude/runners/?
+✅ Есть runner'ы для каждого модуля в lab/runners/?
 ```
 
 **Если условия не выполнены → ОСТАНОВИСЬ, сообщи пользователю что сначала нужно реализовать модули.**
@@ -147,10 +146,10 @@ arguments:
 
 ## Шаг 3: Прочитать готовый план
 
-План УЖЕ создан через `/task-context` и сохранён в `.claude/context/`.
+План УЖЕ создан через `/task-context` и сохранён в `docs/context/`.
 
 ```
-Read(.claude/context/pack-avito-fetch.md)
+Read(docs/context/task-2.1.md)
 ```
 
 **План содержит:**
@@ -206,20 +205,20 @@ Read(.claude/context/pack-avito-fetch.md)
 
 ## Шаг 6: Реализация кода
 
-Следуй ПЛАНУ из `.claude/context/`. При написании кода **ОБЯЗАТЕЛЬНО**:
+Следуй ПЛАНУ из `docs/context/`. При написании кода **ОБЯЗАТЕЛЬНО**:
 
 ### 6.1 Добавить маркер @alg:
 
 ```python
 async def my_function(...):
-    """@alg: algorithm-name/step-name
+    """@alg: step-name
 
     [Docstring с описанием]
     """
     # реализация
 ```
 
-**Формат маркера:** `@alg: algorithm-name/step-name`
+**Формат маркера:** `@alg: step-name` (например `@alg: orchestrator-init-session`)
 
 ### 6.2 Следовать description
 
@@ -246,10 +245,9 @@ async def my_function(...):
 
 ### 7.1 Найти или создать runner
 
-Runner хранится в `.claude/runners/`:
+Runner хранится в `lab/runners/`:
 ```
-.claude/runners/wave-2-avito.py       # на волну (обычно)
-.claude/runners/pack-avito-fetch.py   # на PACK (редко)
+lab/runners/wave-2-avito.py       # на волну
 ```
 
 Если runner нет — создай его. Runner должен:
@@ -260,7 +258,7 @@ Runner хранится в `.claude/runners/`:
 ### 7.2 Запустить и проверить
 
 ```bash
-python .claude/runners/wave-2-avito.py
+python lab/runners/wave-2-avito.py
 ```
 
 **Проверь результат:**
@@ -302,7 +300,7 @@ python .claude/runners/wave-2-avito.py
 Task tool (параллельно, несколько вызовов в одном сообщении):
   subagent_type: code-validator
   model: opus
-  prompt: "Проанализируй реализацию [task/pack] в алгоритме [algorithm-name].
+  prompt: "Проанализируй реализацию [task] в волне [wave-name].
            Файлы: [список созданных/изменённых файлов]
            Проверь соответствие кода и YAML, найди критические ошибки,
            проверь привязки (маркеры @alg:)."
@@ -348,7 +346,7 @@ step-name:
 
 Затем запусти:
 ```bash
-python .claude/our/generate_flowchart.py
+python our/generate_flowchart.py
 ```
 
 ---
@@ -357,7 +355,7 @@ python .claude/our/generate_flowchart.py
 
 ### Definition of Done
 
-PACK/task завершён когда:
+Task завершён когда:
 1. ✅ Код написан с `@alg:` маркерами
 2. ✅ Практическая проверка прошла (runner)
 3. ✅ Валидация субагентами прошла (2-4 code-validator)
@@ -367,7 +365,7 @@ PACK/task завершён когда:
 
 ```
 ═══════════════════════════════════════════
-      PACK pack-avito-fetch ЗАВЕРШЁН
+      TASK 2.1 ЗАВЕРШЁН
 ═══════════════════════════════════════════
 
 ✅ Код написан с @alg:
@@ -375,7 +373,7 @@ PACK/task завершён когда:
 ✅ Валидация: субагенты code-validator подтвердили
 ✅ impl_status: full, verified: true
 
-Следующий шаг: /task-context pack-avito-filter
+Следующий шаг: /task-context 2.2
 ═══════════════════════════════════════════
 ```
 
@@ -387,12 +385,12 @@ PACK/task завершён когда:
 Шаг 1: Путь к плану
 [ ] Получил путь к плану от пользователя?
 
-Шаг 2: Orchestrator Rule (если orchestrator/*)
+Шаг 2: Orchestrator Rule (если orchestrator-*)
 [ ] Проверил impl_status всех capability-волн?
 [ ] Есть runner'ы для всех модулей?
 
 Шаг 3: Чтение плана
-[ ] Прочитал план из .claude/context/?
+[ ] Прочитал план из docs/context/?
 [ ] План содержит все нужные секции?
 [ ] НЕ читал algorithms.yaml? (ВСЁ есть в плане!)
 
@@ -410,7 +408,7 @@ PACK/task завершён когда:
 [ ] Граничные случаи обработаны?
 
 Шаг 7: Runner
-[ ] Runner создан/найден в .claude/runners/?
+[ ] Runner создан/найден в lab/runners/?
 [ ] Runner запущен успешно?
 [ ] При ошибке — исправил и повторил?
 
@@ -423,7 +421,7 @@ PACK/task завершён когда:
 Шаг 9: YAML (ТОЛЬКО после успешной валидации!)
 [ ] impl_status: full у всех task'ов?
 [ ] verified: true добавлено?
-[ ] .claude/our/generate_flowchart.py запущен?
+[ ] our/generate_flowchart.py запущен?
 
 Шаг 10: Финализация
 [ ] Сообщил пользователю о завершении?
@@ -434,7 +432,7 @@ PACK/task завершён когда:
 ## Правила
 
 1. **НЕ ЧИТАЙ algorithms.yaml** — ВСЁ есть в плане, YAML читать ЗАПРЕЩЕНО
-2. **План УЖЕ готов** — читай напрямую из .claude/context/, не вызывай субагентов для планирования
+2. **План УЖЕ готов** — читай напрямую из docs/context/, не вызывай субагентов для планирования
 3. **Неясности в плане** — если есть секция "Неясности", спроси пользователя
 4. **Работай АВТОНОМНО часами** — не останавливайся до результата
 5. **ПРАКТИЧЕСКАЯ проверка обязательна** — runner должен пройти
