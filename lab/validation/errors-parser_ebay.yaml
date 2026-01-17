@@ -1,7 +1,7 @@
 meta:
   target: src/stages/parser_ebay
   created: 2026-01-17
-  last_updated: 2026-01-17T16:49:26
+  last_updated: 2026-01-17T18:26:32
 
 errors:
   - id: e-nn2n7i
@@ -56,7 +56,7 @@ errors:
           await proxy_manager.release_proxy()
           continue
 
-    found_count: 2
+    found_count: 3
     rejected_count: 0
 
     findings:
@@ -74,6 +74,11 @@ errors:
           Подтверждаю. Исключение на browser_manager.create(proxy) уходит в общий
           except и приводит к freeze_proxy() для здорового прокси.
 
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          Подтверждаю: create(proxy) падает до обработки задач и попадает в общий except, где прокси замораживается. Это не связано с качеством прокси.
     is_error: null
     confirmed: false
     user_comment: ""
@@ -116,7 +121,7 @@ errors:
           return EbayPhotoResult(...)
       await self.reload_proxies()
 
-    found_count: 2
+    found_count: 3
     rejected_count: 0
 
     findings:
@@ -133,6 +138,11 @@ errors:
           Подтверждаю. reload_proxies() вызывается до проверки существующих фото,
           что приводит к ненужному TRUNCATE даже при "раннем выходе".
 
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          Подтверждаю: reload_proxies вызывается до проверки existing_photo_ids, TRUNCATE происходит даже при раннем выходе и ломает активных воркеров.
     is_error: null
     confirmed: false
     user_comment: ""
@@ -175,7 +185,7 @@ errors:
       # 1) Ужесточить is_error_page только под 404/removed
       # 2) Для "error/unavailable/access denied" -> return_current_task()
 
-    found_count: 2
+    found_count: 3
     rejected_count: 0
 
     findings:
@@ -192,6 +202,11 @@ errors:
           Подтверждаю. Сюда попадают временные ошибки/блокировки и
           неправильно фиксируются как not_found без повторной попытки.
 
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          Подтверждаю: title с error/unavailable часто у блокировок, их нельзя фиксировать как not_found; нужен retry.
     is_error: null
     confirmed: false
     user_comment: ""
@@ -230,7 +245,7 @@ errors:
       # 1) Использовать более длительное окно или heartbeat
       # 2) Либо проверять активные контейнеры/таски вместо "стартовых" логов
 
-    found_count: 1
+    found_count: 2
     rejected_count: 0
 
     findings:
@@ -241,6 +256,11 @@ errors:
           Окно 5 минут делает детект воркеров нестабильным: через 5+ минут
           контроллер почти всегда перезапускает уже работающие контейнеры.
 
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          Окно 5 минут делает детект воркеров нестабильным; спустя 5+ мин почти всегда будет ложный redeploy.
     is_error: null
     confirmed: false
     user_comment: ""
@@ -283,7 +303,7 @@ errors:
       # Как исправить:
       # Добавить pending/in_progress в blocked (или отдельный список) и учесть в error_count.
 
-    found_count: 1
+    found_count: 2
     rejected_count: 0
 
     findings:
@@ -293,6 +313,344 @@ errors:
         note: |
           При таймауте ожидания незавершённые задачи теряются в итоговой
           статистике; это вводит в заблуждение и скрывает реальные ошибки.
+
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          После progress_timeout pending/in_progress не попадают в error_count, итоговая статистика занижена.
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-4r7kqp
+    file: src/stages/parser_ebay/container/app/parser_ebay/tasks/manager.py
+    category: race-condition
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      Периодический cleanup каждые 30 сек вызывает cleanup_stale_tasks(),
+      который переводит любые listing_tasks со статусом in_progress,
+      если updated_at старше 5 минут, обратно в pending.
+      updated_at обновляется только при LISTING_MARK_IN_PROGRESS и дальше
+      не "пульсирует" во время обработки.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Реальная обработка одного item_id может занять >5 минут
+      (page_timeout 60с + Cloudflare ожидание + повторы загрузки фото).
+      Такой таск будет преждевременно возвращён в очередь, пока воркер
+      всё ещё работает. Второй воркер возьмёт ту же задачу, начнётся
+      параллельная обработка одного item_id: дубли загрузок, конфликтные
+      INSERT в БД, "последний победил" в статусе задачи.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Нужен heartbeat/обновление updated_at во время обработки
+      или более безопасная стратегия cleanup (большее окно + проверка
+      живости воркера). Иначе длинные задачи нельзя считать "зависшими".
+
+    code_example: |
+      # Проблемный код (main.py -> _periodic_cleanup):
+      await TaskManager.cleanup_stale_tasks()  # каждые 30 сек
+
+      # Проблемный код (queries.py):
+      UPDATE listing_tasks
+      SET status = 'pending', worker_id = NULL
+      WHERE status = 'in_progress'
+        AND updated_at < NOW() - INTERVAL '5 minutes'
+
+      # Как исправить (пример):
+      # 1) Периодически обновлять updated_at у текущей задачи:
+      #    UPDATE listing_tasks SET updated_at = NOW() WHERE id = $1
+      # 2) Либо увеличить окно и/или использовать heartbeat воркера.
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-3
+        timestamp: 2026-01-17T17:30:00
+        agrees: true
+        note: |
+          updated_at обновляется только при захвате задачи. Любая задача
+          дольше 5 минут будет ре-очередена и обработана вторым воркером.
+          Это реальный сценарий при медленных прокси/ретраях загрузки фото.
+
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          Cleanup stale tasks по 5 минутам без heartbeat приводит к дублям при долгой загрузке/ретраях.
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-v9d2sh
+    file: src/stages/parser_ebay/container/app/parser_ebay/main.py
+    category: error-handling
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      В общем except в _run_worker() любая ошибка, которая не совпала
+      с "browser_errors", приводит к freeze_proxy().
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Большинство ошибок не связаны с прокси: сбои БД, ошибки парсинга,
+      изменения DOM, ошибки aiohttp и т.д. В таких случаях прокси будут
+      замораживаться без причины. При сериях внутренних ошибок можно
+      быстро "убить" весь пул прокси и остановить обработку задач.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Заморозку применять только к явно прокси‑связанным сбоям
+      (коннект/авторизация/бан). Для прочих ошибок — return_current_task()
+      + release_proxy() (или оставить прокси), без freeze.
+
+    code_example: |
+      # Проблемный код (_run_worker):
+      except Exception as e:
+          error_msg = str(e).lower()
+          ...
+          await task_manager.return_current_task()
+          if any(err in error_msg for err in browser_errors):
+              await proxy_manager.release_proxy()
+          else:
+              await proxy_manager.freeze_proxy(str(e))  # ← заморозка для любых ошибок
+
+      # Как исправить:
+      # Выделить список proxy-related ошибок и замораживать только их.
+      # Иначе — release_proxy/return_current_task без freeze.
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-3
+        timestamp: 2026-01-17T17:30:00
+        agrees: true
+        note: |
+          Любой сбой БД или парсинга приводит к freeze_proxy, хотя прокси
+          не виноват. Это быстро исчерпывает пул и создаёт каскадный сбой.
+
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          Любые ошибки БД/логики приводят к freeze_proxy, быстро исчерпывая пул здоровых прокси.
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-x1c4m8
+    file: src/stages/parser_ebay/container/app/parser_ebay/browser/cloudflare.py
+    category: spec-mismatch
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      После навигации код считает страницу валидной, если она прошла
+      is_error_page() и URL содержит "/itm/". Если галерея не найдена,
+      результат фиксируется как no_images (финальный статус).
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Страницы "Access Denied"/block могут сохранять URL /itm/ и
+      содержать eBay‑шапку (#gh-logo), поэтому handle_navigation считает
+      контент загруженным. is_error_page не ловит "access denied",
+      в итоге _parse_gallery() возвращает пусто и задача помечается
+      как no_images без ретрая. Это приводит к пропуску реальных фото.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Если контент страницы не распознан как товар (нет галереи/контента),
+      задача должна возвращаться в очередь (retry), а не завершаться
+      как no_images. Нужно расширить детект блокировок или проверять
+      наличие ключевых элементов листинга.
+
+    code_example: |
+      # Проблемный код (cloudflare.py):
+      if any(x in title_lower for x in ['not found', '404', 'error', 'unavailable']):
+          return True
+
+      # Проблемный код (main.py):
+      if not image_urls:
+          result = "no_images"
+          await task_manager.complete_listing_task(...)
+
+      # Как исправить:
+      # 1) Добавить паттерны "access denied"/"blocked"/"captcha"
+      # 2) Если нет признаков листинга/галереи — return_current_task()
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-3
+        timestamp: 2026-01-17T17:30:00
+        agrees: true
+        note: |
+          Блокировки часто дают страницу без галереи, но с /itm/ и шапкой.
+          Сейчас это финализируется как no_images, хотя нужен retry.
+
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          Страницы блокировок без галереи сейчас дают no_images; нужен retry вместо финализации.
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-5gk2zq
+    file: src/stages/parser_ebay/local/controller.py
+    category: data-loss
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      reload_proxies() делает TRUNCATE http_logs, proxies, затем вставляет
+      новый список прокси.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если вставка упадёт (ошибка БД/сети/формата), таблица proxies
+      останется пустой. Активные воркеры потеряют строки прокси
+      (обновления будут 0 rows), новые воркеры не смогут получить прокси —
+      пайплайн встанет. Это реальный риск при временных сбоях БД.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Делать замену прокси атомарно: либо оборачивать TRUNCATE+INSERT
+      в транзакцию, либо загружать во временную таблицу и переключать
+      после успешной вставки. При ошибке — не терять текущий пул.
+
+    code_example: |
+      # Проблемный код (reload_proxies):
+      await Database.execute("TRUNCATE http_logs, proxies RESTART IDENTITY")
+      ...
+      await Database.execute(insert_sql, proxies)
+
+      # Как исправить (пример):
+      # async with Database.transaction() as conn:
+      #     await conn.execute("TRUNCATE ...")
+      #     await conn.execute(insert_sql, proxies)
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-3
+        timestamp: 2026-01-17T17:30:00
+        agrees: true
+        note: |
+          При любой ошибке вставки прокси таблица уже пустая.
+          Это приводит к простою и потере связей у активных воркеров.
+
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          TRUNCATE без транзакции: при сбое INSERT пул остаётся пустым, воркеры теряют прокси.
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-6b1p9k
+    file: src/stages/parser_ebay/container/app/parser_ebay/proxy/manager.py
+    category: race-condition
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      cleanup_stale_locks() всегда выполняет PROXY_CLEANUP_OLD и освобождает
+      любой прокси с is_active=TRUE и last_used старше 5 минут.
+      last_used обновляется только при захвате прокси (PROXY_MARK_ACTIVE)
+      и не обновляется во время работы воркера.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Длительная обработка item_id (>5 минут) — нормальна при медленных
+      прокси и ретраях загрузки. При старте любого сервера cleanup снимет
+      активные прокси у живых воркеров, потому что last_used уже старый.
+      Эти прокси будут выданы другим воркерам → два воркера используют
+      один прокси, появляются баны и нестабильные результаты.
+      Реальный сценарий при нескольких серверах/перезапусках.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Освобождать только прокси «мертвых» воркеров (heartbeat/worker liveness)
+      или обновлять last_used во время работы. Минимум — увеличить порог
+      выше максимальной длительности задачи и не чистить чужие активные прокси.
+
+    code_example: |
+      # Проблемный код (proxy/manager.py):
+      result = await Database.execute(db_queries.PROXY_CLEANUP_OLD)
+
+      # Проблемный код (queries.py):
+      PROXY_CLEANUP_OLD = """
+      UPDATE proxies
+      SET is_active = FALSE, worker_id = NULL, server_id = NULL
+      WHERE is_active = TRUE
+        AND last_used < NOW() - INTERVAL '5 minutes'
+      """
+
+      # Как исправить:
+      # 1) Обновлять last_used/heartbeat пока прокси в работе
+      # 2) Либо очищать только прокси неактивных воркеров
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          last_used обновляется только при захвате. Любая задача >5 минут делает
+          активный прокси «старым», и cleanup освобождает его во время работы.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-j2t8s4
+    file: src/stages/parser_ebay/local/controller.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      ensure_workers() сначала деплоит воркеры, потом фиксирует started_at = now
+      и передаёт его в wait_workers_ready(). wait_workers_ready считает воркеров
+      по логам "Воркер запущен" начиная с started_at.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При деплое нескольких серверов часть воркеров успевает стартовать
+      и записать лог ДО started_at (пока деплой других серверов ещё идёт).
+      Эти логи не учитываются, и ожидание может завершиться таймаутом,
+      хотя воркеры уже работают. Контроллер падает с ложной ошибкой.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Фиксировать started_at до начала deploy (или брать запас/широкое окно),
+      либо проверять готовность по heartbeat/healthcheck, а не по логам с отсечкой.
+
+    code_example: |
+      # Проблемный код (controller.py):
+      results = await deployer.deploy_to_servers()
+      started_at = datetime.now(timezone.utc)
+      ready = await wait_workers_ready(..., started_at=started_at)
+
+      # Проблемный код (deployer.py):
+      rows = await Database.fetch(db_queries.WORKER_START_COUNT, server_ids, started_at)
+
+      # Как исправить:
+      # started_at = datetime.now(...) ДО deploy_to_servers()
+      # или использовать окно/heartbeat вместо строгой отсечки.
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T18:26:32
+        agrees: true
+        note: |
+          При деплое на несколько серверов часть логов "Воркер запущен" появляется
+          до started_at, поэтому wait_workers_ready не видит живых воркеров.
 
     is_error: null
     confirmed: false

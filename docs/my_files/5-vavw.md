@@ -30,7 +30,7 @@
 | ebay_item_id, title, description, condition | Исходные данные | Да |
 | seller_name, seller_location | Исходные данные | Да |
 | ebay_price | Исходные данные | Да |
-| item_specifics (Brand, MPN, OEM) | Исходные данные | Да |
+| item_specifics (Brand, MPN, OEM и так далее информация) | Исходные данные | Да |
 | brand_values | Извлечено из item_specifics | Да (всегда есть) |
 | article_values | Извлечено из item_specifics | Да (всегда есть) |
 | Эталонные фото | Agent1 | Да |
@@ -108,7 +108,7 @@
 ### Базовая формула
 
 ```
-delivery = weight × $18/кг
+delivery = weight × $18/кг (вез за кг указывается в конфиге)
 margin = MAX(10% от min_price_avito, минимум в долларах)
 formula_max = min_price_avito - delivery - margin
 ```
@@ -156,8 +156,8 @@ final_max = MIN(formula_max, dynamic_max, adjusted_by_weight)
   - Уменьшение линейное
 
 **Ручной контроль:**
-- В конфиге можно выставить `ignore_history: true` для артикула
-- Тогда используется только formula_max без истории
+- В конфиге можно выставить `ignore_history: true` для артикула ( ли всех вообщем)
+- Тогда используется только formula_max без истории 
 
 ### Что входит в историю
 
@@ -173,7 +173,7 @@ final_max = MIN(formula_max, dynamic_max, adjusted_by_weight)
 
 **Логика smart_article:**
 - smart_article объединяет разные одинаковые запчасти с разными артикулами
-- Пример: артикулы '90919-01210' и '9091901210' могут быть одной запчастью
+- Пример: артикулы '90919-01210' и '9091901211' могут быть одной запчастью
 - История накапливается по smart_article, а не по конкретному артикулу или объявлению
 - Модели в промпте объясняется эта логика, чтобы она понимала контекст истории
 
@@ -238,7 +238,7 @@ final_max = MIN(formula_max, dynamic_max, adjusted_by_weight)
 - **Agent2:** те же принципы, но модель получает формулы и сама рассчитывает
 
 Дублирование для консистентности: если KB-Check пропустил — Agent2 всё равно проверит.
-
+Очень важно уточнить это дело, потому что в самом Agent2 могут меняться данные, к примеру, вес, и будет требоваться перерасчет. И мы уже не знаем предварительно, какой перерасчет требуется, поэтому передаем просто формулу в Agent2 для расчета. Которую он должен будет просто подставить значения.
 ---
 
 ## 7. Что агент может и не может
@@ -309,7 +309,7 @@ final_max = MIN(formula_max, dynamic_max, adjusted_by_weight)
 
 - Toyota может использовать Denso как OEM поставщика
 - Деталь Toyota в коробке Denso — это НЕ противоречие, это нормально
-- Denso, Bosch, Aisin и другие входят в список OEM брендов в конфиге
+- Denso, Bosch, и другие входят в список OEM брендов в конфиге
 
 ### Сравнение с эталонными фото
 
@@ -388,6 +388,7 @@ final_max = MIN(formula_max, dynamic_max, adjusted_by_weight)
 **Что НЕ считается дефектом (OK):**
 - Мелкие косметические дефекты, не влияющие на функциональность
 - Незаметные потёртости
+- Мятая упаковка
 
 **Граница:** дефект влияет на функциональность детали или сильно заметен визуально. Детали уточняются на практике.
 
@@ -571,22 +572,6 @@ messages = [
 - В JSON только reasoning_summary
 - Парсер: найти последний JSON-объект в ответе
 
-### JSON schema ответа модели
-
-**Примерная структура:**
-```json
-{
-  "decision": "BUY",
-  "max_price": 45.00,
-  "reject_reason": null,
-  "reasoning_summary": "Оригинал Toyota, упаковка соответствует эталону",
-  "weight": {
-    "used": 0.5,
-    "changed": true,
-    "visual_estimate": true
-  },
-  "message_to_seller": null
-}
 ```
 
 **Поля:**
@@ -693,7 +678,7 @@ messages = [
 | vlm_model | Название модели | Qwen3 VL 235B A22B Thinking |
 | vlm_base_url | Base URL для OpenAI SDK | https://api.fireworks.ai/inference/v1 |
 | vlm_api_key | API ключ (из env/secrets) | — |
-| vlm_deployment_id | ID deployment'а | — |
+| vlm_deployment_id | ID deployment'а (опционально) | — |
 | vlm_thinking_budget | Бюджет на thinking | — |
 | vlm_timeout | Таймаут запроса (сек) | 300 |
 | vlm_max_concurrent | Макс. параллельных запросов | — |
@@ -745,21 +730,26 @@ messages = [
 | Провайдер | Fireworks AI | ⚠️ Да |
 | SDK | OpenAI SDK | ✅ Стабильно (стандарт) |
 | Модель | Qwen3 VL 235B A22B Thinking | ⚠️ Да |
-| Инфраструктура | Собственный deployment | ✅ Ключевое решение |
+| Инфраструктура | Стандартный API (изначально) / Собственный deployment (опционально) | ⚠️ Может меняться |
 
-### Deployment и GPU lifecycle
+### Режимы работы с API
 
-**Serverless deployment с автоскейлингом:**
-- GPU включается автоматически при появлении запросов
-- GPU выключается автоматически при отсутствии активности
-- Мы НЕ знаем когда GPU готов — просто отправляем запросы
-- При batch обработке GPU включён всё время пока идут запросы
-- Когда перестаём отправлять запросы — GPU быстро выключается
+**Стандартный API (изначально):**
+- Используем публичный API Fireworks AI
+- Без собственного deployment'а
+- Проще в настройке — достаточно API ключа
+- Нет управления GPU lifecycle
+
+**Собственный deployment (опционально, если понадобится):**
+- Serverless deployment с автоскейлингом
+- GPU включается автоматически при запросах
+- Может дать лучшую производительность при большом объёме
+- Требует дополнительной настройки (vlm_deployment_id)
 
 **Следствие для кода:**
-- Не ждём "прогрева" — сразу отправляем запросы
-- Увеличенный таймаут учитывает cold start
-- Не пытаемся отличить cold start от недоступности сервиса
+- Код работает одинаково для обоих режимов (OpenAI SDK)
+- Параметр `vlm_deployment_id` опционален — если не задан, используется стандартный API
+- Увеличенный таймаут для любого режима (возможен cold start)
 
 ### Интеграция через OpenAI SDK
 
@@ -793,9 +783,9 @@ response = client.chat.completions.create(
 - `temperature` — креативность (обычно 0 для детерминизма)
 - `response_format` — **обязательно** `{"type": "json_object"}`
 
-**Специфичные для deployment (из конфига):**
-- `deployment_id` — ID deployment'а
-- `thinking_budget` — бюджет на "размышления" модели
+**Специфичные для собственного deployment (опционально):**
+- `deployment_id` — ID deployment'а (если используем собственный deployment)
+- `thinking_budget` — бюджет на "размышления" модели (зависит от модели)
 
 ### Формат изображений
 
@@ -820,7 +810,6 @@ response = client.chat.completions.create(
 |-------|----------|
 | Максимум изображений на запрос | 30 |
 | Максимум base64 суммарно | 10 MB |
-| Поддерживаемые форматы | png, jpg, jpeg, gif, bmp, tiff, ppm |
 
 **Для Agent2:**
 - Фото eBay: обычно 5-15 штук
@@ -835,10 +824,6 @@ response = client.chat.completions.create(
 | Включает cold start | Да |
 | Включает inference большой модели | Да |
 
-**Почему 300 секунд:**
-- Cold start может занять 30-120 сек
-- Inference 235B модели с изображениями: 30-90 сек
-- Запас на сетевые задержки
 
 ### Семафор
 
@@ -899,8 +884,8 @@ VLMProvider (абстракция)
 - `vlm_model`: accounts/fireworks/models/...
 - `vlm_base_url`: https://api.fireworks.ai/inference/v1
 - `vlm_api_key`: из env/secrets
-- `vlm_deployment_id`: ID deployment'а
-- `vlm_thinking_budget`: бюджет на thinking
+- `vlm_deployment_id`: ID deployment'а **(опционально, только для собственного deployment)**
+- `vlm_thinking_budget`: бюджет на thinking (зависит от модели)
 - `vlm_timeout`: 300
 - `vlm_max_concurrent`: количество параллельных запросов
 
@@ -959,7 +944,7 @@ KB-Check (W5) → Agent2 (W4) → Results Storage
 15. **Дефекты vs косметика:** граница по функциональности
 16. **VLM Provider:** Fireworks AI (может меняться), OpenAI SDK, все параметры в конфиге
 17. **Таймаут VLM:** 300 секунд по умолчанию (включает cold start)
-18. **GPU lifecycle:** автоматический, не ждём прогрева — сразу отправляем запросы
+18. **Режим инфраструктуры:** сначала стандартный API, собственный deployment опционально (если понадобится)
 19. **Изображения:** только base64, лимит 30 штук на запрос
 20. **response_format:** обязательно JSON mode для structured output
 21. **Smart-таблица:** Agent2 может ДОБАВЛЯТЬ вес (если weight_source = null или websearch)
