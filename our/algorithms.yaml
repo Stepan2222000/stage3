@@ -3811,6 +3811,7 @@ steps:
       - history_limit (в конфиге)
       - include_clarify_in_median (в конфиге)
       - include_reject_in_history (в конфиге)
+      - include_clarify_in_history (в конфиге)
     docs:
     - agent2-dynamic-price
     - agent2-config
@@ -3826,6 +3827,8 @@ steps:
 
       Зачем:
       Ограничить цену на основе реальных покупок.
+
+      Результат передаётся модели как входной параметр.
 
       Алгоритм:
       1. Если история отключена, dynamic_max не используем
@@ -3854,6 +3857,8 @@ steps:
       Зачем:
       Получить экономический предел без учёта истории.
 
+      Результат передаётся модели как входной параметр.
+
       Алгоритм:
       1. Рассчитать доставку по весу
       2. Рассчитать маржу по проценту и минимуму
@@ -3869,37 +3874,9 @@ steps:
     docs:
     - margin-formula
     flow:
-    - agent-2-check-economics-pre-vlm
-  agent-2-check-economics-pre-vlm:
-    task: '5.5'
-    pack: pack-agent2
-    title: Предварительная проверка экономики
-    type: decision
-    description: |
-      Проверка выгодности до вызова VLM.
-
-      Зачем:
-      Не тратить ресурсы на фото, если цена явно невыгодна.
-
-      Алгоритм:
-      1. Определить предварительный потолок из formula_max и dynamic_max
-      2. Если вес можно уточнять, используем расчёт без доставки как максимум
-      3. Если известна цена США, потолок не может быть выше неё
-
-      Условие REJECT:
-      - Цена eBay выше предварительного потолка
-
-      Граничные случаи:
-      - dynamic_max отсутствует, учитываем только formula_max
-      - min_price_usa отсутствует, сравнение не выполняется
-    docs:
-    - margin-formula
-    - agent2-dynamic-price
-    flow:
-    - agent-2-exit-reject-price: цена явно невыгодна
-    - agent-2-build-prompt: цена допустима или нужна визуальная оценка
+    - agent-2-build-prompt
   agent-2-build-prompt:
-    task: '5.6'
+    task: '5.5'
     pack: pack-agent2
     title: Формирование запроса модели
     type: process
@@ -3913,9 +3890,15 @@ steps:
       1. System prompt с ролью, этапами анализа и критериями
       2. User message с данными объявления и фото
       3. Передача формул и истории решений
+      4. Явный порядок рассуждения: вес, экономика, оригинальность,
+         комплектность, финальное решение
 
       Граничные случаи:
       - Если фото превышают лимит, применяем лимит из конфига
+
+      Важно:
+      - Модель сама рассчитывает final_max и max_price
+      - Если цена невыгодна, модель не анализирует оригинальность
 
       Параметры:
       - reference_photos_limit (в конфиге)
@@ -3928,7 +3911,7 @@ steps:
     flow:
     - agent-2-call-vlm
   agent-2-call-vlm:
-    task: '5.7'
+    task: '5.6'
     pack: pack-agent2
     title: Вызов VLM модели
     type: decision
@@ -3944,14 +3927,15 @@ steps:
       3. Учитывать таймаут и ограничения параллельности
 
       Граничные случаи:
-      - Сетевые ошибки и таймауты обрабатываются через retry
+      - Сетевые ошибки, таймауты и 429 обрабатываются через retry
     docs:
     - agent2-config
+    - agent2-vlm-provider
     flow:
-    - agent-2-parse-vlm-response: ответ получен
-    - agent-2-vlm-retry: ошибка сети или таймаут
+    - agent-2-model-reasoning-start: ответ получен
+    - agent-2-vlm-retry: ошибка сети, таймаут или 429
   agent-2-vlm-retry:
-    task: '5.8'
+    task: '5.7'
     pack: pack-agent2
     title: Повтор запроса к VLM
     type: warning
@@ -3963,14 +3947,133 @@ steps:
       2. Повторить запрос
       3. При исчерпании попыток завершить как не обработано
 
+      Используется для:
+      - Сетевых ошибок
+      - Таймаутов
+      - 429 (rate limit)
+
       Параметры:
       - vlm_retry_attempts (в конфиге)
       - vlm_retry_base_delay (в конфиге)
     flow:
     - agent-2-call-vlm: повторяем запрос
     - agent-2-exit-unprocessed: попытки исчерпаны
-  agent-2-parse-vlm-response:
+  agent-2-model-reasoning-start:
+    task: '5.8'
+    pack: pack-agent2
+    title: 'Модель: старт рассуждения'
+    type: process
+    description: |
+      Логический старт цепочки рассуждения внутри модели.
+
+      Важно:
+      Это не отдельные вызовы API, а порядок анализа внутри одного ответа.
+    flow:
+    - agent-2-model-step-weight
+  agent-2-model-step-weight:
     task: '5.9'
+    pack: pack-agent2
+    title: 'Модель: оценка веса'
+    type: process
+    description: |
+      Визуальная оценка веса и проверка права на переопределение.
+
+      Модель:
+      - учитывает weight_source
+      - при необходимости корректирует вес
+      - использует вес для доставки
+      - может уточнить объём по габаритам на фото
+
+      Граничные случаи:
+      - Нет данных по весу, используется визуальная оценка
+    docs:
+    - agent2-weight-rules
+    flow:
+    - agent-2-model-step-economics
+  agent-2-model-step-economics:
+    task: '5.10'
+    pack: pack-agent2
+    title: 'Модель: экономика'
+    type: decision
+    description: |
+      Расчёт final_max и проверка выгодности.
+
+      Алгоритм:
+      1. Использовать переданные formula_max и dynamic_max
+      2. Если вес изменён, пересчитать adjusted_by_weight
+      3. final_max берётся как минимум из доступных потолков
+      4. Если есть min_price_usa, final_max не выше этой цены
+
+      Если цена eBay выше final_max, решение REJECT price.
+      В этом случае оригинальность не проверяется.
+    docs:
+    - margin-formula
+    - agent2-dynamic-price
+    flow:
+    - agent-2-model-step-originality: цена допустима
+    - agent-2-model-step-final-decision: цена невыгодна
+  agent-2-model-step-originality:
+    task: '5.11'
+    pack: pack-agent2
+    title: 'Модель: оригинальность'
+    type: decision
+    description: |
+      Проверка оригинальности по фото и данным объявления.
+
+      Результаты:
+      - OEM: подтверждён оригинал
+      - FAKE: признаки подделки
+      - UNCLEAR: оригинальность неясна
+
+      Примеры UNCLEAR:
+      - Рекламные фото без реальных деталей
+      - Нельзя увидеть маркировку производителя
+
+      Особенности:
+      - seller_location = Китай требует повышенного внимания
+      - Поле condition учитывается, но фото имеют приоритет
+    docs:
+    - agent2-decision-criteria
+    flow:
+    - agent-2-model-step-completeness: OEM
+    - agent-2-model-step-final-decision: FAKE
+    - agent-2-model-step-final-decision: UNCLEAR
+  agent-2-model-step-completeness:
+    task: '5.12'
+    pack: pack-agent2
+    title: 'Модель: комплектность'
+    type: decision
+    description: |
+      Проверка комплектности по фото и тексту.
+
+      Правило:
+      - Если комплектность неясна, решаем в пользу OK
+      - CLARIFY по комплектности не используется
+    docs:
+    - agent2-decision-criteria
+    flow:
+    - agent-2-model-step-final-decision: комплект полный
+    - agent-2-model-step-final-decision: некомплект
+  agent-2-model-step-final-decision:
+    task: '5.13'
+    pack: pack-agent2
+    title: 'Модель: финальное решение'
+    type: process
+    description: |
+      Формирование итогового JSON ответа модели.
+
+      Ответ содержит:
+      - decision
+      - max_price
+      - reasoning_summary
+      - изменение веса, если было
+      - message_to_seller при CLARIFY
+    docs:
+    - agent2-response-schema
+    flow:
+    - agent-2-parse-vlm-response
+  agent-2-parse-vlm-response:
+    task: '5.14'
     pack: pack-agent2
     title: Парсинг ответа модели
     type: decision
@@ -3985,6 +4088,9 @@ steps:
       2. Сохранить текст до JSON как reasoning_full
       3. Проверить обязательные поля и значения
 
+      Важно:
+      - max_price рассчитывается моделью, пересчёт не выполняется
+
       Граничные случаи:
       - Невалидный JSON, retry не выполняется
       - Отсутствие обязательных полей считается ошибкой модели
@@ -3994,30 +4100,25 @@ steps:
     - agent-2-apply-weight-policy: JSON валиден
     - agent-2-exit-model-error: JSON невалиден
   agent-2-apply-weight-policy:
-    task: '5.10'
+    task: '5.15'
     pack: pack-agent2
     title: Применение правил веса
     type: decision
     description: |
-      Определение финального веса для расчёта экономики.
-
-      Зачем:
-      Вес влияет на доставку и потолок цены.
+      Проверка изменений веса в ответе модели и применение правил записи.
 
       Алгоритм:
-      1. Если weight_source равен smart, не меняем вес
-      2. Если weight_source равен websearch, можно менять при явном расхождении
-      3. Если weight_source отсутствует, берём визуальную оценку
-
-      Граничные случаи:
-      - Модель не меняла вес, используем входное значение
+      1. Если model weight не изменён, запись не требуется
+      2. Если weight_source равен smart, запись запрещена
+      3. Если weight_source равен websearch, запись разрешена
+      4. Если weight_source отсутствует, запись разрешена
     docs:
     - agent2-weight-rules
     flow:
-    - agent-2-update-smart-weight: вес изменён и это разрешено
-    - agent-2-log-weight-action: вес не изменён или изменение запрещено
+    - agent-2-update-smart-weight: вес изменён и запись разрешена
+    - agent-2-log-weight-action: запись не требуется или запрещена
   agent-2-update-smart-weight:
-    task: '5.11'
+    task: '5.16'
     pack: pack-agent2
     title: Обновление веса в Smart таблице
     type: process
@@ -4039,7 +4140,7 @@ steps:
     flow:
     - agent-2-log-weight-action
   agent-2-log-weight-action:
-    task: '5.12'
+    task: '5.17'
     pack: pack-agent2
     title: Логирование действий по весу
     type: process
@@ -4057,52 +4158,9 @@ steps:
     docs:
     - agent2-weight-rules
     flow:
-    - agent-2-calc-final-max
-  agent-2-calc-final-max:
-    task: '5.13'
-    pack: pack-agent2
-    title: Расчёт final_max
-    type: process
-    description: |
-      Финальный расчёт максимальной цены покупки.
-
-      Зачем:
-      Получить окончательный потолок после учёта веса и истории.
-
-      Алгоритм:
-      1. Пересчитать доставку при изменении веса
-      2. Рассчитать adjusted_by_weight
-      3. Взять минимум из formula_max, dynamic_max и adjusted_by_weight
-      4. Если известна цена США, ограничить потолок этой ценой
-
-      Граничные случаи:
-      - dynamic_max отсутствует, не участвует в минимуме
-    docs:
-    - margin-formula
-    - agent2-dynamic-price
-    flow:
-    - agent-2-check-final-price
-  agent-2-check-final-price:
-    task: '5.14'
-    pack: pack-agent2
-    title: Проверка цены по final_max
-    type: decision
-    description: |
-      Проверка соответствия цены eBay финальному потолку.
-
-      Зачем:
-      Цена выше final_max всегда означает REJECT по цене.
-
-      Условие REJECT:
-      - Цена eBay выше final_max
-
-      Граничные случаи:
-      - Правило цены имеет приоритет над решением модели
-    flow:
-    - agent-2-exit-reject-price: цена выше final_max
-    - agent-2-route-decision: цена допустима
+    - agent-2-route-decision
   agent-2-route-decision:
-    task: '5.15'
+    task: '5.18'
     pack: pack-agent2
     title: Маршрутизация по решению модели
     type: decision
@@ -4112,9 +4170,10 @@ steps:
       Возможные решения:
       - BUY
       - REJECT с причиной fake, quality, incomplete, price
-      - CLARIFY
+      - CLARIFY (только при неясной оригинальности)
 
-      Граничные случаи:
+      Важно:
+      - Решение и max_price приходят из ответа модели
       - При REJECT по цене Reputation API не вызывается
     flow:
     - agent-2-exit-buy: BUY
@@ -4124,7 +4183,7 @@ steps:
     - agent-2-exit-reject-price: REJECT price
     - agent-2-exit-clarify: CLARIFY
   agent-2-exit-buy:
-    task: '5.16'
+    task: '5.19'
     pack: pack-agent2
     title: 'EXIT: BUY'
     type: exit
@@ -4142,7 +4201,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   agent-2-exit-reject-fake:
-    task: '5.17'
+    task: '5.20'
     pack: pack-agent2
     title: 'EXIT: REJECT fake'
     type: exit
@@ -4156,7 +4215,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   agent-2-exit-reject-quality:
-    task: '5.18'
+    task: '5.21'
     pack: pack-agent2
     title: 'EXIT: REJECT quality'
     type: exit
@@ -4170,7 +4229,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   agent-2-exit-reject-incomplete:
-    task: '5.19'
+    task: '5.22'
     pack: pack-agent2
     title: 'EXIT: REJECT incomplete'
     type: exit
@@ -4182,7 +4241,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   agent-2-exit-reject-price:
-    task: '5.20'
+    task: '5.23'
     pack: pack-agent2
     title: 'EXIT: REJECT price'
     type: exit
@@ -4199,7 +4258,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   agent-2-exit-clarify:
-    task: '5.21'
+    task: '5.24'
     pack: pack-agent2
     title: 'EXIT: CLARIFY'
     type: exit
@@ -4211,11 +4270,12 @@ steps:
       - сообщение продавцу на английском
       - reasoning_summary
 
+      Применяется только при неясной оригинальности.
       Дальнейшая обработка выполняется вручную.
     flow:
     - orchestrator-handle-agent2-decision
   agent-2-exit-model-error:
-    task: '5.22'
+    task: '5.25'
     pack: pack-agent2
     title: 'EXIT: Ошибка ответа модели'
     type: exit
@@ -4232,7 +4292,7 @@ steps:
     flow:
     - orchestrator-handle-agent2-decision
   agent-2-exit-unprocessed:
-    task: '5.23'
+    task: '5.26'
     pack: pack-agent2
     title: 'EXIT: Не обработано'
     type: exit
@@ -4264,6 +4324,10 @@ steps:
     type: process
     description: |
       Сохранение результата валидации.
+
+      Принцип сохранения:
+      - Результат сохраняется сразу после получения решения модели
+      - Обработка batch не влияет на сохранённые элементы
 
       Основные данные:
       - Идентификаторы: smart_article, eBay товар, продавец
@@ -4665,14 +4729,15 @@ docs:
     content: |
       ВХОДНЫЕ ДАННЫЕ:
       - Фото eBay
-      - ebay_item_id, title, description, condition
+      - ebay_item_id, title, description (полностью), condition
       - seller_name, seller_location
       - ebay_price
-      - item_specifics (полный набор полей)
+      - item_specifics (полный набор полей, без фильтрации)
       - brand_values и article_values
       - Эталонные фото от Agent 1
       - min_price_avito_usd
       - weight_kg и weight_source
+      - volume_cm3 и габариты (если есть)
       - min_price_usa (может отсутствовать)
       - История решений по smart_article
 
@@ -4683,6 +4748,10 @@ docs:
       min_price_usa:
       - Передаётся для ограничения max_price
       - Проверка usa_cheaper выполняется в KB Check
+
+      НЕ ПЕРЕОПРЕДЕЛЯЕТСЯ МОДЕЛЬЮ:
+      - min_price_avito_usd
+      - min_price_usa
   agent2-dynamic-price:
     title: 'Agent 2: Dynamic price и история'
     content: |
@@ -4723,7 +4792,12 @@ docs:
       ЛОГ ДЕЙСТВИЙ:
       - Каждое решение по весу фиксируется в отдельной таблице
       - Поля: время, smart_article, ebay_item_id, вес входной,
-        вес визуальный, weight_changed, smart_table_updated, decision
+        вес визуальный, weight_changed, smart_table_updated, decision,
+        weight_source_input
+
+      ОБЪЁМ И ГАБАРИТЫ:
+      - Объём может уточняться визуально по габаритам на фото
+      - Если объём корректируется, действие фиксируется в логе
 
       ВИЗУАЛЬНАЯ ОЦЕНКА:
       - Модель не получает подсказок по весу
@@ -4738,9 +4812,9 @@ docs:
       - Новое состояние по фото
       - Бренд в списке OEM из конфига
       - OEM поставщики не противоречат друг другу
+      - Пример: Toyota в коробке Denso — допустимо
 
       FAKE (подделка), любой признак:
-      - Маркетинговые фото с рекламным текстом
       - Refurbished или Used признаки
       - Aftermarket бренд
       - Безымянная коробка
@@ -4758,13 +4832,17 @@ docs:
 
       CLARIFY:
       - Фото размытые, не видно маркировку
+      - Рекламные фото без реальных деталей
       - Подозрительно, но не подтверждена подделка
+
+      Применяется только при неясной оригинальности.
 
       Особенности:
       - seller_location = Китай означает повышенное внимание
       - Поле condition учитывается, но фото имеют приоритет
       - Все фото объявления анализируются целиком
       - Один плохой кадр может привести к REJECT
+      - Эталоны могут немного отличаться (партии, ракурсы)
   agent2-prompt-structure:
     title: 'Agent 2: Структура промпта'
     content: |
@@ -4777,9 +4855,13 @@ docs:
       6. Логика smart_article и истории
       7. Примечание про seller_location = Китай
       8. Ответ в режиме JSON обязателен
+      9. Если цена невыгодна, оригинальность не анализируется
+      10. Модель сама считает final_max и возвращает max_price
+      11. min_price_avito и min_price_usa не переопределяются моделью
 
       USER MESSAGE:
-      - Данные eBay объявления и item_specifics полностью
+      - Данные eBay объявления и item_specifics полностью, без фильтрации
+      - description передаётся полностью
       - brand_values, article_values
       - Фото eBay и эталонные фото раздельными секциями
       - Экономика: min_price_avito, weight, weight_source, min_price_usa
@@ -4790,6 +4872,14 @@ docs:
       ФОТО:
       - Все изображения передаются в base64
       - Секции фото помечены заголовками
+
+      ИСТОРИЯ ДЛЯ МОДЕЛИ:
+      Формат каждой записи:
+      [DECISION] $price — "reasoning_summary"
+
+      CLARIFY:
+      - Можно задавать прямые вопросы продавцу
+      - Дополнительные фото не обязательны
   agent2-response-schema:
     title: 'Agent 2: Формат ответа модели'
     content: |
@@ -4804,6 +4894,9 @@ docs:
       ПРИ BUY или CLARIFY:
       - max_price: финальная цена после корректировки веса
 
+      Важно:
+      - max_price рассчитывается моделью, сервер не пересчитывает
+
       ПРИ CLARIFY:
       - message_to_seller: сообщение на английском
 
@@ -4814,6 +4907,7 @@ docs:
       РАССУЖДЕНИЯ:
       - reasoning_full сохраняется как текст до JSON
       - Парсер берёт последний JSON объект в ответе
+      - reasoning_summary используется для истории решений
   agent2-config:
     title: 'Agent 2: Конфигурация'
     content: |
@@ -4828,6 +4922,7 @@ docs:
       - require_min_price_avito
       - include_clarify_in_median
       - include_reject_in_history
+      - include_clarify_in_history
       - ignore_history
       - max_photos_per_request
       - reputation_api_url
@@ -4843,6 +4938,33 @@ docs:
       - vlm_max_concurrent
       - vlm_retry_attempts
       - vlm_retry_base_delay
+      - max_concurrent_vlm_requests
+  agent2-vlm-provider:
+    title: 'Agent 2: VLM провайдер и запрос'
+    content: |
+      ПРОВАЙДЕР:
+      - Провайдер определяется динамически по конфигу
+      - Нельзя хардкодить base_url или модель
+      - Реализация через абстракцию VLMProvider (плагинная схема)
+
+      OPENAI SDK:
+      - messages: system + user (text + image_url)
+      - response_format: {"type": "json_object"} обязательно
+
+      ИЗОБРАЖЕНИЯ:
+      - Только base64 (data:image/jpeg;base64,...)
+
+      ЛИМИТЫ ЗАПРОСА:
+      - max_photos_per_request ограничивает общее число фото
+      - Ограничения по размеру и количеству зависят от провайдера
+      - thinking_budget используется если поддерживается моделью
+
+      ПАРАЛЛЕЛЬНОСТЬ:
+      - Ограничение через семафор по max_concurrent_vlm_requests
+
+      ОШИБКИ:
+      - 429 обрабатывается retry с backoff
+      - Метрики usage/cost не сохраняются
   reputation-api:
     title: 'Seller Reputation API'
     content: |
