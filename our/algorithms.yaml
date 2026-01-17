@@ -1,6 +1,6 @@
 meta:
   project: ebay-validation-system
-  updated: 2026-01-14
+  updated: 2026-01-17
   description: |
     Система валидации импорта автозапчастей с eBay.
     Цель: автоматическая проверка объявлений eBay на оригинальность товара
@@ -122,9 +122,32 @@ principles:
       Параметры (в конфиге):
       - Лимит фото: 12
       - TTL фото: 30 дней
+    wave-5-agent2: |
+      Волна 5: Agent 2 (финальный арбитр покупки).
+
+      Роль:
+      - Принимает финальное решение BUY / REJECT / CLARIFY
+      - Работает с готовым досье по объявлению
+      - Не добывает данные сам, только анализирует
+
+      Вход:
+      - Фото eBay и эталонные фото
+      - Данные объявления и item_specifics
+      - Экономические параметры из KB и истории
+
+      Выход:
+      - Решение и максимальная цена
+      - Обоснование (reasoning summary)
+      - Данные для Reputation API при fake или quality
+
+      Два этапа анализа:
+      1. Рациональность: экономика и потолок цены
+      2. Оригинальность и комплектность по фото
+
+      Принцип: если невыгодно по цене, визуальная проверка не проводится.
 steps:
   orchestrator-start:
-    task: '6.1'
+    task: '7.1'
     pack: pack-orchestrator-init
     title: Точка входа Orchestrator
     type: start
@@ -136,7 +159,7 @@ steps:
     flow:
     - orchestrator-init-session
   orchestrator-init-session:
-    task: '6.2'
+    task: '7.2'
     pack: pack-orchestrator-init
     title: Инициализация сессии обработки
     type: process
@@ -155,7 +178,7 @@ steps:
     - orchestrator-check-empty-after-dedup: есть товары для обработки
     - orchestrator-exit-batch-success: все товары уже обработаны
   orchestrator-check-empty-after-dedup:
-    task: '6.3'
+    task: '7.3'
     pack: pack-orchestrator-init
     title: Проверка после дедупликации
     type: decision
@@ -168,7 +191,7 @@ steps:
     - orchestrator-group-by-smart-article: есть товары
     - orchestrator-exit-batch-success: пакет пуст
   orchestrator-group-by-smart-article:
-    task: '6.4'
+    task: '7.4'
     pack: pack-orchestrator-init
     title: Группировка по smart_article
     type: process
@@ -196,7 +219,7 @@ steps:
     flow:
     - orchestrator-check-empty-after-group
   orchestrator-check-empty-after-group:
-    task: '6.5'
+    task: '7.5'
     pack: pack-orchestrator-init
     title: Проверка после группировки
     type: decision
@@ -206,7 +229,7 @@ steps:
     - orchestrator-batch-load-kb-data: есть группы
     - orchestrator-exit-batch-success: все товары без smart_article
   orchestrator-batch-load-kb-data:
-    task: '6.6'
+    task: '7.6'
     pack: pack-orchestrator-kb
     title: Пакетная загрузка данных из БД
     type: process
@@ -217,8 +240,9 @@ steps:
       - Статусы: минимальная цена Авито, количество оригиналов
       - Данные поиска: цена США, вес, объём (если уже искали)
       - Эталонные фото: есть или нет
+      - Фото eBay: есть или нет
       - Лимит цены от пользователя (если установлен)
-      - Лимит от Agent 2 (если устанавливал)
+      - История решений Agent 2 (для dynamic price)
 
       Граничные случаи:
       - Ошибка БД — критическая ошибка batch
@@ -226,7 +250,7 @@ steps:
     - orchestrator-process-stage-kb-check: данные загружены
     - orchestrator-exit-batch-failed: ошибка БД
   orchestrator-process-stage-kb-check:
-    task: '6.7'
+    task: '7.7'
     pack: pack-orchestrator-kb
     title: 'Этап 1: KB CHECK'
     type: process
@@ -247,7 +271,7 @@ steps:
     flow:
     - kb-check-start
   orchestrator-expand-to-articuls:
-    task: '6.8'
+    task: '7.8'
     pack: pack-orchestrator-avito
     title: Развернуть smart_article в артикулы
     type: process
@@ -264,7 +288,7 @@ steps:
     flow:
     - orchestrator-build-articul-mapping
   orchestrator-build-articul-mapping:
-    task: '6.9'
+    task: '7.9'
     pack: pack-orchestrator-avito
     title: Построить маппинг артикул - smart_article
     type: process
@@ -277,7 +301,7 @@ steps:
     flow:
     - orchestrator-collect-articuls-with-prices
   orchestrator-collect-articuls-with-prices:
-    task: '6.10'
+    task: '7.10'
     pack: pack-orchestrator-avito
     title: Собрать артикулы с ценами eBay и весом
     type: process
@@ -296,7 +320,7 @@ steps:
     flow:
     - orchestrator-call-avito-module
   orchestrator-call-avito-module:
-    task: '6.11'
+    task: '7.11'
     pack: pack-orchestrator-avito
     title: Вызвать модуль Avito Parser
     type: process
@@ -315,7 +339,7 @@ steps:
     flow:
     - avito-parser-start
   orchestrator-group-results-by-smart:
-    task: '6.12'
+    task: '7.12'
     pack: pack-orchestrator-avito
     title: Группировка результатов по smart_article
     type: process
@@ -333,7 +357,7 @@ steps:
     flow:
     - orchestrator-check-need-agent-1
   orchestrator-check-need-agent-1:
-    task: '6.13'
+    task: '7.13'
     pack: pack-orchestrator-avito
     title: Проверка необходимости Agent 1
     type: decision
@@ -349,7 +373,7 @@ steps:
     - orchestrator-process-stage-agent-1: нужен Agent 1
     - orchestrator-check-cache-validity: новых объявлений нет
   orchestrator-check-cache-validity:
-    task: '6.14'
+    task: '7.14'
     pack: pack-orchestrator-avito
     title: Проверка валидности кэша
     type: decision
@@ -374,7 +398,7 @@ steps:
     - orchestrator-reject-no-avito-data: Agent 1 никогда не запускался
     - orchestrator-reject-insufficient-cache: мало оригиналов в кэше
   orchestrator-reject-no-avito-data:
-    task: '6.15'
+    task: '7.15'
     pack: pack-orchestrator-avito
     title: 'REJECT: Нет данных Avito'
     type: exit
@@ -386,7 +410,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-reject-insufficient-cache:
-    task: '6.16'
+    task: '7.16'
     pack: pack-orchestrator-avito
     title: 'REJECT: Недостаточно оригиналов (кэш)'
     type: exit
@@ -401,7 +425,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-process-stage-agent-1:
-    task: '6.17'
+    task: '7.17'
     pack: pack-orchestrator-agent1
     title: 'Этап 3: AGENT 1 (Фильтр)'
     type: process
@@ -422,7 +446,7 @@ steps:
     flow:
     - agent-1-start
   orchestrator-check-original-count:
-    task: '6.18'
+    task: '7.18'
     pack: pack-orchestrator-agent1
     title: Проверка количества оригиналов
     type: decision
@@ -438,7 +462,7 @@ steps:
     - orchestrator-point-2-economics: достаточно оригиналов
     - orchestrator-reject-insufficient-originals: мало оригиналов
   orchestrator-reject-insufficient-originals:
-    task: '6.19'
+    task: '7.19'
     pack: pack-orchestrator-agent1
     title: 'REJECT: Недостаточно оригиналов'
     type: exit
@@ -453,7 +477,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-point-2-economics:
-    task: '6.20'
+    task: '7.20'
     pack: pack-orchestrator-agent1
     title: 'Точка 2: Расчёт экономики (без доставки)'
     type: decision
@@ -475,7 +499,7 @@ steps:
     - orchestrator-check-web-search-data: цена допустима
     - orchestrator-reject-price-point-2: цена выше максимальной
   orchestrator-reject-price-point-2:
-    task: '6.21'
+    task: '7.21'
     pack: pack-orchestrator-agent1
     title: 'REJECT: Цена выше максимальной (Точка 2)'
     type: exit
@@ -488,7 +512,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-check-web-search-data:
-    task: '6.22'
+    task: '7.22'
     pack: pack-orchestrator-agent1
     title: Проверка статуса Web Search
     type: decision
@@ -525,7 +549,7 @@ steps:
     - orchestrator-point-3-usa-price: поиск завершён (done)
     - orchestrator-prepare-web-search-params: нужен поиск (processing/NULL/нет записи)
   orchestrator-prepare-web-search-params:
-    task: '6.23'
+    task: '7.23'
     pack: pack-orchestrator-websearch
     title: Подготовка параметров Web Search
     type: process
@@ -544,7 +568,7 @@ steps:
     flow:
     - orchestrator-process-stage-web-search
   orchestrator-process-stage-web-search:
-    task: '6.24'
+    task: '7.24'
     pack: pack-orchestrator-websearch
     title: 'Этап 4: WEB SEARCH'
     type: process
@@ -568,7 +592,7 @@ steps:
     flow:
     - web-search-start
   orchestrator-point-3-usa-price:
-    task: '6.25'
+    task: '7.25'
     pack: pack-orchestrator-websearch
     title: 'Точка 3: Сравнение с ценой США'
     type: decision
@@ -585,7 +609,7 @@ steps:
     - orchestrator-ensure-ebay-photos: цена допустима или USA не найдена
     - orchestrator-reject-usa-cheaper: в США дешевле
   orchestrator-reject-usa-cheaper:
-    task: '6.26'
+    task: '7.26'
     pack: pack-orchestrator-websearch
     title: 'REJECT: В США дешевле'
     type: exit
@@ -602,7 +626,7 @@ steps:
     flow:
     - results-storage-start
   orchestrator-ensure-ebay-photos:
-    task: '6.38'
+    task: '7.38'
     pack: pack-orchestrator-agent2
     title: Проверка наличия фото eBay
     type: decision
@@ -628,7 +652,7 @@ steps:
     - ebay-controller-start: есть item_id без фото
     - orchestrator-exit-batch-failed: ошибка проверки в БД
   orchestrator-handle-ebay-photo-results:
-    task: '6.39'
+    task: '7.39'
     pack: pack-orchestrator-agent2
     title: Обработка результата загрузки фото
     type: decision
@@ -652,7 +676,7 @@ steps:
     - results-storage-start: item_deleted (REJECT)
     - results-storage-start: photo_blocked (технический статус)
   orchestrator-process-stage-agent-2:
-    task: '6.27'
+    task: '7.27'
     pack: pack-orchestrator-agent2
     title: 'Этап 5: AGENT 2 (Main Brain)'
     type: process
@@ -671,11 +695,15 @@ steps:
 
       Пример: Группа A (smart_123): 3 товара — Agent 2 x 3.
 
-      КРИТИЧНО: Невалидный ответ модели — ВЕСЬ BATCH ОСТАНАВЛИВАЕТСЯ.
+      Два этапа анализа:
+      1. Экономика и потолок цены
+      2. Оригинальность и комплектность по фото
+
+      Если товар невыгоден по цене, визуальная проверка не проводится.
     flow:
     - agent-2-start
   orchestrator-handle-agent2-decision:
-    task: '6.28'
+    task: '7.28'
     pack: pack-orchestrator-agent2
     title: Обработка решения Agent 2
     type: decision
@@ -686,6 +714,11 @@ steps:
       1. BUY — товар оригинальный, экономика выгодна
       2. REJECT — подделка ИЛИ невыгодно
       3. CLARIFY — нужна дополнительная информация
+      4. ERROR — ошибка модели или API, элемент не обработан
+
+      Для ERROR:
+      - Ошибка сохраняется
+      - Элемент остаётся в очереди для повтора
 
       При отклонении за подделку/качество:
       - Отправка в Seller Reputation API
@@ -694,9 +727,12 @@ steps:
       - Сохраняется максимальная цена и сообщение продавцу
       - Дальнейшая обработка — вне скоупа системы
     flow:
-    - results-storage-start
+    - results-storage-start: BUY
+    - results-storage-start: REJECT
+    - results-storage-start: CLARIFY
+    - results-storage-start: ERROR
   orchestrator-finalize-item:
-    task: '6.29'
+    task: '7.29'
     pack: pack-orchestrator-finalize
     title: Финализация обработки товара
     type: process
@@ -710,7 +746,7 @@ steps:
     flow:
     - orchestrator-check-batch-complete
   orchestrator-check-batch-complete:
-    task: '6.30'
+    task: '7.30'
     pack: pack-orchestrator-finalize
     title: Проверка завершения batch
     type: decision
@@ -726,7 +762,7 @@ steps:
     - orchestrator-exit-batch-success: все товары обработаны
     - orchestrator-process-stage-kb-check: есть необработанные группы
   orchestrator-exit-batch-success:
-    task: '6.31'
+    task: '7.31'
     pack: pack-orchestrator-finalize
     title: Batch обработан успешно
     type: exit
@@ -741,7 +777,7 @@ steps:
       - Все решения сохранены в истории проверок
       - Все статистики обновлены
   orchestrator-exit-batch-failed:
-    task: '6.32'
+    task: '7.32'
     pack: pack-orchestrator-finalize
     title: Batch остановлен из-за критической ошибки
     type: exit
@@ -749,15 +785,15 @@ steps:
       Критическая ошибка, останавливающая весь пакет.
 
       Причины:
-      1. Невалидный ответ от Agent 2 (проблема с промптом)
-      2. Ошибка структуры ответа модели
+      1. Критическая ошибка инфраструктуры (например, БД недоступна)
+      2. Ошибка, остановившая batch по правилам модуля
 
       Действия:
       1. Обновить статус сессии (статус: ошибка)
 
-      Важно: Только невалидный ответ от Agent 2 останавливает пакет.
+      Важно: ошибки Agent 2 не должны останавливать весь пакет.
   kb-check-start:
-    task: '5.1'
+    task: '6.1'
     pack: pack-kb-check
     title: Точка входа KB Check
     type: start
@@ -770,26 +806,35 @@ steps:
     flow:
     - kb-check-validate-input
   kb-check-validate-input:
-    task: '5.2'
+    task: '6.2'
     pack: pack-kb-check
     title: Валидация входных данных
     type: decision
     description: |
-      Проверка наличия обязательных данных для расчётов.
+      Проверка наличия обязательных данных для запуска Fast Reject и Agent 2.
 
       Проверяется:
-      - Цена eBay (ebay_price)
+      - Цена eBay
       - Минимальная цена оригинала на Avito (в USD)
+      - Фото eBay
+      - Эталонные фото
 
       Граничные случаи:
       - ebay_price = NULL — REJECT "цена eBay не указана"
-      - min_price_avito отсутствует — нужен Avito Parser (первое объявление)
+      - min_price_avito отсутствует — REJECT "no_avito_price"
+      - Нет фото eBay — REJECT "no_ebay_photos"
+      - Нет эталонных фото — REJECT "no_reference_photos"
+
+      Параметры:
+      - require_min_price_avito (в конфиге)
     flow:
-    - kb-check-check-price-limits: данные валидны
+    - kb-check-check-price-limits: все обязательные данные есть
     - kb-check-exit-reject-no-price: цена eBay не указана
-    - kb-check-exit-need-avito: нет данных Avito (первое объявление)
+    - kb-check-exit-reject-no-avito-price: нет min_price_avito
+    - kb-check-exit-reject-no-ebay-photos: нет фото eBay
+    - kb-check-exit-reject-no-reference-photos: нет эталонных фото
   kb-check-check-price-limits:
-    task: '5.3'
+    task: '6.3'
     pack: pack-kb-check
     title: 'Проверка 1: Ценовые лимиты'
     type: decision
@@ -817,48 +862,51 @@ steps:
     - kb-check-exit-reject-formula: цена выше формулы
     - kb-check-exit-reject-user-limit: цена выше лимита пользователя
   kb-check-check-agent2-limit:
-    task: '5.4'
+    task: '6.4'
     pack: pack-kb-check
-    title: 'Проверка 2: Лимит Agent 2'
+    title: 'Проверка 2: Dynamic price по истории'
     type: decision
     description: |
-      Вторая проверка Fast Reject: история Agent 2.
+      Вторая проверка Fast Reject: динамический потолок цены по истории.
 
-      Особые случаи (игнорируем лимит, идём дальше):
-      1. Лимит от Agent 2 не существует — первое объявление
-      2. Лимит от Agent 2 выше расчётной формулы — устарел
-      3. Лимит установлен более N дней назад — TTL истёк (60 дней)
+      Алгоритм:
+      1. Если история отключена в конфиге — пропускаем проверку
+      2. Собрать историю решений для smart_article
+      3. Если записей нет — dynamic_max отсутствует
+      4. Если записи есть — рассчитать dynamic_max по медиане и tolerance
 
-      Если лимит валиден:
-      - Условие REJECT: цена eBay выше лимита — FAST REJECT
+      Условие REJECT:
+      - Цена eBay выше dynamic_max
 
       Важно:
-      - Fast reject — решение на основе истории Agent 2
-      - Экономит ресурсы (не вызываем Agent 2)
+      - Используются решения BUY как база для медианы
+      - Экономит ресурсы, если цена явно выше рынка
+    docs:
+    - agent2-dynamic-price
     flow:
-    - kb-check-check-usa-price-early: лимит невалиден или цена допустима
-    - kb-check-exit-reject-agent2-limit: цена выше валидного лимита
+    - kb-check-check-usa-price-early: dynamic_max отсутствует или цена допустима
+    - kb-check-exit-reject-agent2-limit: цена выше dynamic_max
   kb-check-check-usa-price-early:
-    task: '5.5'
+    task: '6.5'
     pack: pack-kb-check
     title: 'Проверка 3: Цена США (ранняя)'
     type: decision
     description: |
-      Четвёртая проверка Fast Reject: цена в США.
+      Третья проверка Fast Reject: цена в США.
 
       Условие проверки:
       - Выполняется ТОЛЬКО если цена США известна в базе знаний
       - Если неизвестна — пропускаем (Web Search не запускался ранее)
 
-      Условие REJECT: цена eBay больше или равна цене США.
+      Условие REJECT: цена eBay строго выше цены США.
 
-      Логика: если OEM можно купить в США за ту же или меньшую цену,
+      Логика: если OEM можно купить в США дешевле,
       нет смысла покупать на eBay для перепродажи.
     flow:
     - kb-check-check-all-data-in-kb: цена допустима или USA неизвестна
     - kb-check-exit-reject-usa-cheaper: в США дешевле
   kb-check-exit-reject-no-price:
-    task: '5.6'
+    task: '6.6'
     pack: pack-kb-check
     title: 'EXIT: Reject — цена eBay не указана'
     type: exit
@@ -868,8 +916,44 @@ steps:
       Невозможно провести экономический расчёт без цены.
     flow:
     - results-storage-start
+  kb-check-exit-reject-no-ebay-photos:
+    task: '6.17'
+    pack: pack-kb-check
+    title: 'EXIT: Reject — нет фото eBay'
+    type: exit
+    description: |
+      Отклонение: отсутствуют фото eBay.
+      Причина отклонения: no_ebay_photos.
+      Без фото невозможно проверить оригинальность.
+      Agent 2 не запускается.
+    flow:
+    - results-storage-start
+  kb-check-exit-reject-no-reference-photos:
+    task: '6.18'
+    pack: pack-kb-check
+    title: 'EXIT: Reject — нет эталонных фото'
+    type: exit
+    description: |
+      Отклонение: отсутствуют эталонные фото.
+      Причина отклонения: no_reference_photos.
+      Нельзя сравнить с оригиналом.
+      Agent 2 не запускается.
+    flow:
+    - results-storage-start
+  kb-check-exit-reject-no-avito-price:
+    task: '6.19'
+    pack: pack-kb-check
+    title: 'EXIT: Reject — нет цены Avito'
+    type: exit
+    description: |
+      Отклонение: отсутствует min_price_avito.
+      Причина отклонения: no_avito_price.
+      Экономика не рассчитывается без цены Avito.
+      Agent 2 не запускается.
+    flow:
+    - results-storage-start
   kb-check-exit-reject-formula:
-    task: '5.7'
+    task: '6.7'
     pack: pack-kb-check
     title: 'EXIT: Reject по формуле'
     type: exit
@@ -885,7 +969,7 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-user-limit:
-    task: '5.8'
+    task: '6.8'
     pack: pack-kb-check
     title: 'EXIT: Reject по лимиту пользователя'
     type: exit
@@ -896,67 +980,63 @@ steps:
     flow:
     - results-storage-start
   kb-check-exit-reject-agent2-limit:
-    task: '5.9'
+    task: '6.9'
     pack: pack-kb-check
-    title: 'EXIT: Fast Reject по лимиту Agent 2'
+    title: 'EXIT: Fast Reject по dynamic_max'
     type: exit
     description: |
-      Отклонение на основе истории Agent 2.
+      Отклонение на основе истории цен.
 
       Условие:
-      - Цена eBay выше лимита от Agent 2
-      - Лимит валиден (не старше TTL, не выше формулы)
+      - Цена eBay выше dynamic_max
 
-      Причина отклонения: быстрый отказ (fast reject).
-      Agent 2 ранее установил лимит, текущая цена выше.
-      Avito Parser НЕ вызывается (экономия ресурсов).
+      Причина отклонения: price.
+      Fast Reject экономит ресурсы и не запускает Agent 2.
     flow:
     - results-storage-start
   kb-check-exit-reject-usa-cheaper:
-    task: '5.10'
+    task: '6.10'
     pack: pack-kb-check
     title: 'EXIT: Reject по цене США'
     type: exit
     description: |
-      Отклонение: в США дешевле или так же.
+      Отклонение: в США дешевле.
 
-      Условие: цена eBay больше или равна цене США.
-      Причина отклонения: в США дешевле.
-      OEM можно купить в США за ту же или меньшую цену.
+      Условие: цена eBay выше цены США.
+      Причина отклонения: usa_cheaper.
+      OEM можно купить в США дешевле.
     flow:
     - results-storage-start
   kb-check-check-all-data-in-kb:
-    task: '5.11'
+    task: '6.11'
     pack: pack-kb-check
     title: 'Проверка: все данные в KB?'
     type: decision
     description: |
       Проверка возможности early exit и маршрутизация.
 
-      Проверяем три условия:
-      1. Есть эталонные фото? (Agent 1 уже запускался)
-      2. Есть данные Web Search? (Web Search уже запускался)
-      3. Достаточно оригиналов? (классификация прошла успешно)
+      Проверяем два условия:
+      1. Есть данные Web Search? (Web Search уже запускался)
+      2. Достаточно оригиналов? (классификация прошла успешно)
+
+      Эталонные фото считаются уже проверенными на входе KB Check.
 
       МАРШРУТИЗАЦИЯ (по приоритету):
 
-      Случай 1: Нет эталонных фото
-      - Нужен Avito Parser — Agent 1 создаст эталонные фото
-
-      Случай 2: Есть фото, но мало оригиналов
+      Случай 1: Мало оригиналов
       - Нужен Avito Parser (проверить появились ли новые)
 
-      Случай 3: Есть фото + достаточно оригиналов, но нет Web Search
+      Случай 2: Достаточно оригиналов, но нет Web Search
       - Web Search НАПРЯМУЮ (Avito Parser НЕ нужен!)
 
-      Случай 4: ВСЕ условия выполнены
+      Случай 3: ВСЕ условия выполнены
       - Early exit к Agent 2 (быстрый путь)
     flow:
     - kb-check-point-1-full-calculation: все данные есть
     - kb-check-exit-need-web-search: нужен Web Search напрямую
     - kb-check-exit-need-avito: нужен Avito Parser
   kb-check-point-1-full-calculation:
-    task: '5.12'
+    task: '6.12'
     pack: pack-kb-check
     title: 'Точка 1: Полный расчёт для early exit'
     type: decision
@@ -971,7 +1051,7 @@ steps:
       Полный расчёт максимальной цены С доставкой.
 
       Сравнение с ценой США:
-      - Цена eBay больше или равна цене США — REJECT (США дешевле)
+      - Цена eBay выше цены США — REJECT (США дешевле)
 
       Условие STOP:
       - Цена eBay выше максимальной — REJECT
@@ -982,7 +1062,7 @@ steps:
     - kb-check-exit-early-to-agent2: цена допустима
     - kb-check-exit-unprofitable-kb: невыгодно
   kb-check-exit-early-to-agent2:
-    task: '5.13'
+    task: '6.13'
     pack: pack-kb-check
     title: 'EXIT: Early exit к Agent 2'
     type: exit
@@ -1007,7 +1087,7 @@ steps:
     flow:
     - orchestrator-ensure-ebay-photos
   kb-check-exit-unprofitable-kb:
-    task: '5.14'
+    task: '6.14'
     pack: pack-kb-check
     title: 'EXIT: Невыгодно по данным из KB'
     type: exit
@@ -1017,11 +1097,11 @@ steps:
       Условие:
       - Все данные есть в KB
       - НО: цена eBay выше максимальной (с учётом доставки)
-      - ИЛИ: цена eBay больше или равна цене США
+      - ИЛИ: цена eBay выше цены США
     flow:
     - results-storage-start
   kb-check-exit-need-web-search:
-    task: '5.15'
+    task: '6.15'
     pack: pack-kb-check
     title: 'EXIT: Нужен Web Search (напрямую)'
     type: exit
@@ -1038,7 +1118,7 @@ steps:
     flow:
     - orchestrator-prepare-web-search-params
   kb-check-exit-need-avito:
-    task: '5.16'
+    task: '6.16'
     pack: pack-kb-check
     title: 'EXIT: Нужен Avito Parser'
     type: exit
@@ -1046,8 +1126,7 @@ steps:
       Нужен Avito Parser для получения/обновления данных.
 
       Причины вызова:
-      1. Нет эталонных фото (Agent 1 никогда не запускался)
-      2. Недостаточно оригиналов (ранее было мало)
+      1. Недостаточно оригиналов (ранее было мало)
 
       Следующий этап: Avito Parser — маршрутизация по наличию новых.
     flow:
@@ -3686,26 +3765,490 @@ steps:
     flow:
     - orchestrator-handle-ebay-photo-results
   agent-2-start:
-    task: '4.29'
+    task: '5.1'
     pack: pack-agent2
     title: Точка входа Agent 2
     type: start
     description: |
-      Заглушка Agent 2. Будет доработана позже.
-      Режим: PER-ARTICLE.
+      Точка входа Agent 2.
+      Получает досье по одному eBay объявлению.
+
+      Зачем:
+      Финальный арбитр покупки на основе экономики и фото.
+
+      Алгоритм:
+      1. Принять досье и параметры
+      2. Перейти к загрузке истории решений
+
+      Граничные случаи:
+      - Критичные поля должны быть заполнены на этапе KB Check
+    docs:
+    - agent2-input-dossier
+    - agent2-config
+    - agent2-decision-criteria
     flow:
-    - agent-2-exit-decision
-  agent-2-exit-decision:
-    task: '4.30'
+    - agent-2-load-history
+  agent-2-load-history:
+    task: '5.2'
     pack: pack-agent2
-    title: 'EXIT: Решение Agent 2'
+    title: Загрузка истории решений
+    type: process
+    description: |
+      Загрузка истории решений по smart_article.
+
+      Зачем:
+      История нужна для dynamic price и контекста модели.
+
+      Алгоритм:
+      1. Получить историю решений по smart_article
+      2. Ограничить количеством history_limit
+      3. Разделить историю для расчёта медианы и для передачи модели
+
+      Граничные случаи:
+      - История пустая, dynamic_max не используется
+
+      Параметры:
+      - history_limit (в конфиге)
+      - include_clarify_in_median (в конфиге)
+      - include_reject_in_history (в конфиге)
+    docs:
+    - agent2-dynamic-price
+    - agent2-config
+    flow:
+    - agent-2-calc-dynamic-max
+  agent-2-calc-dynamic-max:
+    task: '5.3'
+    pack: pack-agent2
+    title: Расчёт dynamic_max
+    type: decision
+    description: |
+      Расчёт динамического потолка цены по истории.
+
+      Зачем:
+      Ограничить цену на основе реальных покупок.
+
+      Алгоритм:
+      1. Если история отключена, dynamic_max не используем
+      2. Если нет BUY записей, dynamic_max не используем
+      3. Иначе берём медиану BUY и tolerance по объёму истории
+
+      Граничные случаи:
+      - 0 записей в истории, dynamic_max отсутствует
+
+      Параметры:
+      - tolerance_min (в конфиге)
+      - tolerance_max (в конфиге)
+    docs:
+    - agent2-dynamic-price
+    flow:
+    - agent-2-calc-formula-max: dynamic_max рассчитан
+    - agent-2-calc-formula-max: dynamic_max отсутствует
+  agent-2-calc-formula-max:
+    task: '5.4'
+    pack: pack-agent2
+    title: Расчёт formula_max
+    type: process
+    description: |
+      Расчёт базового потолка цены по формуле маржи.
+
+      Зачем:
+      Получить экономический предел без учёта истории.
+
+      Алгоритм:
+      1. Рассчитать доставку по весу
+      2. Рассчитать маржу по проценту и минимуму
+      3. Получить formula_max
+
+      Граничные случаи:
+      - Вес неизвестен, доставка считается равной нулю
+
+      Параметры:
+      - delivery_per_kg (в конфиге)
+      - margin_percent (в конфиге)
+      - margin_min_usd (в конфиге)
+    docs:
+    - margin-formula
+    flow:
+    - agent-2-check-economics-pre-vlm
+  agent-2-check-economics-pre-vlm:
+    task: '5.5'
+    pack: pack-agent2
+    title: Предварительная проверка экономики
+    type: decision
+    description: |
+      Проверка выгодности до вызова VLM.
+
+      Зачем:
+      Не тратить ресурсы на фото, если цена явно невыгодна.
+
+      Алгоритм:
+      1. Определить предварительный потолок из formula_max и dynamic_max
+      2. Если вес можно уточнять, используем расчёт без доставки как максимум
+      3. Если известна цена США, потолок не может быть выше неё
+
+      Условие REJECT:
+      - Цена eBay выше предварительного потолка
+
+      Граничные случаи:
+      - dynamic_max отсутствует, учитываем только formula_max
+      - min_price_usa отсутствует, сравнение не выполняется
+    docs:
+    - margin-formula
+    - agent2-dynamic-price
+    flow:
+    - agent-2-exit-reject-price: цена явно невыгодна
+    - agent-2-build-prompt: цена допустима или нужна визуальная оценка
+  agent-2-build-prompt:
+    task: '5.6'
+    pack: pack-agent2
+    title: Формирование запроса модели
+    type: process
+    description: |
+      Сборка system и user сообщения для VLM.
+
+      Зачем:
+      Передать модели правила решения и все данные досье.
+
+      Алгоритм:
+      1. System prompt с ролью, этапами анализа и критериями
+      2. User message с данными объявления и фото
+      3. Передача формул и истории решений
+
+      Граничные случаи:
+      - Если фото превышают лимит, применяем лимит из конфига
+
+      Параметры:
+      - reference_photos_limit (в конфиге)
+      - history_limit (в конфиге)
+      - max_photos_per_request (в конфиге)
+    docs:
+    - agent2-prompt-structure
+    - agent2-input-dossier
+    - agent2-config
+    flow:
+    - agent-2-call-vlm
+  agent-2-call-vlm:
+    task: '5.7'
+    pack: pack-agent2
+    title: Вызов VLM модели
+    type: decision
+    description: |
+      Отправка запроса в VLM провайдер.
+
+      Зачем:
+      Получить решение BUY, REJECT или CLARIFY.
+
+      Алгоритм:
+      1. Отправить system и user сообщения
+      2. Использовать формат ответа в JSON
+      3. Учитывать таймаут и ограничения параллельности
+
+      Граничные случаи:
+      - Сетевые ошибки и таймауты обрабатываются через retry
+    docs:
+    - agent2-config
+    flow:
+    - agent-2-parse-vlm-response: ответ получен
+    - agent-2-vlm-retry: ошибка сети или таймаут
+  agent-2-vlm-retry:
+    task: '5.8'
+    pack: pack-agent2
+    title: Повтор запроса к VLM
+    type: warning
+    description: |
+      Повтор запроса при временных ошибках.
+
+      Алгоритм:
+      1. Ждать по exponential backoff
+      2. Повторить запрос
+      3. При исчерпании попыток завершить как не обработано
+
+      Параметры:
+      - vlm_retry_attempts (в конфиге)
+      - vlm_retry_base_delay (в конфиге)
+    flow:
+    - agent-2-call-vlm: повторяем запрос
+    - agent-2-exit-unprocessed: попытки исчерпаны
+  agent-2-parse-vlm-response:
+    task: '5.9'
+    pack: pack-agent2
+    title: Парсинг ответа модели
+    type: decision
+    description: |
+      Разбор и валидация ответа модели.
+
+      Зачем:
+      Получить структурированное решение и обоснование.
+
+      Алгоритм:
+      1. Выделить последний JSON объект в ответе
+      2. Сохранить текст до JSON как reasoning_full
+      3. Проверить обязательные поля и значения
+
+      Граничные случаи:
+      - Невалидный JSON, retry не выполняется
+      - Отсутствие обязательных полей считается ошибкой модели
+    docs:
+    - agent2-response-schema
+    flow:
+    - agent-2-apply-weight-policy: JSON валиден
+    - agent-2-exit-model-error: JSON невалиден
+  agent-2-apply-weight-policy:
+    task: '5.10'
+    pack: pack-agent2
+    title: Применение правил веса
+    type: decision
+    description: |
+      Определение финального веса для расчёта экономики.
+
+      Зачем:
+      Вес влияет на доставку и потолок цены.
+
+      Алгоритм:
+      1. Если weight_source равен smart, не меняем вес
+      2. Если weight_source равен websearch, можно менять при явном расхождении
+      3. Если weight_source отсутствует, берём визуальную оценку
+
+      Граничные случаи:
+      - Модель не меняла вес, используем входное значение
+    docs:
+    - agent2-weight-rules
+    flow:
+    - agent-2-update-smart-weight: вес изменён и это разрешено
+    - agent-2-log-weight-action: вес не изменён или изменение запрещено
+  agent-2-update-smart-weight:
+    task: '5.11'
+    pack: pack-agent2
+    title: Обновление веса в Smart таблице
+    type: process
+    description: |
+      Обновление веса для smart_article в справочнике.
+
+      Зачем:
+      Закрепить более надёжный вес для будущих решений.
+
+      Правила записи:
+      - Записывать если weight_source отсутствует
+      - Перезаписывать если weight_source равен websearch
+      - Не перезаписывать если weight_source равен smart
+
+      Граничные случаи:
+      - При конфликте значений сохраняется первое значение
+    docs:
+    - agent2-weight-rules
+    flow:
+    - agent-2-log-weight-action
+  agent-2-log-weight-action:
+    task: '5.12'
+    pack: pack-agent2
+    title: Логирование действий по весу
+    type: process
+    description: |
+      Фиксация действий агента по весу в отдельной таблице.
+
+      Зачем:
+      Нужен аудит и анализ ошибок визуальной оценки.
+
+      Сохраняется:
+      - Входной вес и источник
+      - Визуальный вес, если использовался
+      - Факт изменения веса
+      - Факт обновления Smart таблицы
+    docs:
+    - agent2-weight-rules
+    flow:
+    - agent-2-calc-final-max
+  agent-2-calc-final-max:
+    task: '5.13'
+    pack: pack-agent2
+    title: Расчёт final_max
+    type: process
+    description: |
+      Финальный расчёт максимальной цены покупки.
+
+      Зачем:
+      Получить окончательный потолок после учёта веса и истории.
+
+      Алгоритм:
+      1. Пересчитать доставку при изменении веса
+      2. Рассчитать adjusted_by_weight
+      3. Взять минимум из formula_max, dynamic_max и adjusted_by_weight
+      4. Если известна цена США, ограничить потолок этой ценой
+
+      Граничные случаи:
+      - dynamic_max отсутствует, не участвует в минимуме
+    docs:
+    - margin-formula
+    - agent2-dynamic-price
+    flow:
+    - agent-2-check-final-price
+  agent-2-check-final-price:
+    task: '5.14'
+    pack: pack-agent2
+    title: Проверка цены по final_max
+    type: decision
+    description: |
+      Проверка соответствия цены eBay финальному потолку.
+
+      Зачем:
+      Цена выше final_max всегда означает REJECT по цене.
+
+      Условие REJECT:
+      - Цена eBay выше final_max
+
+      Граничные случаи:
+      - Правило цены имеет приоритет над решением модели
+    flow:
+    - agent-2-exit-reject-price: цена выше final_max
+    - agent-2-route-decision: цена допустима
+  agent-2-route-decision:
+    task: '5.15'
+    pack: pack-agent2
+    title: Маршрутизация по решению модели
+    type: decision
+    description: |
+      Выбор выходной ветки по решению модели.
+
+      Возможные решения:
+      - BUY
+      - REJECT с причиной fake, quality, incomplete, price
+      - CLARIFY
+
+      Граничные случаи:
+      - При REJECT по цене Reputation API не вызывается
+    flow:
+    - agent-2-exit-buy: BUY
+    - agent-2-exit-reject-fake: REJECT fake
+    - agent-2-exit-reject-quality: REJECT quality
+    - agent-2-exit-reject-incomplete: REJECT incomplete
+    - agent-2-exit-reject-price: REJECT price
+    - agent-2-exit-clarify: CLARIFY
+  agent-2-exit-buy:
+    task: '5.16'
+    pack: pack-agent2
+    title: 'EXIT: BUY'
     type: exit
     description: |
-      Возврат решения Agent 2 в Orchestrator.
+      Решение BUY.
+
+      Условия:
+      - Оригинальность подтверждена
+      - Комплект полный
+      - Цена в пределах final_max
+
+      Возвращается:
+      - max_price
+      - reasoning_summary
+    flow:
+    - orchestrator-handle-agent2-decision
+  agent-2-exit-reject-fake:
+    task: '5.17'
+    pack: pack-agent2
+    title: 'EXIT: REJECT fake'
+    type: exit
+    description: |
+      Отклонение: подделка.
+
+      Причина:
+      - Признаки FAKE по фото или описанию
+
+      Reputation API вызывается.
+    flow:
+    - orchestrator-handle-agent2-decision
+  agent-2-exit-reject-quality:
+    task: '5.18'
+    pack: pack-agent2
+    title: 'EXIT: REJECT quality'
+    type: exit
+    description: |
+      Отклонение: дефекты качества.
+
+      Причина:
+      - Видимые повреждения или следы использования
+
+      Reputation API вызывается.
+    flow:
+    - orchestrator-handle-agent2-decision
+  agent-2-exit-reject-incomplete:
+    task: '5.19'
+    pack: pack-agent2
+    title: 'EXIT: REJECT incomplete'
+    type: exit
+    description: |
+      Отклонение: неполный комплект.
+
+      Причина:
+      - На фото или в тексте явно указана неполная комплектация
+    flow:
+    - orchestrator-handle-agent2-decision
+  agent-2-exit-reject-price:
+    task: '5.20'
+    pack: pack-agent2
+    title: 'EXIT: REJECT price'
+    type: exit
+    description: |
+      Отклонение: невыгодная цена.
+
+      Причина:
+      - Цена eBay выше допустимого потолка
+
+      Сохраняется:
+      - max_price
+
+      Reputation API не вызывается.
+    flow:
+    - orchestrator-handle-agent2-decision
+  agent-2-exit-clarify:
+    task: '5.21'
+    pack: pack-agent2
+    title: 'EXIT: CLARIFY'
+    type: exit
+    description: |
+      Уточнение: недостаточно данных для решения.
+
+      Сохраняется:
+      - max_price
+      - сообщение продавцу на английском
+      - reasoning_summary
+
+      Дальнейшая обработка выполняется вручную.
+    flow:
+    - orchestrator-handle-agent2-decision
+  agent-2-exit-model-error:
+    task: '5.22'
+    pack: pack-agent2
+    title: 'EXIT: Ошибка ответа модели'
+    type: exit
+    description: |
+      Ошибка: ответ модели невалиден.
+
+      Результат:
+      - Статус ERROR
+
+      Правила:
+      - Retry не выполняется
+      - Элемент остаётся необработанным
+      - Сырой ответ сохраняется для отладки
+    flow:
+    - orchestrator-handle-agent2-decision
+  agent-2-exit-unprocessed:
+    task: '5.23'
+    pack: pack-agent2
+    title: 'EXIT: Не обработано'
+    type: exit
+    description: |
+      Обработка не завершена из-за ошибок API.
+
+      Результат:
+      - Статус ERROR
+
+      Правила:
+      - Элемент остаётся в очереди
+      - Результат не считается финальным решением
     flow:
     - orchestrator-handle-agent2-decision
   results-storage-start:
-    task: '6.33'
+    task: '7.33'
     pack: pack-results-storage
     title: Точка входа Results Storage
     type: start
@@ -3715,7 +4258,7 @@ steps:
     flow:
     - results-storage-save-decision
   results-storage-save-decision:
-    task: '6.34'
+    task: '7.34'
     pack: pack-results-storage
     title: Сохранение решения в БД
     type: process
@@ -3723,19 +4266,21 @@ steps:
       Сохранение результата валидации.
 
       Основные данные:
-      - Идентификаторы: eBay товар, артикул, продавец
-      - Решение: купить / отклонить / уточнить
-      - Причина отклонения: цена, подделка, качество, некомплект, США дешевле, fast reject
-      - Цены: eBay, расчётная максимальная, минимальная Авито, минимальная США
-      - Вес (использованный и переопределённый)
-      - Полный анализ модели
-      - JSON ответа модели
+      - Идентификаторы: smart_article, eBay товар, продавец
+      - Решение: BUY / REJECT / CLARIFY
+      - Причина отклонения: fake, price, quality, incomplete, usa_cheaper,
+        no_ebay_photos, no_reference_photos, no_avito_price
+      - Цены: eBay, финальная максимальная, min_price_avito, min_price_usa
+      - Вес: использованный, изменённый, источник
+      - reasoning_full и reasoning_summary
+      - raw_response модели
       - Сообщение продавцу (если clarify)
+      - Статус отправки в Reputation API
       - Время обработки
 
       История решений Agent 2:
       - ВСЕ решения записываются в историю
-      - Хранится: решение, цена, причины изменения цены
+      - Хранится: решение, цена, ключевые причины
 
       Обновление статуса артикула:
       - Максимальная цена Agent 2 обновляется
@@ -3744,10 +4289,14 @@ steps:
       - Сохраняется расчётная максимальная цена
       - Сохраняется сообщение для продавца
       - Дальнейшая обработка вне скоупа системы
+
+      Ошибки Agent 2:
+      - Решение ERROR сохраняется как ошибка
+      - Элемент остаётся необработанным и готов к повтору
     flow:
     - results-storage-check-reputation-api
   results-storage-check-reputation-api:
-    task: '6.35'
+    task: '7.35'
     pack: pack-results-storage
     title: Проверка отправки в Reputation API
     type: decision
@@ -3760,38 +4309,43 @@ steps:
 
       НЕ ОТПРАВЛЯЕМ при:
       - Отклонение по цене (товар ок, просто дорого)
+      - Отклонение за некомплект
       - Отклонение "США дешевле"
       - Отклонение "мало оригиналов"
       - Уточнение (ещё не знаем)
       - Покупка (товар хороший)
 
-      URL: http://81.30.105.134:8081/api/v1/report/invalid
+      Дополнительно:
+      - Отправка асинхронная, без ожидания ответа
+      - Ошибка не валит batch, статус сохраняется
+      - URL берётся из конфига
+    docs:
+    - reputation-api
     flow:
     - results-storage-send-to-reputation-api: нужна отправка
     - results-storage-exit-saved: отправка не нужна
   results-storage-send-to-reputation-api:
-    task: '6.36'
+    task: '7.36'
     pack: pack-results-storage
     title: Отправка в Seller Reputation API
     type: process
     description: |
       Отправка данных о недобросовестном продавце.
 
-      Endpoint: POST /api/v1/report/invalid
+      Порядок:
+      1. Сначала сохраняем решение в БД
+      2. Потом отправляем в API
+      3. Статус сохраняется как success или failed
 
-      Формат:
-      {
-        "validations": [{
-          "ebay_number": ebay_item_id,
-          "seller_name": seller_name
-        }]
-      }
-
-      Мы только ОТПРАВЛЯЕМ данные. НЕ проверяем blacklist продавцов.
+      Ошибка отправки:
+      - Не останавливает batch
+      - Может быть повторена отдельно
+    docs:
+    - reputation-api
     flow:
     - results-storage-exit-saved
   results-storage-exit-saved:
-    task: '6.37'
+    task: '7.37'
     pack: pack-results-storage
     title: 'EXIT: Результат сохранён'
     type: exit
@@ -4063,43 +4617,253 @@ docs:
   margin-formula:
     title: Формула маржи и максимальной цены покупки
     content: |
-      ФОРМУЛА MAX_BUY_PRICE (максимальная цена покупки на eBay):
+      ФОРМУЛА FORMULA_MAX (максимальная цена покупки на eBay):
 
-      max_buy_price = min_price_avito - delivery_to_russia - required_margin
+      formula_max = min_price_avito - delivery - margin
 
       ГДЕ:
       1. min_price_avito — минимальная цена оригинала на Avito (в USD)
          Источник: Agent 1 -> конвертация RUB -> USD
 
-      2. delivery_to_russia — стоимость доставки из США в Россию
-         Формула: weight_kg × $18
+      2. delivery — стоимость доставки из США в Россию
+         Формула: weight_kg x delivery_per_kg
          Если weight неизвестен: delivery = 0 (предварительный расчёт)
 
-      3. required_margin — требуемая маржа прибыли
-         Формула: MAX(min_price_avito × 10%, $20)
-         - Минимум $20 для дешёвых товаров
-         - 10% для дорогих товаров
+      3. margin — требуемая маржа прибыли
+         Формула: MAX(min_price_avito x margin_percent, margin_min_usd)
+         - Минимум margin_min_usd для дешёвых товаров
+         - margin_percent для дорогих товаров
 
       ПРИМЕР РАСЧЁТА:
       min_price_avito = $100
       weight = 0.5 кг
-      delivery = 0.5 × $18 = $9
-      margin = MAX($100 × 10%, $20) = MAX($10, $20) = $20
-      max_buy_price = $100 - $9 - $20 = $71
+      delivery = 0.5 x $18 = $9
+      margin = MAX($100 x 10%, $20) = MAX($10, $20) = $20
+      formula_max = $100 - $9 - $20 = $71
 
       Если ebay_price <= $71 -> выгодно (BUY возможен)
       Если ebay_price > $71 -> невыгодно (REJECT)
+
+      FINAL_MAX ДЛЯ AGENT 2:
+      final_max = MIN(formula_max, dynamic_max, adjusted_by_weight)
+      Если min_price_usa известна, final_max не может быть выше min_price_usa
+
+      adjusted_by_weight — formula_max после пересчёта веса
 
       ТОЧКИ ПРИМЕНЕНИЯ:
       - Точка 1 (KB CHECK early exit): полный расчёт с доставкой
       - Точка 2 (после Agent 1): без доставки (weight может быть неизвестен)
       - Точка 3 (после Web Search): сравнение с min_price_usa
-      - Точка 4 (Agent 2): финальный расчёт, может переопределить weight/volume
+      - Точка 4 (Agent 2): финальный расчёт с dynamic_max и весом
 
       КОНСТАНТЫ (из конфига):
-      - DELIVERY_RATE = $18/кг
-      - MARGIN_PERCENT = 10%
-      - MARGIN_MIN = $20
+      - DELIVERY_RATE = delivery_per_kg
+      - MARGIN_PERCENT = margin_percent
+      - MARGIN_MIN = margin_min_usd
+  agent2-input-dossier:
+    title: 'Agent 2: Входное досье'
+    content: |
+      ВХОДНЫЕ ДАННЫЕ:
+      - Фото eBay
+      - ebay_item_id, title, description, condition
+      - seller_name, seller_location
+      - ebay_price
+      - item_specifics (полный набор полей)
+      - brand_values и article_values
+      - Эталонные фото от Agent 1
+      - min_price_avito_usd
+      - weight_kg и weight_source
+      - min_price_usa (может отсутствовать)
+      - История решений по smart_article
+
+      brand_values и article_values:
+      - Нормализованные списки
+      - Всегда присутствуют и не пустые
+
+      min_price_usa:
+      - Передаётся для ограничения max_price
+      - Проверка usa_cheaper выполняется в KB Check
+  agent2-dynamic-price:
+    title: 'Agent 2: Dynamic price и история'
+    content: |
+      ИСТОРИЯ:
+      - Ключ истории: smart_article
+      - История хранит все решения (BUY, REJECT, CLARIFY)
+      - Для медианы по умолчанию используются только BUY
+      - CLARIFY может включаться в медиану через конфиг
+
+      DYNAMIC_MAX:
+      median = медиана ebay_price из BUY решений
+      tolerance = линейно от tolerance_max при 1-2 записях
+                  до tolerance_min при 10+ записях
+      dynamic_max = median x (1 + tolerance)
+
+      ПО УМОЛЧАНИЮ:
+      - tolerance_max около 25 процентов
+      - tolerance_min около 3 процентов
+
+      ОСОБЫЕ СЛУЧАИ:
+      - История пустая, dynamic_max не используется
+      - ignore_history: true отключает dynamic_max
+      - TTL не нужен, цены меняются редко
+  agent2-weight-rules:
+    title: 'Agent 2: Правила веса и Smart таблица'
+    content: |
+      ПРИОРИТЕТ ИСТОЧНИКОВ ВЕСА:
+      1. smart — не переопределять
+      2. websearch — можно переопределить при явном расхождении
+      3. null — определять визуально
+
+      ЗАПИСЬ В SMART:
+      - Если weight_source отсутствует, записать вес
+      - Если weight_source равен websearch, перезаписать вес
+      - Если weight_source равен smart, не менять вес
+      - При конфликте значений сохраняется первое значение
+
+      ЛОГ ДЕЙСТВИЙ:
+      - Каждое решение по весу фиксируется в отдельной таблице
+      - Поля: время, smart_article, ebay_item_id, вес входной,
+        вес визуальный, weight_changed, smart_table_updated, decision
+
+      ВИЗУАЛЬНАЯ ОЦЕНКА:
+      - Модель не получает подсказок по весу
+      - Оценка только по фото
+      - Риск ошибки принимается
+  agent2-decision-criteria:
+    title: 'Agent 2: Критерии оригинальности и решений'
+    content: |
+      OEM (оригинал), все условия:
+      - Упаковка с брендом OEM
+      - Визуальное соответствие эталонным фото
+      - Новое состояние по фото
+      - Бренд в списке OEM из конфига
+      - OEM поставщики не противоречат друг другу
+
+      FAKE (подделка), любой признак:
+      - Маркетинговые фото с рекламным текстом
+      - Refurbished или Used признаки
+      - Aftermarket бренд
+      - Безымянная коробка
+      - Несоответствие упаковки бренду
+      - Явные отличия от эталонов
+
+      QUALITY (дефекты):
+      - Царапины, сколы, ржавчина, трещины
+      - Деформация, следы использования
+      - Мелкие косметические дефекты допустимы
+
+      COMPLETENESS (комплектность):
+      - Явный некомплект на фото или в тексте = REJECT incomplete
+      - Если не видно комплектность, пропускаем лояльно
+
+      CLARIFY:
+      - Фото размытые, не видно маркировку
+      - Подозрительно, но не подтверждена подделка
+
+      Особенности:
+      - seller_location = Китай означает повышенное внимание
+      - Поле condition учитывается, но фото имеют приоритет
+      - Все фото объявления анализируются целиком
+      - Один плохой кадр может привести к REJECT
+  agent2-prompt-structure:
+    title: 'Agent 2: Структура промпта'
+    content: |
+      SYSTEM PROMPT:
+      1. Роль: эксперт по автозапчастям
+      2. Порядок анализа: вес, экономика, оригинальность, комплектность, решение
+      3. Формулы: delivery, margin, formula_max, dynamic_max, final_max
+      4. Критерии OEM, FAKE, QUALITY, COMPLETENESS
+      5. Критерии решений BUY, REJECT, CLARIFY
+      6. Логика smart_article и истории
+      7. Примечание про seller_location = Китай
+      8. Ответ в режиме JSON обязателен
+
+      USER MESSAGE:
+      - Данные eBay объявления и item_specifics полностью
+      - brand_values, article_values
+      - Фото eBay и эталонные фото раздельными секциями
+      - Экономика: min_price_avito, weight, weight_source, min_price_usa
+      - Предрасчёты: formula_max, dynamic_max, delivery
+      - История решений (BUY и CLARIFY по умолчанию)
+      - Рейтинг и feedback продавца не передаются
+
+      ФОТО:
+      - Все изображения передаются в base64
+      - Секции фото помечены заголовками
+  agent2-response-schema:
+    title: 'Agent 2: Формат ответа модели'
+    content: |
+      ОБЯЗАТЕЛЬНЫЕ ПОЛЯ:
+      - decision: BUY или REJECT или CLARIFY
+      - reasoning_summary: 1-2 предложения
+      - weight.changed: true или false
+
+      ПРИ REJECT:
+      - reject_reason: fake или price или quality или incomplete
+
+      ПРИ BUY или CLARIFY:
+      - max_price: финальная цена после корректировки веса
+
+      ПРИ CLARIFY:
+      - message_to_seller: сообщение на английском
+
+      ДОПОЛНИТЕЛЬНО:
+      - weight.used: использованный вес
+      - weight.visual_estimate: true если вес определён визуально
+
+      РАССУЖДЕНИЯ:
+      - reasoning_full сохраняется как текст до JSON
+      - Парсер берёт последний JSON объект в ответе
+  agent2-config:
+    title: 'Agent 2: Конфигурация'
+    content: |
+      БИЗНЕС ЛОГИКА:
+      - history_limit
+      - reference_photos_limit
+      - tolerance_min
+      - tolerance_max
+      - margin_percent
+      - margin_min_usd
+      - delivery_per_kg
+      - require_min_price_avito
+      - include_clarify_in_median
+      - include_reject_in_history
+      - ignore_history
+      - max_photos_per_request
+      - reputation_api_url
+
+      VLM PROVIDER:
+      - vlm_provider
+      - vlm_model
+      - vlm_base_url
+      - vlm_api_key
+      - vlm_deployment_id
+      - vlm_thinking_budget
+      - vlm_timeout
+      - vlm_max_concurrent
+      - vlm_retry_attempts
+      - vlm_retry_base_delay
+  reputation-api:
+    title: 'Seller Reputation API'
+    content: |
+      ВЫЗЫВАЕМ ТОЛЬКО ПРИ:
+      - REJECT fake
+      - REJECT quality
+
+      НЕ ВЫЗЫВАЕМ ПРИ:
+      - REJECT price, incomplete, usa_cheaper
+      - CLARIFY или BUY
+
+      ENDPOINT:
+      POST http://81.30.105.134:8081/api/v1/report/invalid
+
+      PAYLOAD:
+      {
+        "validations": [{
+          "ebay_number": "<ebay_item_id>",
+          "seller_name": "<seller_name>"
+        }]
+      }
   ebay-listing-structure:
     title: Структура eBay Listing (после обогащения)
     content: |

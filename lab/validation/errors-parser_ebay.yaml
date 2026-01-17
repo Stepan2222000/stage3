@@ -1,7 +1,7 @@
 meta:
   target: src/stages/parser_ebay
   created: 2026-01-17
-  last_updated: 2026-01-17T18:26:32
+  last_updated: 2026-01-17T19:50:19
 
 errors:
   - id: e-nn2n7i
@@ -651,6 +651,346 @@ errors:
         note: |
           При деплое на несколько серверов часть логов "Воркер запущен" появляется
           до started_at, поэтому wait_workers_ready не видит живых воркеров.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-7p4k1m
+    file: src/stages/parser_ebay/local/controller.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      reload_proxies() читает proxies.txt и добавляет все строки в список,
+      не удаляя дубликаты. Затем вставляет их в таблицу proxies.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      В списках прокси часто бывают дубликаты. Один и тот же proxy_string
+      попадёт в БД несколько раз, и разные воркеры получат одну и ту же
+      прокси как «разные» записи. Это приводит к параллельному использованию
+      одного прокси, частым блокировкам/банам и нестабильным результатам.
+      Реалистичный сценарий при больших пулах прокси.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Дедуплицировать прокси перед вставкой (с сохранением порядка) либо
+      добавить UNIQUE на proxy_string и игнорировать дубликаты.
+
+    code_example: |
+      # Проблемный код (reload_proxies):
+      proxies = []
+      for line in self.proxies_path.read_text(...).splitlines():
+          ...
+          proxies.append(line)
+      await Database.execute(insert_sql, proxies)  # дубликаты не удаляются
+
+      # Как исправить:
+      # unique = list(dict.fromkeys(proxies))
+      # await Database.execute(insert_sql, unique)
+      # или UNIQUE(proxy_string) + ON CONFLICT DO NOTHING
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T18:55:22
+        agrees: true
+        note: |
+          Дубликаты прокси приводят к одновременному использованию одного
+          и того же адреса разными воркерами, что быстро вызывает блокировки.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-3d9xkq
+    file: src/stages/parser_ebay/container/app/parser_ebay/main.py
+    category: state-corruption
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      _save_photos() вставляет фото в БД отдельной операцией, затем
+      _process_listing() вызывает complete_listing_task() отдельным запросом.
+      Между вставкой фото и сменой статуса задачи нет транзакции.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если после успешной вставки фото произойдёт ошибка/таймаут при
+      complete_listing_task(), код вернёт задачу в очередь. В результате
+      эта же задача будет обработана повторно и фото вставятся повторно
+      (дубликаты/конфликты), а статус задач станет несогласованным.
+      Реалистично при нестабильной БД или сетевых сбоях.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Делать вставку фото и отметку задачи как completed в одной транзакции
+      (атомарно) либо обеспечить идемпотентность вставки (UNIQUE + upsert),
+      чтобы повторная обработка не портила данные.
+
+    code_example: |
+      # Проблемный код (_process_listing):
+      if not await self._save_photos(item_id, photos):
+          await task_manager.return_current_task()
+          return
+      await task_manager.complete_listing_task(task["id"], result="completed")
+
+      # Проблемный код (_save_photos):
+      await Database.execute(db_queries.PHOTO_INSERT_BATCH, ...)
+
+      # Как исправить:
+      # async with Database.transaction() as conn:
+      #     await conn.execute(PHOTO_INSERT_BATCH, ...)
+      #     await conn.execute(LISTING_COMPLETE, task_id, "completed")
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T18:55:22
+        agrees: true
+        note: |
+          Сейчас возможен частичный успех: фото сохранены, а статус задачи — нет.
+          Это приводит к повторной обработке и дубликатам/конфликтам в БД.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-z7m4qk
+    file: src/stages/parser_ebay/container/app/parser_ebay/main.py
+    category: spec-mismatch
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      _parse_gallery() добавляет изображение только если alt содержит
+      слово "picture" и не содержит "video". Любые изображения без alt
+      или с другим текстом отбрасываются.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      На eBay alt может быть пустым или локализованным (не "picture").
+      Тогда реальные фото будут отфильтрованы, список окажется пустым,
+      и задача завершится как no_images. Это приводит к пропуску фото
+      на валидных страницах без ретрая.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      По спецификации нужно лишь исключать видео. Остальные изображения
+      из галереи должны сохраняться даже без alt или с другим текстом.
+
+    code_example: |
+      # Проблемный код (_parse_gallery):
+      alt_lower = alt.lower()
+      if "picture" not in alt_lower or "video" in alt_lower:
+          continue
+
+      # Как исправить:
+      # if "video" in alt_lower: continue
+      # (не требовать "picture" в alt)
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T19:00:31
+        agrees: true
+        note: |
+          Текущее условие исключает изображения без "picture" в alt,
+          что часто бывает на eBay. Это даёт ложный no_images.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-d1t8v3
+    file: src/stages/parser_ebay/container/app/parser_ebay/main.py
+    category: spec-mismatch
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      Сохранение фото в _save_photos() выполняется через Database.execute()
+      с дефолтным command_timeout из пула (60 секунд). В конфиге нет
+      db_timeout_per_item, а при вставке больших BYTEA таймаут может
+      срабатывать.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При медленной БД или больших фото batch INSERT может выполняться
+      дольше 60 секунд. Тогда операция завершится таймаутом, задача будет
+      возвращена в очередь, а воркеры начнут повторять обработку.
+      Это приводит к ретраям, простоям и возможным дублям.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      По алгоритму должен использоваться db_timeout_per_item (1 час).
+      Нужно добавить параметр в config и передавать timeout при сохранении
+      фото, чтобы длинные вставки не падали по таймауту.
+
+    code_example: |
+      # Проблемный код (_save_photos):
+      await Database.execute(db_queries.PHOTO_INSERT_BATCH, ...)
+      # timeout не передаётся → используется 60с из пула
+
+      # Как исправить:
+      # await Database.execute(..., timeout=config.db_timeout_per_item)
+      # + добавить db_timeout_per_item в config
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T19:00:31
+        agrees: true
+        note: |
+          Алгоритм требует 1 час на сохранение фото, но код всегда ограничен 60с.
+          При тяжёлых INSERT это будет регулярно падать.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-c9p2s6
+    file: src/stages/parser_ebay/container/app/parser_ebay/database/queries.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      LISTING_CLEANUP_STALE возвращает зависшие задачи в pending, но не
+      увеличивает retry_count. Для таких задач нет лимита попыток.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если задача регулярно «зависает» (например, из-за проблемной
+      страницы), она будет бесконечно возвращаться в очередь и
+      перерабатываться. Это создаёт вечные циклы и нагрузку на воркеры.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      При очистке зависших задач нужно увеличивать retry_count и
+      переводить задачу в failed после достижения лимита, как в
+      LISTING_RETURN.
+
+    code_example: |
+      # Проблемный код (LISTING_CLEANUP_STALE):
+      UPDATE listing_tasks
+      SET status = 'pending',
+          worker_id = NULL
+      WHERE status = 'in_progress'
+        AND updated_at < NOW() - INTERVAL '5 minutes'
+
+      # Как исправить:
+      # Увеличивать retry_count и выставлять failed при превышении лимита.
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T19:00:31
+        agrees: true
+        note: |
+          Cleanup обходит ограничение retry_count, поэтому зависшие задачи
+          могут переобрабатываться бесконечно.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-h3k8p2
+    file: src/stages/parser_ebay/container/app/parser_ebay/main.py
+    category: state-corruption
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      _download_images() принимает любой ответ со статусом 200 как валидное
+      изображение. Контент‑тип и сигнатура файла не проверяются.
+      _process_listing() сохраняет такие данные в БД и помечает задачу completed.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      eBay часто отдаёт HTML‑страницы блокировки/Access Denied с кодом 200
+      (особенно при плохих прокси). Эти HTML байты будут сохранены как фото,
+      а задача завершится успешно. В результате в БД окажутся «битые» фото,
+      и повторной попытки не будет. Это приводит к загрязнению данных и
+      пропуску реальных изображений.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Проверять Content-Type (image/*) и/или сигнатуру файла (JPEG/PNG/WebP).
+      Если контент не изображение — считать загрузку неуспешной и делать retry.
+
+    code_example: |
+      # Проблемный код (_download_images):
+      async with session.get(url, timeout=timeout) as resp:
+          if resp.status == 200:
+              data = await resp.read()
+              return data if data else None
+
+      # Как исправить (пример):
+      # ct = resp.headers.get("Content-Type", "")
+      # if not ct.startswith("image/"): return None
+      # if not looks_like_image(data): return None
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T19:50:19
+        agrees: true
+        note: |
+          Сейчас любой HTML с 200 будет сохранён как фото и пометит задачу completed.
+          Это реалистично при блокировках и приводит к мусору в БД.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-m8c2v5
+    file: src/stages/parser_ebay/local/controller.py
+    category: state-corruption
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      reload_proxies() делает TRUNCATE proxies RESTART IDENTITY и сразу
+      вставляет новый список прокси. Рабочие воркеры при этом могут
+      продолжать работать и хранить старые proxy id в памяти.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      После RESTART IDENTITY новые прокси получают те же id, что и старые.
+      Живой воркер с «устаревшим» id при release/freeze/increment будет
+      обновлять УЖЕ НОВУЮ строку прокси. Это приводит к случайной заморозке/
+      освобождению не того прокси и потере эксклюзивности.
+      Реально при повторном запуске контроллера, пока старые воркеры ещё работают.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Либо останавливать воркеры перед reload_proxies, либо не делать
+      RESTART IDENTITY и не переиспользовать id активных прокси.
+      Более безопасно — загружать в новую таблицу и атомарно переключать.
+
+    code_example: |
+      # Проблемный код (reload_proxies):
+      await Database.execute("TRUNCATE http_logs, proxies RESTART IDENTITY")
+      await Database.execute(insert_sql, proxies)
+
+      # Проблемный код (proxy/manager.py):
+      await Database.execute(db_queries.PROXY_RELEASE, self._current_proxy.id)
+
+      # Как исправить:
+      # 1) Остановить воркеры перед TRUNCATE
+      # 2) Не RESTART IDENTITY, либо swap таблицы без переиспользования id
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-4
+        timestamp: 2026-01-17T19:50:19
+        agrees: true
+        note: |
+          RESTART IDENTITY + активные воркеры = обновление чужих прокси по id.
+          Это портит состояние пула и даёт параллельное использование одного прокси.
 
     is_error: null
     confirmed: false
