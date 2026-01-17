@@ -24,15 +24,15 @@ _ensure_log_dir()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.stages.parser_ebay.main import Application
-from src.stages.parser_ebay.config import config
-from src.stages.parser_ebay.database.connection import Database
-from src.stages.parser_ebay.database import queries as db_queries
-from src.stages.parser_ebay.proxy.manager import ProxyManager
-from src.stages.parser_ebay.tasks.manager import TaskManager
-from src.stages.parser_ebay.browser.manager import BrowserManager
-from src.stages.parser_ebay.browser.cloudflare import CloudflareHandler, CloudflareError, PageLoadError
-from src.stages.parser_ebay.utils.logging import setup_logging, set_worker_context, set_batch_context
+from src.stages.parser_ebay.container.app.parser_ebay.main import Application
+from src.stages.parser_ebay.container.app.parser_ebay.config import config
+from src.stages.parser_ebay.container.app.parser_ebay.database.connection import Database
+from src.stages.parser_ebay.container.app.parser_ebay.database import queries as db_queries
+from src.stages.parser_ebay.container.app.parser_ebay.proxy.manager import ProxyManager
+from src.stages.parser_ebay.container.app.parser_ebay.tasks.manager import TaskManager
+from src.stages.parser_ebay.container.app.parser_ebay.browser.manager import BrowserManager
+from src.stages.parser_ebay.container.app.parser_ebay.browser.cloudflare import CloudflareHandler, CloudflareError, PageLoadError
+from src.stages.parser_ebay.container.app.parser_ebay.utils.logging import setup_logging, set_worker_context, set_batch_context
 
 
 def read_item_ids(file_path: Path) -> list[str]:

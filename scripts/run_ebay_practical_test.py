@@ -20,15 +20,15 @@ def _ensure_log_dir() -> None:
 
 _ensure_log_dir()
 
-from src.stages.parser_ebay.main import Application
-from src.stages.parser_ebay.config import config
-from src.stages.parser_ebay.database.connection import Database
-from src.stages.parser_ebay.database import queries as db_queries
-from src.stages.parser_ebay.proxy.manager import ProxyManager
-from src.stages.parser_ebay.tasks.manager import TaskManager
-from src.stages.parser_ebay.browser.manager import BrowserManager
-from src.stages.parser_ebay.browser.cloudflare import CloudflareHandler, CloudflareError, PageLoadError
-from src.stages.parser_ebay.utils.logging import setup_logging
+from src.stages.parser_ebay.container.app.parser_ebay.main import Application
+from src.stages.parser_ebay.container.app.parser_ebay.config import config
+from src.stages.parser_ebay.container.app.parser_ebay.database.connection import Database
+from src.stages.parser_ebay.container.app.parser_ebay.database import queries as db_queries
+from src.stages.parser_ebay.container.app.parser_ebay.proxy.manager import ProxyManager
+from src.stages.parser_ebay.container.app.parser_ebay.tasks.manager import TaskManager
+from src.stages.parser_ebay.container.app.parser_ebay.browser.manager import BrowserManager
+from src.stages.parser_ebay.container.app.parser_ebay.browser.cloudflare import CloudflareHandler, CloudflareError, PageLoadError
+from src.stages.parser_ebay.container.app.parser_ebay.utils.logging import setup_logging
 
 
 DEFAULT_ITEM_IDS = [

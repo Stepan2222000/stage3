@@ -55,3 +55,4 @@ Thumbs.db
 # Secrets (not proxies.txt - it's needed)
 credentials.json
 secrets.yaml
+src/stages/parser_ebay/local/servers.yaml
