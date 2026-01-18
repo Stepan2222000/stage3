@@ -21,7 +21,7 @@ from src.stages.agent2.exits import (
 )
 from src.stages.agent2.history import Agent2BatchContext, load_history
 from src.stages.agent2.parser import ResponseParseError, parse_vlm_response
-from src.stages.agent2.price_calculator import PriceInputs, calculate_dynamic_max, calculate_formula_max
+from src.stages.formulas import PriceInputs, calculate_dynamic_max, calculate_formula_max
 from src.stages.agent2.prompt import build_prompt
 from src.stages.agent2.reputation import report_invalid
 from src.stages.agent2.settings import Agent2Config, load_agent2_config

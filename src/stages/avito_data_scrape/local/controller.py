@@ -32,6 +32,7 @@ from src.config import (
     DB_BATCH_SIZE,
     DB_MAX_CONCURRENT_BATCHES,
 )
+from src.stages.formulas import calculate_max_buy_price
 import asyncio
 import time
 
@@ -487,9 +488,11 @@ class Controller:
         pct = margin_percent if margin_percent is not None else MARGIN_PERCENT
         min_usd = margin_min if margin_min is not None else MARGIN_MIN_USD
 
-        margin_by_percent = avito_price_usd * Decimal(str(pct))
-        margin = max(margin_by_percent, Decimal(str(min_usd)))
-        return avito_price_usd - margin
+        return calculate_max_buy_price(
+            avito_price_usd=avito_price_usd,
+            margin_percent=Decimal(str(pct)),
+            margin_min_usd=Decimal(str(min_usd)),
+        )
 
     async def _filter_listings_by_price(
         self,
