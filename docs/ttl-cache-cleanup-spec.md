@@ -60,7 +60,7 @@ new_avito_ids = all_avito_ids - cached_avito_ids
 |-------------|------|--------------|
 | `zamer_sys` (порт 5419) | Источник правды (исходные объявления Avito) | **НЕ МЕНЯЕТСЯ** — данные только читаются |
 | `VALIDATION_INFO` (порт 5422) | Локальный кэш: listings, images, reference_photos | Меняется — добавляются/помечаются записи |
-| `agent1_results` (в zamer_sys) | Результаты AI-классификации | Меняется — перезаписываются при пересчёте |
+| `agent1_results` (в VALIDATION_INFO) | Результаты AI-классификации | Меняется — перезаписываются при пересчёте |
 
 **Важно:** Данные в `zamer_sys` мы никак не трогаем и не модифицируем. Это read-only источник.
 
@@ -265,7 +265,7 @@ removed_ids = cached_avito_ids - all_avito_ids
 ### Вопрос 16: Куда сохранять референсные фото?
 
 **Контекст:**
-- `agent1_results` хранится в `ZAMER_SYS` (порт 5419)
+- `agent1_results` хранится в `VALIDATION_INFO` (порт 5422)
 - `image_scraper` хранится в `VALIDATION_INFO` (порт 5422)
 
 **Ответ:** В `VALIDATION_INFO` (порт 5422), рядом с `image_scraper`. Новая таблица `image_scraper.reference_photos`.
@@ -307,13 +307,13 @@ Agent1 → Agent1Result (с reference_photos в памяти)
 ### Вопрос 20: Транзакционность между двумя БД?
 
 **Контекст:**
-- `agent1_results` → ZAMER_SYS (порт 5419)
+- `agent1_results` → VALIDATION_INFO (порт 5422)
 - `reference_photos` → VALIDATION_INFO (порт 5422)
 
-Это **разные БД**, транзакция между ними невозможна.
+Это **одна БД**, транзакция между ними возможна, но не обязательна.
 
 **Ответ:** Сохранять последовательно:
-1. Сначала `agent1_results` (в ZAMER_SYS)
+1. Сначала `agent1_results` (в VALIDATION_INFO)
 2. Потом `reference_photos` (в VALIDATION_INFO)
 
 Если reference_photos не сохранились — логировать ошибку, но не падать. Agent1Result всё равно вернёт фото в памяти для текущей сессии.
@@ -405,7 +405,7 @@ Agent1 → Agent1Result (с reference_photos в памяти)
 │  ШАГ 5: Сохранение результатов                              │
 │  ═══════════════════════════════════════════════════════    │
 │                                                             │
-│  5a. Сохранить в agent1_results (ZAMER_SYS)                 │
+│  5a. Сохранить в agent1_results (VALIDATION_INFO)           │
 │      → updated_at = NOW()                                   │
 │                                                             │
 │  5b. Сохранить reference_photos (VALIDATION_INFO)           │
@@ -819,7 +819,7 @@ async def load_reference_photos(smart_article: str) -> List[bytes]:
 5. Если TTL истёк → пометить все старые устаревшими
 6. Парсить `new_avito_ids`
 7. Пересчитать Agent1 (только `is_outdated = false`)
-8. Сохранить agent1_results (ZAMER_SYS)
+8. Сохранить agent1_results (VALIDATION_INFO)
 9. Сохранить reference_photos (VALIDATION_INFO)
 10. Вернуть Agent1Result оркестратору
 

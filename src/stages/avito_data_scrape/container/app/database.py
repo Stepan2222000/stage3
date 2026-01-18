@@ -941,6 +941,75 @@ class Database:
         )
         return exists
 
+    # ========================================
+    # TTL Operations (soft delete)
+    # ========================================
+
+    @classmethod
+    async def mark_listings_outdated(cls, avito_item_ids: List[str]) -> int:
+        """
+        Пометить записи как устаревшие по списку avito_item_id.
+
+        Используется для пометки removed_ids — объявлений,
+        которые исчезли из zamer_sys.
+
+        Args:
+            avito_item_ids: Список avito_item_id для пометки
+
+        Returns:
+            Количество помеченных записей
+        """
+        if not avito_item_ids:
+            return 0
+
+        pool = await cls.get_pool()
+        result = await pool.execute(
+            """
+            UPDATE image_scraper.listings
+            SET is_outdated = true,
+                outdated_at = NOW(),
+                updated_at = NOW()
+            WHERE avito_item_id = ANY($1)
+              AND is_outdated = false
+            """,
+            avito_item_ids,
+        )
+        count = int(result.split()[-1])
+        if count > 0:
+            logger.info(f"Marked {count} listings as outdated (removed from zamer_sys)")
+        return count
+
+    @classmethod
+    async def mark_all_listings_outdated(cls, articulum: str) -> int:
+        """
+        Пометить все записи артикула как устаревшие.
+
+        Используется при истечении TTL — помечаем все старые
+        записи перед пересчётом Agent1.
+
+        Args:
+            articulum: Артикул для пометки
+
+        Returns:
+            Количество помеченных записей
+        """
+        pool = await cls.get_pool()
+        result = await pool.execute(
+            """
+            UPDATE image_scraper.listings
+            SET is_outdated = true,
+                outdated_at = NOW(),
+                updated_at = NOW()
+            WHERE articulum = $1
+              AND is_outdated = false
+            """,
+            articulum,
+        )
+        count = int(result.split()[-1])
+        if count > 0:
+            logger.info(f"Marked {count} listings as outdated for articulum {articulum} (TTL expired)")
+        return count
+
     @classmethod
     async def save_listing_with_validation(cls, listing_data: Dict[str, Any]) -> int:
         """

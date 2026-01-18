@@ -225,6 +225,11 @@ AGENT1_RETRY_BASE_DELAY: float = 5.0  # секунды
 AGENT1_DB_RETRY_COUNT: int = 3
 AGENT1_DB_RETRY_BASE_DELAY: float = 1.0  # секунды
 
+# TTL кэша Agent1 в днях
+# Если результат agent1_results старше этого значения —
+# при появлении новых объявлений все старые помечаются устаревшими
+AGENT1_CACHE_TTL_DAYS: int = 30
+
 # Логирование
 AGENT1_SAVE_RAW_RESPONSE: bool = True  # Сохранять сырой ответ модели в БД
 
