@@ -10,3 +10,7 @@
 [submodule "src/stages/agent1"]
 	path = src/stages/agent1
 	url = https://github.com/Stepan2222000/stage3-agent1.git
+[submodule "src/stages/avito_data_scrape"]
+	path = src/stages/avito_data_scrape
+	url = https://github.com/Stepan2222000/stage3-avito-data-scrape.git
+	branch = main

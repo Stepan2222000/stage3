@@ -1,5 +1,0 @@
-servers:
-  - host: 64.188.67.76
-    user: root
-    password: Samara2008
-    workers_count: 6
