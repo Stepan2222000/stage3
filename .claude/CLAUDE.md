@@ -671,12 +671,23 @@ description: |
 ```
 src/
 ├── config.py                    # Централизованная конфигурация
+├── data/                        # Данные конфигурации
+│   ├── domains_allowlist.txt    # Разрешённые домены для веб-поиска
+│   ├── domains_blocklist.txt    # Заблокированные домены
+│   ├── domains_priority.txt     # Приоритетные домены
+│   └── oem_brands.txt          # Список OEM брендов
 ├── db/
 │   ├── __init__.py              # Документирующая заглушка
 │   ├── queries.py               # SQL CTE-конструкции
 │   └── migrations/
 │       ├── apply.py             # Скрипт применения миграций
-│       └── 002_agent1_error_... # SQL миграции
+│       ├── 001_image_scraper_schema.sql
+│       ├── 002_agent1_error_tracking.sql
+│       ├── 003_web_search_pending.sql
+│       ├── 004_scrapfly_results.sql
+│       ├── 005_fix_error_type.sql
+│       ├── 005_pending_snippet_weights.sql
+│       └── 006_ebay_photos.sql
 ├── models/
 │   ├── __init__.py              # Экспорт моделей
 │   ├── agent1.py                # Pydantic модели Agent1
@@ -693,30 +704,74 @@ src/
     │   ├── processor.py         # Обработка результатов (Union-Find)
     │   ├── prompt.py            # Формирование промптов VLM
     │   └── storage.py           # Сохранение в БД
-    └── avito_data_scrape/
-        ├── proxies.txt          # Список прокси-серверов
-        ├── servers.yaml         # Конфигурация серверов
-        ├── container/           # Docker-контейнер (на серверах)
-        │   ├── Dockerfile
-        │   ├── docker-compose.yaml
-        │   ├── requirements.txt
-        │   └── app/
-        │       ├── browser_manager.py   # Управление Playwright
-        │       ├── database.py          # asyncpg singleton
-        │       ├── heartbeat_monitor.py # Мониторинг зависших задач
-        │       ├── logging_config.py    # Структурированное логирование
-        │       ├── main.py              # Точка входа (WorkerPool)
-        │       ├── models.py            # Dataclass модели
-        │       ├── parser.py            # Сохранение данных в БД
-        │       └── worker.py            # Цикл обработки задач
-        └── local/               # Локальные инструменты (деплой)
-            ├── __init__.py
-            ├── config_loader.py         # Загрузка YAML конфигурации
-            ├── controller.py            # Управление парсингом
-            ├── deployer.py              # SSH + rsync + Docker Compose
-            ├── deployment_controller.py # Оркестратор workflow
-            ├── log_streamer.py          # SSH streaming логов
-            └── progress_monitor.py      # tqdm progress bar
+    ├── agent2/                  # (пустая папка, зарезервирована)
+    ├── currency.py              # Конвертация валют в USD
+    ├── avito_data_scrape/
+    │   ├── proxies.txt          # Список прокси-серверов
+    │   ├── servers.yaml         # Конфигурация серверов
+    │   ├── container/           # Docker-контейнер (на серверах)
+    │   │   ├── Dockerfile
+    │   │   ├── docker-compose.yml
+    │   │   ├── requirements.txt
+    │   │   └── app/
+    │   │       ├── browser_manager.py   # Управление Playwright
+    │   │       ├── database.py          # asyncpg singleton
+    │   │       ├── heartbeat_monitor.py # Мониторинг зависших задач
+    │   │       ├── logging_config.py    # Структурированное логирование
+    │   │       ├── main.py              # Точка входа (WorkerPool)
+    │   │       ├── models.py            # Dataclass модели
+    │   │       ├── parser.py            # Сохранение данных в БД
+    │   │       └── worker.py            # Цикл обработки задач
+    │   └── local/               # Локальные инструменты (деплой)
+    │       ├── __init__.py
+    │       ├── config_loader.py         # Загрузка YAML конфигурации
+    │       ├── controller.py            # Управление парсингом
+    │       ├── deployer.py              # SSH + rsync + Docker Compose
+    │       ├── deployment_controller.py # Оркестратор workflow
+    │       ├── log_streamer.py          # SSH streaming логов
+    │       └── progress_monitor.py      # tqdm progress bar
+    ├── parser_ebay/             # Парсер фотографий eBay
+    │   ├── __init__.py          # Публичный API модуля
+    │   ├── container/           # Docker-контейнер (на серверах)
+    │   │   ├── Dockerfile
+    │   │   ├── docker-compose.yml
+    │   │   ├── requirements.txt
+    │   │   └── app/
+    │   │       └── parser_ebay/
+    │   │           ├── __init__.py
+    │   │           ├── main.py          # Точка входа (Application)
+    │   │           ├── config.py        # Конфигурация модуля
+    │   │           ├── browser/         # Управление браузером
+    │   │           │   ├── manager.py   # BrowserManager (Camoufox)
+    │   │           │   └── cloudflare.py # CloudflareHandler
+    │   │           ├── database/        # Работа с БД
+    │   │           │   ├── connection.py # Database singleton
+    │   │           │   └── queries.py    # SQL запросы
+    │   │           ├── proxy/            # Управление прокси
+    │   │           │   └── manager.py    # ProxyManager
+    │   │           ├── tasks/            # Управление задачами
+    │   │           │   └── manager.py    # TaskManager
+    │   │           └── utils/            # Утилиты
+    │   │               └── logging.py    # Структурированное логирование
+    │   └── local/               # Локальные инструменты (деплой)
+    │       ├── __init__.py
+    │       ├── controller.py            # EbayPhotoController
+    │       ├── deployer.py              # Deployer (SSH + rsync)
+    │       ├── proxies.txt              # Список прокси-серверов
+    │       └── servers.yaml             # Конфигурация серверов
+    └── web_search/              # Веб-поиск цен и веса OEM запчастей
+        ├── __init__.py          # Публичный API модуля
+        ├── search.py            # Оркестрация поиска (точка входа)
+        ├── serper_client.py     # HTTP клиент к Serper API (Google)
+        ├── scrapfly_client.py   # HTTP клиент к Scrapfly API (скрейпинг)
+        ├── filters.py           # Фильтрация URL (домены, aftermarket)
+        ├── weight_extractor.py  # Извлечение веса из snippet
+        ├── aggregator.py        # Агрегация результатов поиска
+        ├── data_validator.py    # Валидация данных результатов
+        ├── pending.py           # Работа с pending URLs
+        ├── results_storage.py   # Сохранение результатов в БД
+        ├── storage.py           # Сохранение audit данных
+        └── db.py                # Вспомогательные DB функции
 ```
 
 ---
@@ -732,6 +787,15 @@ src/
 | `db/migrations/apply.py` | Применение SQL-миграций с поддержкой --check, --verify, dry-run |
 | `models/agent1.py` | Pydantic модели: ModelResponse, ModelListingResult, ClassifiedListing, DeduplicationMap, Agent1Result |
 | `models/base.py` | Базовые dataclass: ValidationStatus (enum), Image (с SHA256 хешем), Listing, ArticleResult |
+
+### Данные (`src/data/`)
+
+| Файл | Назначение |
+|------|------------|
+| `domains_allowlist.txt` | Список разрешённых доменов для веб-поиска (приоритетные источники) |
+| `domains_blocklist.txt` | Список заблокированных доменов (исключаются из результатов) |
+| `domains_priority.txt` | Приоритетные домены для веб-поиска (используются для ранжирования) |
+| `oem_brands.txt` | Список OEM брендов для фильтрации и классификации |
 
 ### Agent1 — AI-классификация (`src/stages/agent1/`)
 
@@ -770,6 +834,57 @@ src/
 | `config_loader.py` | Загрузка servers.yaml + Pydantic валидация, генерация .env | `ConfigLoader`, `ServerConfig`, `DatabaseConfig` |
 | `log_streamer.py` | SSH streaming логов Docker контейнеров, фильтрация ключевых событий | `LogStreamer`, `MultiServerLogStreamer` |
 | `progress_monitor.py` | tqdm progress bar, опрос БД каждые 10 сек | `ProgressMonitor`, `TaskStats` |
+
+### Currency — конвертация валют (`src/stages/currency.py`)
+
+| Функция/Класс | Назначение | Ключевые сущности |
+|---------------|------------|-------------------|
+| `convert_to_usd()` | Конвертация суммы в USD через Exchange Rate API | `amount`, `currency`, кэш курсов |
+| `get_all_rates()` | Получение всех курсов валют к USD с кэшированием | `_rates_cache`, `EXCHANGE_CACHE_TTL`, `ExchangeAPIError` |
+| `_convert_via_pair_api()` | Fallback конвертация через Pair API для редких валют | Pair API, base-currency fallback |
+| `ExchangeAPIError` | Исключение при ошибке API (STOP, не fallback!) | — |
+| Legacy функции | `get_usd_rate()`, `rub_to_usd()`, `convert_price_rub_to_usd()` | Для обратной совместимости с Agent1 |
+
+### Web Search — веб-поиск (`src/stages/web_search/`)
+
+| Файл | Назначение | Ключевые сущности |
+|------|------------|-------------------|
+| `search.py` | Оркестрация поиска: Serper → фильтрация → Scrapfly → агрегация → сохранение | `search_web()`, `NoSearchFlagsError`, `SearchResult` |
+| `serper_client.py` | HTTP клиент к Serper API (Google Search) с retry и семафором | `search_price_serper()`, `search_weight_serper()`, `SerperFatalError`, `SerperSearchResult` |
+| `scrapfly_client.py` | HTTP клиент к Scrapfly API с AI extraction для скрейпинга страниц | `scrape_url()`, `ScrapflyFatalError`, `ScrapflyCreditsExhausted`, динамические промпты |
+| `filters.py` | Фильтрация URL: домены (allowlist/blocklist), aftermarket, приоритеты | `filter_aftermarket_results()`, `FilteredResult` |
+| `weight_extractor.py` | Извлечение веса из snippet через regex и парсинг | `try_extract_weight_from_snippets()`, `ExtractedWeight` |
+| `aggregator.py` | Агрегация результатов: выбор лучших цен и весов по приоритетам | `aggregate_results()`, `AggregatedResult` |
+| `data_validator.py` | Валидация данных результатов поиска | `validate_results()` |
+| `pending.py` | Работа с pending URLs: загрузка, сохранение, проверка | `PendingURL`, `load_pending_urls()`, `save_pending_urls()`, `check_pending_urls()` |
+| `results_storage.py` | Сохранение результатов в БД: атомарные операции, обработка ошибок | `save_web_search_result()`, `save_scrapfly_result_atomic()`, `mark_web_search_incomplete()` |
+| `storage.py` | Сохранение audit данных фильтрации | `save_filter_audit_batch()` |
+| `db.py` | Вспомогательные функции для работы с БД | — |
+
+### Parser eBay — парсер фотографий (`src/stages/parser_ebay/`)
+
+#### Контейнер (`src/stages/parser_ebay/container/app/parser_ebay/`)
+
+| Файл | Назначение | Ключевые сущности |
+|------|------------|-------------------|
+| `main.py` | Точка входа: Application с пулом воркеров, обработка Cloudflare, graceful shutdown | `Application`, `Worker`, обработка thumbnails → full-size |
+| `config.py` | Конфигурация модуля: БД, прокси, браузер, таймауты | `config` |
+| `browser/manager.py` | Управление браузером Camoufox с прокси и fingerprint | `BrowserManager`, `create()`, `close()` |
+| `browser/cloudflare.py` | Обработка Cloudflare защиты: детекция, обход блокировок | `CloudflareHandler`, `CloudflareError`, `PageLoadError` |
+| `database/connection.py` | asyncpg singleton для работы с БД | `Database`, `transaction()` |
+| `database/queries.py` | SQL запросы: захват задач, сохранение результатов | `LISTING_ACQUIRE`, сохранение фотографий |
+| `proxy/manager.py` | Управление прокси: ротация, проверка доступности | `ProxyManager`, `ProxyInfo` |
+| `tasks/manager.py` | Управление задачами: атомарный захват через FOR UPDATE SKIP LOCKED | `TaskManager`, `acquire_listing_task()` |
+| `utils/logging.py` | Структурированное логирование с контекстом воркера/задачи | `get_logger()`, `set_worker_context()`, `set_task_context()` |
+
+#### Локальные инструменты (`src/stages/parser_ebay/local/`)
+
+| Файл | Назначение | Ключевые сущности |
+|------|------------|-------------------|
+| `controller.py` | Оркестратор: фильтрация item_ids → деплой → мониторинг → сбор результатов | `EbayPhotoController`, `EbayPhotoRequest`, `EbayPhotoResult`, `FilterResult` |
+| `deployer.py` | Деплой через SSH + rsync + Docker Compose с проверкой готовности | `Deployer`, `load_servers_config()`, `wait_workers_ready()` |
+| `proxies.txt` | Список прокси-серверов для парсинга |
+| `servers.yaml` | Конфигурация серверов для деплоя |
 
 ---
 

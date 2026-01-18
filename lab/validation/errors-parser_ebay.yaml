@@ -1,7 +1,7 @@
 meta:
   target: src/stages/parser_ebay
   created: 2026-01-17
-  last_updated: 2026-01-17T19:50:19
+  last_updated: 2026-01-18T09:21:39
 
 errors:
   - id: e-nn2n7i
@@ -81,7 +81,7 @@ errors:
           Подтверждаю: create(proxy) падает до обработки задач и попадает в общий except, где прокси замораживается. Это не связано с качеством прокси.
     is_error: null
     confirmed: false
-    user_comment: ""
+    user_comment: "true"
 
   - id: e-ti014v
     file: src/stages/parser_ebay/local/controller.py
@@ -145,7 +145,7 @@ errors:
           Подтверждаю: reload_proxies вызывается до проверки existing_photo_ids, TRUNCATE происходит даже при раннем выходе и ломает активных воркеров.
     is_error: null
     confirmed: false
-    user_comment: ""
+    user_comment: "надо вообще сделать так, чтобы все воркеры вырубались в конце работы"
 
   - id: e-a05gs5
     file: src/stages/parser_ebay/container/app/parser_ebay/browser/cloudflare.py
@@ -209,7 +209,8 @@ errors:
           Подтверждаю: title с error/unavailable часто у блокировок, их нельзя фиксировать как not_found; нужен retry.
     is_error: null
     confirmed: false
-    user_comment: ""
+    user_comment: "No exact matches found , Save this search to receive email alerts and notifications when new items are available, 0 results
+по этим словам можно определять что это ошибка"
 
   - id: e-rx8m2c
     file: src/stages/parser_ebay/local/controller.py
@@ -263,7 +264,7 @@ errors:
           Окно 5 минут делает детект воркеров нестабильным; спустя 5+ мин почти всегда будет ложный redeploy.
     is_error: null
     confirmed: false
-    user_comment: ""
+    user_comment: "согласен"
 
   - id: e-w3g6tq
     file: src/stages/parser_ebay/local/controller.py
@@ -321,7 +322,7 @@ errors:
           После progress_timeout pending/in_progress не попадают в error_count, итоговая статистика занижена.
     is_error: null
     confirmed: false
-    user_comment: ""
+    user_comment: "для pending/in_progress нужно создать отдельный статус"
 
   - id: e-4r7kqp
     file: src/stages/parser_ebay/container/app/parser_ebay/tasks/manager.py
@@ -383,7 +384,7 @@ errors:
           Cleanup stale tasks по 5 минутам без heartbeat приводит к дублям при долгой загрузке/ретраях.
     is_error: null
     confirmed: false
-    user_comment: ""
+    user_comment: "это не ошибка"
 
   - id: e-v9d2sh
     file: src/stages/parser_ebay/container/app/parser_ebay/main.py
@@ -991,6 +992,442 @@ errors:
         note: |
           RESTART IDENTITY + активные воркеры = обновление чужих прокси по id.
           Это портит состояние пула и даёт параллельное использование одного прокси.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-5n7nne
+    file: src/stages/parser_ebay/local/controller.py
+    category: edge-case
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      _normalize_item_ids() делает только strip() + дедупликацию и принимает любые строки
+      как item_id без валидации/парсинга.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      В реальных списках item_id часто попадаются полные ссылки eBay
+      (например https://www.ebay.com/itm/123...) или строки вида "itm/123...".
+      Тогда воркер сформирует URL вида:
+        https://www.ebay.com/itm/https://www.ebay.com/itm/123...
+      или:
+        https://www.ebay.com/itm/itm/123...
+      Это ведёт к навигации на неверную страницу и финализации задачи как not_found/no_images,
+      хотя объявление существует и фото можно было бы загрузить.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Нормализовать вход: извлекать числовой item_id из URL/строки (regex),
+      а невалидные значения отбрасывать или завершать контроллер управляемой ошибкой.
+
+    code_example: |
+      # Проблемный код (controller.py):
+      @staticmethod
+      def _normalize_item_ids(item_ids: List[str]) -> List[str]:
+          ...
+          normalized = item_id.strip()
+          ...
+
+      # Как исправить (идея):
+      # - если строка содержит '/itm/' -> извлечь id из URL
+      # - иначе извлечь первую группу \\d{10,} (eBay item_id обычно 10+ цифр)
+      # - если не удалось -> skip + warning
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T09:09:37
+        agrees: true
+        note: |
+          Ввод item_ids из файла/копипаста часто содержит URL, сейчас это приводит
+          к неверному URL и ложным not_found/no_images.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-cf9t2p
+    file: src/stages/parser_ebay/container/app/parser_ebay/browser/cloudflare.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      handle_navigation() ждёт контент до MAX_PAGE_LOAD_TIMEOUT (120s).
+      Если в процессе был Cloudflare challenge, время ожидания challenge
+      учитывается в elapsed и не вычитается из лимита (таймер не сбрасывается).
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При частых/долгих challenge (например 30s) воркер может получить timeout
+      по MAX_PAGE_LOAD_TIMEOUT, хотя после прохождения CF страница успела бы
+      догрузиться. Это приводит к PageLoadError → return_current_task() → ретраи.
+      Реалистично на «тяжёлых» прокси/в моменты повышенной защиты.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      После прохождения Cloudflare challenge сбрасывать таймер ожидания контента
+      (или увеличивать лимит на cloudflare_time), чтобы лимит относился к
+      «чистому» ожиданию страницы после challenge.
+
+    code_example: |
+      # Проблемный код (cloudflare.py, handle_navigation):
+      start_time = time.monotonic()
+      ...
+      while elapsed < MAX_PAGE_LOAD_TIMEOUT:
+          ...
+          check_result = await self._check_page_state_with_cf_time(...)
+          ...
+          elif check_result[0] == "cloudflare":
+              cloudflare_time += check_result[1]
+              continue  # elapsed продолжает считаться от start_time
+
+      # Как исправить (идея):
+      # При check_result == "cloudflare":
+      #   start_time = time.monotonic()
+      #   elapsed = 0.0
+      # или сделать deadline += cf_time
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-6
+        timestamp: 2026-01-18T09:12:53
+        agrees: true
+        note: |
+          Таймер MAX_PAGE_LOAD_TIMEOUT не сбрасывается после CF challenge
+          (хотя комментарий в коде это обещает). Это даёт ложные PageLoadError
+          и лишние ретраи.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-gal8ws
+    file: src/stages/parser_ebay/container/app/parser_ebay/main.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      _parse_gallery() сразу делает query_selector_all по списку селекторов.
+      Если на этот момент элементов нет (или у img нет src), функция возвращает []
+      и _process_listing() финализирует задачу как no_images.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      На eBay галерея/миниатюры и src атрибуты часто подгружаются асинхронно
+      после domcontentloaded, особенно на медленных прокси. В этом случае воркер
+      может преждевременно зафиксировать no_images, хотя фото есть.
+      Это приводит к пропуску фото без ретрая и искажению результатов.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Перед финализацией no_images нужно дождаться появления галереи (wait_for_selector
+      или короткий retry-цикл) и/или использовать резервные атрибуты (data-src/srcset),
+      чтобы не считать «ещё не загрузилось» как «фото отсутствуют».
+
+    code_example: |
+      # Проблемный код (_parse_gallery):
+      for selector in THUMBNAIL_SELECTORS:
+          image_elements = await page.query_selector_all(selector)
+          if image_elements:
+              break
+      if not image_elements:
+          return []  # -> no_images (финальный)
+
+      src = (await img.get_attribute(\"src\")) or \"\"
+      if not src:
+          continue
+
+      # Как исправить (идея):
+      # 1) await page.wait_for_selector(any_selector, timeout=...)
+      # 2) src = src or data-src or parse srcset
+      # 3) если после ожидания нет галереи -> тогда no_images
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-6
+        timestamp: 2026-01-18T09:12:53
+        agrees: true
+        note: |
+          Сейчас возможен ложный no_images из-за гонки загрузки DOM/атрибутов
+          (особенно после domcontentloaded). Нужен wait/retry и fallback атрибутов.
+          Не уверен в частоте на проде: зависит от того, насколько часто src
+          заполняется позже (data-src/srcset).
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-px0f8r
+    file: src/stages/parser_ebay/local/controller.py
+    category: edge-case
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      reload_proxies() валидирует прокси только по количеству частей после split(':')
+      (len(parts) >= 4) и вставляет строку как есть в БД.
+      ProxyInfo далее ожидает строгий формат ip:port:user:password и делает int(port).
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      В реальных списках прокси часто встречается формат с протоколом, например:
+        http://1.2.3.4:8080:user:pass
+      Такой ввод проходит проверку len(parts) >= 4, но затем ломает парсинг:
+      host становится 'http', а port пытается распарсить '//1.2.3.4' → ValueError.
+      В результате воркеры будут падать/не смогут создать браузер, и обработка
+      задач остановится из-за «нерабочего» пула прокси.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Нормализовать/валидировать прокси при загрузке:
+      - поддержать опциональный протокол (или явно запрещать и отбрасывать)
+      - валидировать что port — число
+      - логировать/пропускать некорректные строки, а не сохранять их в БД
+
+    code_example: |
+      # Проблемный код (reload_proxies):
+      parts = line.split(\":\")
+      if len(parts) < 4:
+          continue
+      proxies.append(line)
+
+      # Проблемный код (ProxyInfo.port):
+      return int(self._parts[1])
+
+      # Как исправить (идея):
+      # - regex: ^(?:https?://)?(?P<host>[^:]+):(?P<port>\\d+):(?P<user>[^:]+):(?P<pass>.+)$
+      # - сохранять в БД только host:port:user:pass
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-6
+        timestamp: 2026-01-18T09:12:53
+        agrees: true
+        note: |
+          Проверка прокси по len(parts) пропускает строки с протоколом и другими
+          форматами, что затем гарантированно ломает ProxyInfo.port().
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+improvements:
+  - id: i-al0adk
+    file: src/stages/parser_ebay/container/app/parser_ebay/browser/manager.py
+    category: dead-code
+
+    issue: |
+      ЧТО НЕ ТАК:
+      BrowserManager.take_debug_screenshot() обращается к config.screenshots_dir, но такого поля нет в Config.
+      Метод также нигде не используется (нет вызовов из main.py/ошибок).
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - При попытке использовать скриншоты для отладки метод упадёт с AttributeError.
+      - Мёртвый/сломанный код усложняет поддержку и вводит в заблуждение.
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      - Либо добавить config.screenshots_dir (через env) и реально вызывать метод в местах ошибок,
+      - Либо удалить метод/параметризацию, если скриншоты не нужны.
+
+    code_example: |
+      # Проблемный код:
+      screenshots_dir = config.screenshots_dir
+
+      # Идея исправления:
+      # 1) Добавить в Config:
+      #    screenshots_dir: str = os.getenv("SCREENSHOTS_DIR", "/app/screenshots")
+      # 2) Или убрать take_debug_screenshot целиком.
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T09:17:31
+        agrees: true
+        note: "Раунд 4: take_debug_screenshot использует несуществующий config.screenshots_dir и не применяется."
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: i-jp0660
+    file: src/stages/parser_ebay/container/app/parser_ebay/utils/logging.py
+    category: suboptimal
+
+    issue: |
+      ЧТО НЕ ТАК:
+      log_event() пишет структурированные поля в record.extra_data/record.event, а DatabaseLogHandler.emit()
+      сохраняет в БД только getattr(record, "extra", None). В итоге action_logs теряет event/extra_data.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - В БД остаётся только «плоский» текст, без структурных полей (event, длительности, счётчиков).
+      - Сложнее диагностировать проблемы через SQL/дашборды; часть полезного контекста есть только в Loki JSON.
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Использовать record.event и record.extra_data как источник JSON для action_logs.extra
+      (или унифицировать имя поля: extra vs extra_data).
+
+    code_example: |
+      # Сейчас (DatabaseLogHandler.emit):
+      "extra": getattr(record, "extra", None),
+
+      # Лучше (идея):
+      # extra = getattr(record, "extra_data", None) or getattr(record, "extra", None)
+      # if hasattr(record, "event"): extra = {"event": record.event, **(extra or {})}
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T09:17:31
+        agrees: true
+        note: "Раунд 4: несостыковка log_event(extra_data) и DatabaseLogHandler(extra) теряет структуру в action_logs."
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: i-c84plz
+    file: src/stages/parser_ebay/container/app/parser_ebay/config.py
+    category: dead-code
+
+    issue: |
+      ЧТО НЕ ТАК:
+      В Config объявлены параметры delay_between_requests и photo_ttl, но в коде parser_ebay они нигде не используются.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - Возникает ложное ощущение, что задержки/TTL «включены», хотя фактически ничего не регулируется.
+      - Усложняется конфигурация: появляются «пустые» параметры без эффекта.
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      - Либо реализовать использование delay_between_requests (например, между задачами/переходами),
+      - Либо убрать параметры, если они не нужны,
+      - Для photo_ttl — либо чистка старых фото/партиционирование на уровне БД, либо удалить из конфига.
+
+    code_example: |
+      # Неиспользуемые поля:
+      delay_between_requests: Tuple[int, int] = (0, 0)
+      photo_ttl: int = 30  # days
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T09:17:31
+        agrees: true
+        note: "Раунд 4: delay_between_requests/photo_ttl есть в Config, но не применяются нигде в parser_ebay."
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: i-z6drx1
+    file: src/stages/parser_ebay/container/app/parser_ebay/proxy/manager.py
+    category: dry-violation
+
+    issue: |
+      ЧТО НЕ ТАК:
+      В нескольких местах парсится результат asyncpg execute вида "UPDATE N" через result.split()[-1]
+      (ProxyManager.cleanup_stale_locks, TaskManager.cleanup_stale_tasks).
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - Дублирование логики + одинаковые try/except блоки.
+      - Легко получить расхождения/ошибки, если формат строки изменится.
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Вынести утилиту parse_update_count(result: str | None) -> int и переиспользовать.
+
+    code_example: |
+      # Повторяющийся паттерн:
+      count = int(result.split()[-1]) if result else 0
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T09:17:31
+        agrees: true
+        note: "Раунд 4: DRY — одинаковый парсер 'UPDATE N' размазан по proxy/tasks менеджерам."
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: i-tt2sus
+    file: src/stages/parser_ebay/container/app/parser_ebay/browser/cloudflare.py
+    category: suboptimal
+
+    issue: |
+      ЧТО НЕ ТАК:
+      Таймауты навигации/ожидания контента частично захардкожены (MAX_PAGE_LOAD_TIMEOUT=120, goto timeout=60s),
+      при этом в Config есть page_timeout (60s), а сценарии долгой загрузки зависят от прокси/CF.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - Сложно тюнить поведение без правок кода (особенно в проде).
+      - Возможна рассинхронизация: page_timeout меняют в env, но MAX_PAGE_LOAD_TIMEOUT остаётся прежним.
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Вынести MAX_PAGE_LOAD_TIMEOUT и таймаут goto в конфиг (или вычислять от page_timeout),
+      чтобы один источник правды управлял ожиданиями.
+
+    code_example: |
+      MAX_PAGE_LOAD_TIMEOUT = 120
+      await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T09:17:31
+        agrees: true
+        note: "Раунд 4: таймауты в cloudflare.py захардкожены и не синхронизированы с Config.page_timeout."
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: i-s1dry0
+    file: src/stages/parser_ebay/local
+    category: dry-violation
+
+    issue: |
+      ЧТО НЕ ТАК:
+      Формирование server_id вида "server-{host}" и списка server_ids дублируется
+      в controller.py и deployer.py.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - при изменении формата server_id легко получить несовместимость между
+        генерацией .env и проверками «воркеры запущены/готовы»
+      - логика размазана, сложнее тестировать и переиспользовать
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Вынести единую функцию/хелпер (например make_server_id(host)) и использовать её
+      для генерации server_id и server_ids во всех местах.
+
+    code_example: |
+      # controller.py:
+      server_ids = [f"server-{server.host}" for server in servers]
+      # deployer.py:
+      server_id = f"server-{server.host}"
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-6
+        timestamp: 2026-01-18T09:19:27
+        agrees: true
+        note: "Раунд 4: DRY — единый make_server_id снизит риск рассинхронизации."
 
     is_error: null
     confirmed: false

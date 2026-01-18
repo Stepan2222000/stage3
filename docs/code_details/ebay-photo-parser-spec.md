@@ -156,7 +156,7 @@ Controller — единственная точка взаимодействия 
 8. Вернуть summary вызывающему
 
 **Выходные данные:**
-- Summary: сколько загружено, сколько ошибок, список blocked item_id
+- Summary: сколько загружено, сколько ошибок, списки blocked и timeout item_id
 
 **Реализуется последним** — после core парсинга и deployer.
 
@@ -408,6 +408,7 @@ https://i.ebayimg.com/images/g/{HASH}/s-l{SIZE}.webp
 - `completed` — успешно завершена
 - `failed` — не удалось после всех retry
 - `not_found` — товар не найден (404)
+- `timeout` — ожидание контроллером прервано (задача не завершилась)
 
 **Захват задачи:**
 1. SELECT FOR UPDATE SKIP LOCKED из pending задач

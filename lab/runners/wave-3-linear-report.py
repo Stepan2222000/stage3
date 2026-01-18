@@ -9,8 +9,19 @@
 - Извлечённый вес (если есть)
 - Флаги needs_price, needs_weight
 - SKIP пометка (если оба флага false)
+
+Использование:
+    # С жёстко закодированными артикулами (по умолчанию)
+    python lab/runners/wave-3-linear-report.py
+
+    # С артикулами из wave5-articles.json
+    python lab/runners/wave-3-linear-report.py --articles-file docs/data/wave5-articles.json
+
+    # С лимитом
+    python lab/runners/wave-3-linear-report.py --articles-file docs/data/wave5-articles.json --limit 20
 """
 
+import argparse
 import asyncio
 import json
 import sys
@@ -19,7 +30,8 @@ from datetime import datetime
 from pathlib import Path
 import httpx
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+project_root = Path(__file__).parent.parent.parent
+sys.path.insert(0, str(project_root))
 
 from src.config import (
     SERPER_API_KEY,
@@ -242,19 +254,58 @@ async def process_article(article: str, index: int, total: int) -> dict:
         return result
 
 
+def load_articles_from_file(file_path: Path) -> list[str]:
+    """Загрузка articles из JSON файла."""
+    with open(file_path, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+
+    # Поддержка формата wave5-articles.json
+    if 'all_articles' in data:
+        return data['all_articles']
+    # Поддержка списка
+    if isinstance(data, list):
+        return data
+    # Поддержка формата с oem/non_oem
+    if 'oem_articles' in data and 'non_oem_articles' in data:
+        return list(set(data['oem_articles'] + data['non_oem_articles']))
+
+    raise ValueError(f"Неподдерживаемый формат файла: {file_path}")
+
+
 async def main():
+    parser = argparse.ArgumentParser(description="Wave 3 Linear Report")
+    parser.add_argument('--articles-file', type=Path, help='JSON файл с артикулами')
+    parser.add_argument('--limit', type=int, help='Лимит артикулов для обработки')
+    parser.add_argument('--output', type=Path, help='Путь к выходному файлу')
+    args = parser.parse_args()
+
+    # Определяем список артикулов
+    if args.articles_file:
+        if not args.articles_file.exists():
+            print(f"❌ Файл не найден: {args.articles_file}")
+            sys.exit(1)
+        articles = load_articles_from_file(args.articles_file)
+        print(f"📂 Загружено {len(articles)} артикулов из {args.articles_file.name}")
+    else:
+        articles = TEST_ARTICLES
+        print(f"📋 Используются встроенные тестовые артикулы ({len(articles)} шт)")
+
+    if args.limit:
+        articles = articles[:args.limit]
+        print(f"⚠️  Лимит: {args.limit} артикулов")
+
     start_time = datetime.now()
 
     print("=" * 80)
     print("  WAVE 3 LINEAR REPORT")
     print(f"  Время: {start_time.isoformat()}")
-    print(f"  Артикулов: {len(TEST_ARTICLES)}")
+    print(f"  Артикулов: {len(articles)}")
     print("=" * 80)
 
     # Обработка
     tasks = [
-        process_article(article, i + 1, len(TEST_ARTICLES))
-        for i, article in enumerate(TEST_ARTICLES)
+        process_article(article, i + 1, len(articles))
+        for i, article in enumerate(articles)
     ]
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -263,7 +314,7 @@ async def main():
     for i, r in enumerate(results):
         if isinstance(r, Exception):
             processed.append({
-                "article": TEST_ARTICLES[i],
+                "article": articles[i],
                 "error": str(r),
                 "urls": [],
                 "summary": {"total": 0, "passed": 0, "rejected": 0, "with_weight": 0, "pending": 0, "skipped": 0},
@@ -284,11 +335,12 @@ async def main():
 
     report = {
         "meta": {
-            "report_type": "Wave 3 Linear Report",
+            "report_type": "Wave 3 Linear Report (Wave 5 data)",
             "start_time": start_time.isoformat(),
             "end_time": end_time.isoformat(),
             "duration_seconds": round(duration, 2),
-            "articles_count": len(TEST_ARTICLES),
+            "articles_count": len(articles),
+            "articles_source": str(args.articles_file) if args.articles_file else "builtin",
         },
         "totals": {
             "urls": total_urls,
@@ -302,9 +354,12 @@ async def main():
     }
 
     # Сохранение
-    output_dir = Path(__file__).parent / "results"
-    output_dir.mkdir(exist_ok=True)
-    output_file = output_dir / f"wave3-linear-{start_time.strftime('%Y%m%d-%H%M%S')}.json"
+    if args.output:
+        output_file = args.output
+    else:
+        output_dir = project_root / "lab" / "results"
+        output_dir.mkdir(exist_ok=True)
+        output_file = output_dir / f"wave3-linear-{start_time.strftime('%Y%m%d-%H%M%S')}.json"
 
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
@@ -313,7 +368,7 @@ async def main():
     print(f"\n{'=' * 80}")
     print("  ИТОГИ")
     print("=" * 80)
-    print(f"\n  Артикулов: {len(TEST_ARTICLES)}")
+    print(f"\n  Артикулов: {len(articles)}")
     print(f"  Время: {duration:.1f} сек")
     print(f"\n  Всего URL: {total_urls}")
     print(f"  ├─ Passed: {total_passed}")

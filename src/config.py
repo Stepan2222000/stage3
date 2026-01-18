@@ -458,3 +458,67 @@ WEIGHT_CONVERSION: dict[str, float] = {
 # Используется для валидации и классификации
 # Загружается из файла src/data/oem_brands.txt
 OEM_BRANDS: set[str] = _load_oem_brands()
+
+
+# ============================================================================
+# Agent 2 Configuration (final arbiter)
+# ============================================================================
+
+# История решений
+AGENT2_HISTORY_LIMIT: int = 10
+AGENT2_REFERENCE_PHOTOS_LIMIT: int | None = None
+
+# Dynamic max tolerance
+AGENT2_TOLERANCE_MIN: float = 0.03
+AGENT2_TOLERANCE_MAX: float = 0.25
+
+# Экономика
+AGENT2_MARGIN_PERCENT: float = MARGIN_PERCENT
+AGENT2_MARGIN_MIN_USD: float = MARGIN_MIN_USD
+AGENT2_DELIVERY_PER_KG: float = 18.0
+AGENT2_REQUIRE_MIN_PRICE_AVITO: bool = True
+
+# История для медианы/промпта
+AGENT2_INCLUDE_CLARIFY_IN_MEDIAN: bool = False
+AGENT2_INCLUDE_REJECT_IN_HISTORY: bool = False
+AGENT2_INCLUDE_CLARIFY_IN_HISTORY: bool = True
+AGENT2_IGNORE_HISTORY: bool = False
+
+# Лимиты фото
+AGENT2_MAX_PHOTOS_PER_REQUEST: int = 30
+
+# Reputation API
+AGENT2_REPUTATION_API_URL: str = "http://81.30.105.134:8081"
+AGENT2_REPUTATION_API_TIMEOUT: float = 10.0
+AGENT2_REPUTATION_API_RETRY_ATTEMPTS: int = 2
+AGENT2_REPUTATION_API_RETRY_BASE_DELAY: float = 1.0
+
+# VLM Provider (OpenAI-compatible)
+AGENT2_VLM_PROVIDER: str = "fireworks"
+AGENT2_VLM_MODEL: str = "accounts/fireworks/models/qwen3-vl-235b-a22b-thinking"
+AGENT2_VLM_BASE_URL: str = ""
+AGENT2_VLM_API_KEY: str = ""
+AGENT2_VLM_DEPLOYMENT_ID: str = ""
+AGENT2_VLM_THINKING_BUDGET: int | None = None
+AGENT2_VLM_TIMEOUT: float = 300.0
+AGENT2_VLM_MAX_CONCURRENT: int = 3
+AGENT2_VLM_RETRY_ATTEMPTS: int = 2
+AGENT2_VLM_RETRY_BASE_DELAY: float = 2.0
+AGENT2_VLM_MAX_TOKENS: int | None = None
+AGENT2_VLM_TEMPERATURE: float | None = 0.2
+
+# Логирование
+AGENT2_SAVE_RAW_RESPONSE: bool = True
+
+# Таблицы БД
+AGENT2_RESULTS_TABLE: str = "image_scraper.agent2_results"
+AGENT2_WEIGHT_LOG_TABLE: str = "image_scraper.agent2_weight_log"
+
+# Smart таблица (parts_info)
+AGENT2_SMART_TABLE: str = "smart"
+AGENT2_SMART_TABLE_KEY_COLUMN: str = "smart_article"
+AGENT2_SMART_TABLE_WEIGHT_COLUMN: str = "weight"
+AGENT2_SMART_TABLE_VOLUME_COLUMN: str = "volume"
+
+# Автосоздание таблиц Agent 2
+AGENT2_AUTO_MIGRATE: bool = True

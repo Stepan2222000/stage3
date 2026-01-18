@@ -24,6 +24,13 @@ from src.models.agent1 import (
     PreparedData,
 )
 
+from src.models.agent2 import (
+    Agent2Dossier,
+    Agent2Response,
+    Agent2Result,
+    WeightInfo,
+)
+
 __all__ = [
     # Base
     "ValidationStatus",
@@ -35,4 +42,9 @@ __all__ = [
     "PreparedListing",
     "DeduplicationMap",
     "PreparedData",
+    # Agent 2
+    "Agent2Dossier",
+    "Agent2Response",
+    "Agent2Result",
+    "WeightInfo",
 ]

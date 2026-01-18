@@ -1,0 +1,3900 @@
+{
+  "meta": {
+    "extracted_at": "2026-01-18T01:26:44.655713",
+    "duration_seconds": 64.39,
+    "source_file": "/Users/stepanorlov/Desktop/STERTED/local-validation/local_validator/stage3/docs/data/wave5-test-items.json"
+  },
+  "stats": {
+    "input_item_ids": 300,
+    "items_with_articles": 300,
+    "unique_articles": 78,
+    "oem_articles": 51,
+    "non_oem_articles": 77
+  },
+  "all_articles": [
+    "A0001539513",
+    "A0002007323",
+    "A0002200048",
+    "A0002342612",
+    "A0002500562",
+    "A0002701700",
+    "A0002701852",
+    "A0002704300",
+    "A00040043009283",
+    "A0004005900",
+    "A0004110800",
+    "A0004111100",
+    "A0004200004",
+    "A0004200404",
+    "A0004200604",
+    "A0004200804",
+    "A0004201003",
+    "A0004201103",
+    "A0004201105",
+    "A0004201505",
+    "A0004202306",
+    "A0004202705",
+    "A0004202804",
+    "A0004202904",
+    "A0004203005",
+    "A0004203105",
+    "A000420310564",
+    "A0004203202",
+    "A0004203205",
+    "A0004203305",
+    "A000420340464",
+    "A0004203503",
+    "A0004203504",
+    "A0004203603",
+    "A0004203605",
+    "A0004203705",
+    "A0004203903",
+    "A0004204002",
+    "A0004204105",
+    "A0004204400",
+    "A0004204504",
+    "A0004204603",
+    "A0004204604",
+    "A0004204702",
+    "A0004204704",
+    "A0004204804",
+    "A0004204900",
+    "A0004204904",
+    "A0004205002",
+    "A0004205104",
+    "A0004205202",
+    "A000420520239",
+    "A0004205700",
+    "A0004205904",
+    "A0004206204",
+    "A0004206504",
+    "A0004206603",
+    "A0004206604",
+    "A0004206703",
+    "A0004206803",
+    "A0004206804",
+    "A0004206902",
+    "A0004207103",
+    "A0004207205",
+    "A0004207303",
+    "A0004207400",
+    "A0004207405",
+    "A0004207803",
+    "A0004208000",
+    "A0004208104",
+    "A0004208204",
+    "A0004208302",
+    "A0004208403",
+    "A0004208704",
+    "A0004208804",
+    "A0004209100",
+    "A0004209103",
+    "A0004209300"
+  ],
+  "oem_articles": [
+    "A0001539513",
+    "A0002007323",
+    "A0002200048",
+    "A0002342612",
+    "A0002500562",
+    "A0002701700",
+    "A0002704300",
+    "A00040043009283",
+    "A0004005900",
+    "A0004110800",
+    "A0004111100",
+    "A0004200004",
+    "A0004200404",
+    "A0004200604",
+    "A0004200804",
+    "A0004201003",
+    "A0004201103",
+    "A0004201505",
+    "A0004202306",
+    "A0004202705",
+    "A0004202904",
+    "A0004203105",
+    "A000420310564",
+    "A0004203205",
+    "A0004203305",
+    "A0004203503",
+    "A0004203504",
+    "A0004203603",
+    "A0004203605",
+    "A0004203705",
+    "A0004203903",
+    "A0004204002",
+    "A0004204105",
+    "A0004204603",
+    "A0004204704",
+    "A0004205002",
+    "A0004205104",
+    "A0004205700",
+    "A0004205904",
+    "A0004206204",
+    "A0004206504",
+    "A0004206604",
+    "A0004206804",
+    "A0004207103",
+    "A0004207205",
+    "A0004207405",
+    "A0004208104",
+    "A0004208204",
+    "A0004208302",
+    "A0004208704",
+    "A0004208804"
+  ],
+  "non_oem_articles": [
+    "A0001539513",
+    "A0002007323",
+    "A0002200048",
+    "A0002342612",
+    "A0002500562",
+    "A0002701700",
+    "A0002701852",
+    "A0002704300",
+    "A00040043009283",
+    "A0004005900",
+    "A0004110800",
+    "A0004111100",
+    "A0004200004",
+    "A0004200404",
+    "A0004200604",
+    "A0004200804",
+    "A0004201003",
+    "A0004201103",
+    "A0004201105",
+    "A0004201505",
+    "A0004202306",
+    "A0004202705",
+    "A0004202804",
+    "A0004202904",
+    "A0004203005",
+    "A0004203105",
+    "A000420310564",
+    "A0004203202",
+    "A0004203205",
+    "A0004203305",
+    "A000420340464",
+    "A0004203503",
+    "A0004203504",
+    "A0004203603",
+    "A0004203605",
+    "A0004203705",
+    "A0004203903",
+    "A0004204105",
+    "A0004204400",
+    "A0004204504",
+    "A0004204603",
+    "A0004204604",
+    "A0004204702",
+    "A0004204704",
+    "A0004204804",
+    "A0004204900",
+    "A0004204904",
+    "A0004205002",
+    "A0004205104",
+    "A0004205202",
+    "A000420520239",
+    "A0004205700",
+    "A0004205904",
+    "A0004206204",
+    "A0004206504",
+    "A0004206603",
+    "A0004206604",
+    "A0004206703",
+    "A0004206803",
+    "A0004206804",
+    "A0004206902",
+    "A0004207103",
+    "A0004207205",
+    "A0004207303",
+    "A0004207400",
+    "A0004207405",
+    "A0004207803",
+    "A0004208000",
+    "A0004208104",
+    "A0004208204",
+    "A0004208302",
+    "A0004208403",
+    "A0004208704",
+    "A0004208804",
+    "A0004209100",
+    "A0004209103",
+    "A0004209300"
+  ],
+  "item_to_articles": {
+    "376624590479": {
+      "articles": [
+        "A0004204704",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Mercedes-Benz Brake Pad Set | 2012-2019 0004200705--BRE"
+    },
+    "315837879699": {
+      "articles": [
+        "A0004204400",
+        "A0004209100",
+        "A0004204804",
+        "A0004202804"
+      ],
+      "primary_article": "A0004204400",
+      "title": "Brake Pads Front FOR MERCEDES A205 4.0 C63 16->23 Petrol Blue"
+    },
+    "406573873899": {
+      "articles": [
+        "A0004204105"
+      ],
+      "primary_article": "A0004204105",
+      "title": "MERCEDES BENZ GLE FRONT BRAKE PADS WITH SENSORS A0004208002"
+    },
+    "205918806960": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz MAYBACH Wheel Center Cap Hub Cap OEM  A004003700 New 1 Piece"
+    },
+    "376846110457": {
+      "articles": [
+        "A0004200804",
+        "A0004207205",
+        "A000420310564"
+      ],
+      "primary_article": "A0004200804",
+      "title": "OEM Mercedes W220 S-Class Genuine Front Brake Pad Set,Pads S500 S430 S55 AMG NEW"
+    },
+    "144720496786": {
+      "articles": [
+        "A0004206504",
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "OEM MERCEDES-BENZ C W204 REAR WHEEL BRAKE PAD SET A0054204220 NEW"
+    },
+    "286713846658": {
+      "articles": [
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Mercedes Benz OEM brake pads NIB 003 420 99 20"
+    },
+    "168015449313": {
+      "articles": [
+        "A0004204105",
+        "A0004206603",
+        "A0004203005"
+      ],
+      "primary_article": "A0004204105",
+      "title": "Brake Pads Set fits MERCEDES A220D V177 2.0 Front 2019 on M260.920 0004201203"
+    },
+    "263027531158": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz Genuine Chrome With Black Wheel Center Hub Cap NEW OEM"
+    },
+    "375713043109": {
+      "articles": [
+        "A0004204904",
+        "A0004208403"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Front FOR MERCEDES S213 2.9 E350 E400 18->23 Diesel Blue"
+    },
+    "204328215732": {
+      "articles": [
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "Rear Brake Pad Set Select 2008-17 Mercedes C and E-Class OEM Ate 005 420 42 20"
+    },
+    "326835787765": {
+      "articles": [
+        "A0004206504",
+        "A0004208104",
+        "A0004205002",
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004206504",
+      "title": "OEM TEXTAR Brake Pads for Mercedes W204 R172 C and SLK Class"
+    },
+    "326188027687": {
+      "articles": [
+        "A0004208104",
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004208104",
+      "title": "TEXTAR 2425301 OEM Rear Disc Brake Pad Set for Mercedes 0074206120 0074208520"
+    },
+    "305141066634": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "SLK 350 (r171) OEM Rear Brake Pads"
+    },
+    "364181198533": {
+      "articles": [
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207103",
+      "title": "Genuine OEM Rear Disc Brake Pad Set For Mercedes 003420522090"
+    },
+    "354645723058": {
+      "articles": [
+        "A0004206504",
+        "A0004208704",
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Genuine OEM Rear Disc Brake Pad Set For Mercedes 000420790490"
+    },
+    "376624590508": {
+      "articles": [
+        "A0004204704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Mercedes-Benz Brake Pad Set | 2013-2020 0004202805--BRE"
+    },
+    "405379299754": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400 G"
+    },
+    "155185875590": {
+      "articles": [
+        "A0004206504",
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Genuine OEM Rear Disc Brake Pad Set for Mercedes 004420942041"
+    },
+    "356521841628": {
+      "articles": [
+        "A0004208104",
+        "A0004208704",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "Genuine OEM Rear Disc Brake Pad Set 003420282090 For Mercedes"
+    },
+    "364181178282": {
+      "articles": [
+        "A0004204704",
+        "A0004206504",
+        "A0004204105"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Genuine OEM Rear Disc Brake Pad Set For Mercedes 0004207004"
+    },
+    "406385179560": {
+      "articles": [
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "NEW Genuine Mercedes-Benz OEM Rear Disc Brake Pads Set 9104235600 Sprinter Van"
+    },
+    "234677136910": {
+      "articles": [
+        "A0004208104",
+        "A0004208704",
+        "A000420310564",
+        "A0004204105"
+      ],
+      "primary_article": "A0004208104",
+      "title": "MERCEDES Benz Disc Brake Pads SET OF FOUR   0014200720  OEM"
+    },
+    "363998886379": {
+      "articles": [
+        "A0004206504",
+        "A0004208704",
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Genuine OEM Rear Disc Brake Pad Set for Mercedes 005420192041"
+    },
+    "326611705407": {
+      "articles": [
+        "A0004206504",
+        "A0004208104",
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004206504",
+      "title": "TEXTAR BRAKE PAD SET REAR  PN 2315702  -  MERCEDES M-CLASS W163"
+    },
+    "155185799510": {
+      "articles": [
+        "A0004206504",
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Genuine OEM Disc Brake Pad Set Rear for Mercedes 004420932041"
+    },
+    "306515104141": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear Brake pads for MB s550e S450 OEM"
+    },
+    "376807065015": {
+      "articles": [
+        "A0004205904",
+        "A0004205002",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205904",
+      "title": "For Mercedes (1956-1980) Brake Pad Set FRONT TEXTAR OEM + 1 YEAR WARRANTY"
+    },
+    "326001124036": {
+      "articles": [
+        "A0004208104",
+        "A0004205002",
+        "A0004206504",
+        "A0004204105",
+        "A0004205904",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "TEXTAR OEM Rear Disc Brake Pad Set for Mercedes 0074206120 0074208520"
+    },
+    "227085680659": {
+      "articles": [
+        "A0004203504",
+        "A0004205002",
+        "A0004204105",
+        "A0004207405"
+      ],
+      "primary_article": "A0004203504",
+      "title": "Front Axle Brake Pad Set Genuine Mercedes C117/W176/W246 - A0004201405"
+    },
+    "187055319965": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400 G"
+    },
+    "397406656545": {
+      "articles": [
+        "A0004206504",
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Mercedes Benz OEM Rear Brake Pads"
+    },
+    "355596581278": {
+      "articles": [
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "oem CLA 45 AMG Mercedes (2019-2023) Brake Pad Set REAR CERAMIC"
+    },
+    "156665046403": {
+      "articles": [
+        "A0004204704",
+        "A000420310564",
+        "A0004204105"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Genuine OEM Front Disc Brake Pad Set 0004203305 For Mercedes"
+    },
+    "357856823754": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Fits Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "405574360586": {
+      "articles": [
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207103",
+      "title": "Brake Pad  2-Wheel Set Rear for Mercedes SLK Class Mercedes-Benz SLK350"
+    },
+    "376624590637": {
+      "articles": [
+        "A0004204704",
+        "A0004208704",
+        "A0004207205",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Mercedes-Benz Brake Pad Set | 2014-2019 0004207604--BRE"
+    },
+    "256425902278": {
+      "articles": [
+        "A0004206504",
+        "A0004204002",
+        "A0004207103",
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Rear Brake Pads for Mercedes Benz C, CLK, E, & SLK Class Vehicles - NEW OEM"
+    },
+    "156329527860": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Genuine OEM Wheel Cap 00040009009283 for Mercedes-Benz"
+    },
+    "317747644964": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Porsche 911 Carrera 2 '90-'91 REAR Brake Pad Set TEXTAR OEM +WARRANTY"
+    },
+    "205918476839": {
+      "articles": [
+        "A0004207303",
+        "A0004202705"
+      ],
+      "primary_article": "A0004207303",
+      "title": "Brake Pads Set fits MERCEDES CL65 AMG C215 6.0 Rear 03 to 06 M275.980 Brembo New"
+    },
+    "267382264296": {
+      "articles": [
+        "A0004207205",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Mercedes-Benz Front Brake Pad Set - 004-420-80-20-90 - For CL550, CL600 & More"
+    },
+    "177671176285": {
+      "articles": [
+        "A000420310564",
+        "A0004203105"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Brake Pads Set Rear PD3904 Apec Blue 0064205720 0064207220 0064209220 0074203420"
+    },
+    "317067904278": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "4 PCS WHEELS CENTER CAPS AMG MERCEDES BENZ 75MM - OEM - EDITION LIMIT SLK GLK"
+    },
+    "154716212832": {
+      "articles": [
+        "A0004205002",
+        "A0004204704",
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004205002",
+      "title": "mercedes-benz brake pad set"
+    },
+    "335877711568": {
+      "articles": [
+        "A0004204105",
+        "A0004207205",
+        "A0004200804",
+        "A0004205002",
+        "A0004201003",
+        "A0004207405",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204105",
+      "title": "OEM Mercedes A0004212400 Front Brake Pads NO HARDWARE Without Sport/AMG Pkg"
+    },
+    "176463070342": {
+      "articles": [
+        "A0004207205",
+        "A0004209103",
+        "A0004209300",
+        "A0004207405",
+        "A0004200804"
+      ],
+      "primary_article": "A0004207205",
+      "title": "FRONT BRAKE PADS SET FOR MERCEDES BENZ C CLASS 2014 -"
+    },
+    "176632013931": {
+      "articles": [
+        "A0004204105",
+        "A0004205002"
+      ],
+      "primary_article": "A0004204105",
+      "title": "Brake Pads Set Front Benni Fits Mercedes C-Class E-Class CLS S-Class SL CLK SLK"
+    },
+    "397406663791": {
+      "articles": [
+        "A0004205904",
+        "A0004200804",
+        "A0004204105",
+        "A0004207205",
+        "A0004208104",
+        "A0004205002",
+        "A0004201003",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205904",
+      "title": "OEM Mercedes Benz Front Brake Pads"
+    },
+    "396870024200": {
+      "articles": [
+        "A0004207103",
+        "A0004208704",
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207103",
+      "title": "Mercedes-Benz Rear Brake Pad Set A0004214210"
+    },
+    "204184051373": {
+      "articles": [
+        "A0004205002",
+        "A0004206504",
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205002",
+      "title": "Mercedes break pads by Textar"
+    },
+    "236393742652": {
+      "articles": [
+        "A0004208704"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Brake Pads Set fits MERCEDES A160 1.3 Rear 2018 on M282.914 QH 0004207500 New"
+    },
+    "267342536930": {
+      "articles": [
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208704",
+      "title": "OEM Mercedes-Benz Rear Brake Pad Set - 003-420-27-20-41 - Fits MBZ C230 & More"
+    },
+    "397354680811": {
+      "articles": [
+        "A000420310564",
+        "A0004207103",
+        "A0004208104",
+        "A0004208704"
+      ],
+      "primary_article": "A000420310564",
+      "title": "NEW Genuine Mercedes Rear Brake Pad Set W205 W213 C E Class OEM A0004203155"
+    },
+    "197602573934": {
+      "articles": [
+        "A0002701852",
+        "A0004205104",
+        "A0004110800",
+        "A0004203205",
+        "A0002704300",
+        "A0004206204",
+        "A0004204105",
+        "A0004204603",
+        "A0002701700",
+        "A0004205700",
+        "A0004201103"
+      ],
+      "primary_article": "A0002701852",
+      "title": "Module A0002701852 Fit Mercedes Benz 164-446-03-10 0002701852 004-446-03-10"
+    },
+    "166335610145": {
+      "articles": [
+        "A0004208104",
+        "A0004206504",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "Brand New Rear Wheel Brake Pad Set Textar Mercedes W124/W202/W210 A0024204620"
+    },
+    "157551838466": {
+      "articles": [
+        "A0004207205"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Brake Pads Set fits MERCEDES C200 1.8 Front 2007 on 0004200305 0054200820 New"
+    },
+    "126981235650": {
+      "articles": [
+        "A0004204105",
+        "A0004208704",
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204105",
+      "title": "New Genuine OEM Mercedes  Rear  Brake Pad Set 004420922041. W140, W210,R129,C208"
+    },
+    "276895667072": {
+      "articles": [
+        "A0004200804",
+        "A0004205002",
+        "A0004204105",
+        "A0004207405"
+      ],
+      "primary_article": "A0004200804",
+      "title": "Brake Pad  2-Wheel Set Front for Mercedes E Class G ML R ML320 ML350 E350"
+    },
+    "297761300565": {
+      "articles": [
+        "A0004207205",
+        "A0004207405",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Genuine Mercedes Front Brake Pads, 0034206020, read notes."
+    },
+    "167948531922": {
+      "articles": [
+        "A0004204904",
+        "A0004208403",
+        "A0004204900"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Set fits MERCEDES E350EQ 2.0 Front 2017 on Proformer 0004204900"
+    },
+    "167213427761": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "257102021487": {
+      "articles": [
+        "A0004204702",
+        "A0004200804"
+      ],
+      "primary_article": "A0004204702",
+      "title": "TWO Pair Front Metallic Brake Pads for 2017-2019 MERCEDES-BENZ GLS450 3.0L"
+    },
+    "389198625134": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "GENUINE OEM Set of 4 Mercedes Benz Classic Black Center Hub Cap for Alloy Wheel"
+    },
+    "143539041951": {
+      "articles": [
+        "A0004205904",
+        "A000420310564"
+      ],
+      "primary_article": "A0004205904",
+      "title": "Mercedes Brake Pads Front And Rear"
+    },
+    "167545240921": {
+      "articles": [
+        "A0004206603",
+        "A0004201003",
+        "A0004204702",
+        "A0004207400",
+        "A0004206703"
+      ],
+      "primary_article": "A0004206603",
+      "title": "Quick Brake 109-0110 Accessory Kit, Disc Brake Pad for Jaguar, Land Rover, Mercedes-"
+    },
+    "126834001971": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "1PC NEW Mercedes Benz Center Cap OEM Genuine S63 S65 C43 C63 S Wheel A0004002400"
+    },
+    "236347716566": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "MERCEDES-BENZ WHEEL CENTER CAPS,COVER,HUB OEM"
+    },
+    "353031112494": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Genuine OEM NEW Black with Chrome Wheel Center Hub Cap for Mercedes-Benz"
+    },
+    "317469439765": {
+      "articles": [
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Brake Pads Set fits MERCEDES A180D 177, W177 1.5D Rear 2018 on QH 0004207500 New"
+    },
+    "317419623141": {
+      "articles": [
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Brake Pads Set fits MERCEDES CLA35 AMG C118, X118 2.0 Rear 2019 on QH 0004207600"
+    },
+    "306632290936": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "GENUINE NEW Brake Pads Set fits MERCEDES E220 S210, VF210 2.2D Rear 98 to 03"
+    },
+    "358091902058": {
+      "articles": [
+        "A0004204105",
+        "A0004207205",
+        "A0004205002",
+        "A0004208104",
+        "A0004207405"
+      ],
+      "primary_article": "A0004204105",
+      "title": "OEM A0034207120 Front Brake Pad Set For Mercedes-benz Cls E-class S-cla S55 AMG"
+    },
+    "127566979180": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes Benz center cap OEM Gloss Red chrome Star emblem Wheel rim GENUINE"
+    },
+    "395937758373": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "REAL Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "405574361083": {
+      "articles": [
+        "A0004206504",
+        "A000420310564",
+        "A0004207103"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Brake Pad  2-Wheel Set Rear for Mercedes Mercedes-Benz S550 SL550 Maybach"
+    },
+    "366112086294": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Porsche 911 '09-'12 REAR Brake Pad Set TEXTAR OEM +WARRANTY"
+    },
+    "317747525918": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "For PORSCHE (2009-2012) Brake Pad Set REAR TEXTAR OEM + 1 YEAR WARRANTY"
+    },
+    "306277843948": {
+      "articles": [
+        "A0004205904",
+        "A0004205002"
+      ],
+      "primary_article": "A0004205904",
+      "title": "Textar Front Brake Pads for Audi A6 A5 A4 Allroad OEM 2474301 Low Dust- Hat Free"
+    },
+    "357742567028": {
+      "articles": [
+        "A0004203205",
+        "A0004204105",
+        "A0004205104",
+        "A0004205904",
+        "A0004206204",
+        "A0004204704",
+        "A0004208204",
+        "A0004207103",
+        "A0004203705",
+        "A0004203504",
+        "A0004203903",
+        "A0004206504",
+        "A0004202904",
+        "A0004208302",
+        "A0004110800",
+        "A0002200048",
+        "A0004206804",
+        "A0004203305",
+        "A0004207405",
+        "A0004207205",
+        "A0004204603",
+        "A0004206604",
+        "A0004205700",
+        "A0004208804"
+      ],
+      "primary_article": "A0004203205",
+      "title": "000456915 Control Board OEM 79$ BRAND NEW BOSCH SEALED"
+    },
+    "406329170081": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400 G"
+    },
+    "235850775220": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Porsche (2010-2016) Brake Pad Set REAR OEM TEXTAR + 1 YEAR WARRANTY"
+    },
+    "261662562896": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz Genuine Black with Chrome Wheel Center Hub Cap NEW OEM"
+    },
+    "406328539928": {
+      "articles": [
+        "A0002200048"
+      ],
+      "primary_article": "A0002200048",
+      "title": "Mercedes-Benz W223 S-class VIBRATION DAMPER A2233261000 OEM"
+    },
+    "205918816620": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz Original Wheel center cap OEM  A2234016100 New 1 Piece"
+    },
+    "164742931140": {
+      "articles": [
+        "A0004208704",
+        "A0004208104",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208704",
+      "title": "NEW OEM Mercedes-Benz Brake Pad Set Rear A0074207220 E63 CLS63 AMG 2010-2016"
+    },
+    "286821257377": {
+      "articles": [
+        "A0004200804"
+      ],
+      "primary_article": "A0004200804",
+      "title": "OEM Front Rear Low-Met Disc Brake Pads Kit For W205 C300 C350e 4Matic Base"
+    },
+    "357910804546": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz Genuine Chrome With Black Wheel Center Hub Cap New OEM"
+    },
+    "156816159952": {
+      "articles": [
+        "A0004201103",
+        "A0004201003",
+        "A0004201105"
+      ],
+      "primary_article": "A0004201103",
+      "title": "Topran 500 865 clutch, radiator fan for BMW-"
+    },
+    "317669890820": {
+      "articles": [
+        "A0004207205"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Brake Pads Set fits MERCEDES C200D S205, W205 2.0D Front 2018 on OM654.920 New"
+    },
+    "195645621982": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear Brake Pad Set w/Shims 1998-11 Mercedes C CLK E SLK Class Ate OEM Compound"
+    },
+    "277636819171": {
+      "articles": [
+        "A0004205002",
+        "A0004204105",
+        "A0004205904"
+      ],
+      "primary_article": "A0004205002",
+      "title": "For Mercedes (1959-1980) Front Brake Pad Set FRONT TEXTAR OEM NEW + WARRANTY"
+    },
+    "167948531936": {
+      "articles": [
+        "A0004204904",
+        "A0004204900",
+        "A0004208403"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Set fits MERCEDES GLC350 C253, X253 3.0D Front 16 to 19 0004204900"
+    },
+    "256056396772": {
+      "articles": [
+        "A0002704300",
+        "A0004205104"
+      ],
+      "primary_article": "A0002704300",
+      "title": "MERCEDES BENZ  A001 820 07 26  SENSOR"
+    },
+    "375541294454": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "2000-2003 Mercedes-Benz ML350 ML320 Rear Disc Brake Pad Set 1634201420 OEM New"
+    },
+    "225646773119": {
+      "articles": [
+        "A0004206504",
+        "A0004208704",
+        "A0004208104",
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "New Genuine OEM Mercedes-Benz 1987-2000 Rear Disc Brake Pad Set 005420172041"
+    },
+    "365133925793": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "For Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400 Screw On"
+    },
+    "233637079758": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "NEW OEM A0024205120 DISC BRAKE PADS SET FOR MERCEDES 1994-1998"
+    },
+    "126772402355": {
+      "articles": [
+        "A0004201103",
+        "A0004201003"
+      ],
+      "primary_article": "A0004201103",
+      "title": "Filter, cabin air Mann filter CUK3567 for Ford Focus-"
+    },
+    "326804012816": {
+      "articles": [
+        "A0004206504",
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Mercedes-Benz Rear Disc Brake Pad Set OEM Heavy-Duty A0024200120"
+    },
+    "236572856597": {
+      "articles": [
+        "A0004201505",
+        "A0004201103"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Verifone 2 Wire Connector Cable OEM Part # 183000000024A"
+    },
+    "205880438912": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Genuine OEM Mercedes Benz Center Caps 1634000025 NOS"
+    },
+    "195746948653": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear Brake Pad Set Mercedes 1986-95 190E 300E C220 C280 C36 AMG E300 OEM Pagid"
+    },
+    "236407140882": {
+      "articles": [
+        "A000420310564",
+        "A0004207803"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Brake Pads Set fits MERCEDES GLC350 C253, X253 2.0 Rear 16 to 19 M274.920 QH New"
+    },
+    "376624590658": {
+      "articles": [
+        "A0004205002",
+        "A0004204704",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004205002",
+      "title": "Mercedes-Benz Brake Pad Set | 2016-2023 000420830028--BRE"
+    },
+    "277626041730": {
+      "articles": [
+        "A0004208104",
+        "A0004208704",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "OEM Mercedes C Class W202 Rear Disc Brake Pad Set Genuine A0014207320"
+    },
+    "277023030054": {
+      "articles": [
+        "A0004208104",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "OEM Genuine Rear Ceramic Brake Pads Set Mercedes W463 G Class G63 G65"
+    },
+    "326495196061": {
+      "articles": [
+        "A0004207205",
+        "A0004205002",
+        "A0004207405"
+      ],
+      "primary_article": "A0004207205",
+      "title": "A0054209520 GENUINE NEW Mercedes-Benz AMG OEM FRONT BRAKE PADS"
+    },
+    "157035836546": {
+      "articles": [
+        "A0004208104",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "NEW OEM Mercedes-Benz Disc Brake Pad Set Rear 0034202820 C CLK SLK Class 01-11"
+    },
+    "391402128509": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Genuine OEM Rear Brake Pad Set 1634200420 fits Mercedes Benz ML320"
+    },
+    "365644117549": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Set of 4 Mercedes Benz AMG 75MM Black Wreath Wheel Hub Center Caps New OEM AMG"
+    },
+    "127569422259": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "4PCS Mercedes~Benz Black + Chrome 75MM Wheel Rim Center Hub Caps AMG OEM Upgrade"
+    },
+    "223633443684": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "mercedes wheel center cap oem Crome"
+    },
+    "256576358491": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "2003-2014 Mercedes Benz CL550 S600 SL550 Brake Pads Rear 003420512067 OEM New"
+    },
+    "154359951685": {
+      "articles": [
+        "A0004208104",
+        "A0004207205",
+        "A0004207405"
+      ],
+      "primary_article": "A0004208104",
+      "title": "NEW OEM Mercedes-Benz Brake Pad Set Front A0084203520 Mercedes SL 2013-2020"
+    },
+    "176490010305": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz MONOBLOCK Center Cap G63 G550 G Wagon OEM AMG Wheel Black"
+    },
+    "235792203174": {
+      "articles": [
+        "A0004205700",
+        "A0004207103",
+        "A0004200404",
+        "A0004204105",
+        "A0004206604",
+        "A0004202904",
+        "A0004202306",
+        "A0004204603",
+        "A000420520239",
+        "A0004206804",
+        "A0002701700",
+        "A0004206204",
+        "A0002007323",
+        "A0004203705",
+        "A0004204704",
+        "A0004206504",
+        "A0004203504",
+        "A0004205104",
+        "A0004207205",
+        "A0004203603",
+        "A0004203205",
+        "A0004203305",
+        "A0002704300",
+        "A0004208302",
+        "A0002342612",
+        "A0004110800",
+        "A0004111100",
+        "A0004201103",
+        "A0004201505"
+      ],
+      "primary_article": "A0004205700",
+      "title": "Mercedes benz A0011530420 New"
+    },
+    "146450010101": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "OEM Wheel Center Cap For Mercedes-Benz EQS AMG 000-400-58-00-9283"
+    },
+    "167948531928": {
+      "articles": [
+        "A0004204904"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Set fits MERCEDES E450 3.0 Front 2018 on Proformer 0004204900"
+    },
+    "236575234834": {
+      "articles": [
+        "A0004205202",
+        "A0004203705"
+      ],
+      "primary_article": "A0004205202",
+      "title": "✅Fits QUICK BRAKE QB109-0156 Accessory Kit, disc brake pad QB109-015 ⭐UK Seller⭐"
+    },
+    "389319492964": {
+      "articles": [
+        "A0004204904",
+        "A0004204900"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Set fits MERCEDES E450EQ S213 3.0 Front 2020 on M256.930 Brembo New"
+    },
+    "317583999548": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "1X Mercedes-Benz G63 AMG Wheel Center Cap A00040043009283 OEM – Brand New"
+    },
+    "357329736215": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes Benz center cap OEM Gloss black chrome Star emblem Wheel rim GENUINE"
+    },
+    "388291539470": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz Genuine Chrome With Black Wheel Center Hub Cap New OEM"
+    },
+    "296900205774": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "MERCEDES-BENZ BLACK WITH CHROME WHEEL CENTER HUB CAP NEW OEM GENUINE Set of 4"
+    },
+    "231507817631": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "OEM Wheel Center Cap & Raised Star Chrome LH RH Front Rear for Mercedes Benz"
+    },
+    "153819290511": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "OEM Rear Brake Pads Chrysler Crossfire Mercedes-Benz C, E, & SLK Class Vehicles"
+    },
+    "194948695242": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "OEM Compound Rear Brake Pad Set Mercedes Benz 1984-93 190D 2.2 2.5 190E 2.3 2.6"
+    },
+    "205807462414": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "1992-04 Mercedes C CL CLK E S SL SLK Rear Brake Pad OEM Compound with Shims"
+    },
+    "316102621125": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "REAL Factory Mercedes Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400 OE"
+    },
+    "406524250706": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "New Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "356521855763": {
+      "articles": [
+        "A0004204704",
+        "A0004207205",
+        "A0004207103",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Genuine OEM Front Disc Brake Pad Set 0004203002 For Mercedes"
+    },
+    "364326696970": {
+      "articles": [
+        "A0004207103",
+        "A0004208704",
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207103",
+      "title": "New Genuine OEM Mercedes 2008-17 C, E, GLK-Classes Rear Brake Pad Set 0074208520"
+    },
+    "296900205810": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "REAL Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "387940212079": {
+      "articles": [
+        "A0002200048"
+      ],
+      "primary_article": "A0002200048",
+      "title": "NEW OEM Vibration Absorber Brake W220 C215 Genuine Mercedes Benz 0004210147"
+    },
+    "385307665410": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Silver Center Cap Forged Wheels OEM C63 S65 00040011007756"
+    },
+    "267378687450": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes AMG Affalterbach Center Cap Wheel Hub Emblem Badge OEM New Genuine"
+    },
+    "135600680900": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "365661991384": {
+      "articles": [
+        "A0002200048"
+      ],
+      "primary_article": "A0002200048",
+      "title": "NEW MERCEDES-BENZ VIBRATION DAMPER A0008910400 OEM-"
+    },
+    "366074301441": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Genuine OEM Rear Disc Brake Pads For C118 H247 CLA35 AMG GLA45 AMG GLB35 AMG"
+    },
+    "376727591914": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "1X NEW Mercedes Benz Center Cap OEM Genuine S63 S65 C43 C63 S Wheel A0004002400"
+    },
+    "136793954260": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "1PC NEW Mercedes Benz Center Cap OEM Genuine S63 S65 C43 C63 S Wheel A0004002400"
+    },
+    "316706811219": {
+      "articles": [
+        "A0004208104",
+        "A0004208704",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208104",
+      "title": "Genuine Oem Mercedes Benz Rear Pad Set 007420102041"
+    },
+    "167379051849": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "GENUINE MERCEDES OEM BRAKE PAD SET 000-420-68-20 NOS"
+    },
+    "267080690312": {
+      "articles": [
+        "A000420310564",
+        "A0004207103"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear Disc Brake Pad Set for Mercedes-Benz CL500, E320, E500, S430, S500, SL500,"
+    },
+    "157602374297": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "NEW Mercedes E350 E450 E53 E63 E63s E43 Silver Center Lock Cap OEM Wheel Hub Rim"
+    },
+    "175196071152": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Wheel Center Cap Original Genuine OEM Chrome New 3 inch"
+    },
+    "385234195250": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "4PCS Mercedes Benz Black & Chrome 75MM Wheel Rim Center Hub Caps AMG OEM Upgrade"
+    },
+    "372934962961": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes Alloy Wheel Center Hub Cap 75mm GENUINE OEM NEW (4) + 1 YEAR WARRANTY"
+    },
+    "177570429362": {
+      "articles": [
+        "A0004201103"
+      ],
+      "primary_article": "A0004201103",
+      "title": "03006052 HEATER RADIATOR EXCHANGER LHD ONLY VAN WEZEL FOR AUDI 100,A6,200,V8,C4"
+    },
+    "147061986510": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes Benz center caps oem"
+    },
+    "405284941647": {
+      "articles": [
+        "A0004204904",
+        "A0004208403"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Front FOR MERCEDES W205 3.0 C43 C450 15->21 Petrol Blue"
+    },
+    "356864299946": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes Benz Red Wheel Center Caps & AMG & 4MATIC Emblem badge logo Genuine OEM"
+    },
+    "167944087061": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes Benz S63 S65 AMG Wheel Hub Center cap OEM 2014 2015 2016 2017 2018"
+    },
+    "168066917660": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "2PC NEW Mercedes Benz Center Cap Genuine OEM S63 S65 C43 C63 S Wheel A0004002400"
+    },
+    "205317972387": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Center Cap Genuine OEM S63 S65 C43 C63 S Wheel A0004002400"
+    },
+    "385307653600": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Factory Mercedes Benz Black Center Cap Forged Wheels OEM C63 S65 00040011009283"
+    },
+    "197602573941": {
+      "articles": [
+        "A0002701852"
+      ],
+      "primary_article": "A0002701852",
+      "title": "722.9 Transmission Intelligent Servo Module A0002701852 for Mercedes Benz ML320"
+    },
+    "197691286967": {
+      "articles": [
+        "A0004200804"
+      ],
+      "primary_article": "A0004200804",
+      "title": "OEM Front Rear Low-Met Disc Brake Pads Kit For W205 C300 C350e 4Matic Base"
+    },
+    "405439081202": {
+      "articles": [
+        "A0004207205",
+        "A0004200804",
+        "A0004207405"
+      ],
+      "primary_article": "A0004207205",
+      "title": "BRAKE PADS Front FOR Mercedes-Benz C-Class C 200 2011-2014 HIGH QUALITY NEW"
+    },
+    "236573373159": {
+      "articles": [
+        "A0004204900",
+        "A0004208403",
+        "A0004204904"
+      ],
+      "primary_article": "A0004204900",
+      "title": "Brake Pads Set fits MERCEDES CLS400D C257 2.9D Front 2017 on OM656.929 QH New"
+    },
+    "157560552166": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Genuine OEM Heritage Wheel Center Hub Caps for Mercedes Benz C300 C63 AMG"
+    },
+    "177533565752": {
+      "articles": [
+        "A0004208704",
+        "A0004208104"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Brake Pads Set fits MERCEDES CLA220D C118, X118 2.0D Rear 2019 on OM654.920 New"
+    },
+    "326930165116": {
+      "articles": [
+        "A0004208104",
+        "A0004208704",
+        "A000420310564",
+        "A0004204105"
+      ],
+      "primary_article": "A0004208104",
+      "title": "Genuine Mercedes Benz Rear Disc Brake Pad Set – OEM Quality"
+    },
+    "296897027350": {
+      "articles": [
+        "A0004208704",
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Mercedes OEM Rear Brake Pad Set, 004 420 91 20"
+    },
+    "236572979446": {
+      "articles": [
+        "A0004204105",
+        "A0004205002",
+        "A0004207405"
+      ],
+      "primary_article": "A0004204105",
+      "title": "Brake Pads Set fits MERCEDES A160 W176 1.6 Front 15 to 18 M270.910 QH 0004203002"
+    },
+    "155452564153": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Genuine OEM Rear Disc Brake Pad Set For Mercedes 9104207500"
+    },
+    "157212331068": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "NEW Mercedes GLC43 GLC300 GLC63 GLC63s Silver Center Lock Cap OEM Wheel Hub Rim"
+    },
+    "226092974256": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Genuine OEM Rear Disc Brake Pad Set For Mercedes W124 W201 W202 190D 190E 300D"
+    },
+    "276761586981": {
+      "articles": [
+        "A0004200804"
+      ],
+      "primary_article": "A0004200804",
+      "title": "Front Disc Brake Pad Set fits Mercedes, Benz C230, C280, E300, SLK230"
+    },
+    "236574816570": {
+      "articles": [
+        "A0004201505"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Red Jacket 144-193-1 STP Packer Manifold Discharge Seal w/ - Blue Dot"
+    },
+    "177501072762": {
+      "articles": [
+        "A0004204604",
+        "A0004203202",
+        "A0004204504"
+      ],
+      "primary_article": "A0004204604",
+      "title": "Brake Pads Set fits MERCEDES S63 AMG 5.5 Rear 13 to 17 Proformer 0004203202"
+    },
+    "136840320920": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "2016-2024 Mercedes-Benz G-Class W463 Parking Aid Sensor Cap Cover 4638890000 OEM"
+    },
+    "296900205785": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "OEM 1pc Mercedes Maybach S class  Forged Wheel Hub Cap Cover A0004007400 Chrome"
+    },
+    "126787286739": {
+      "articles": [
+        "A0004205104"
+      ],
+      "primary_article": "A0004205104",
+      "title": "Alternator Freewheel VALEO 588017 for Peugeot 405 I 405 I Breaking-"
+    },
+    "252864421164": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz Genuine Chrome With Royal Blue Wheel Center Hub Cap NEW OEM"
+    },
+    "167163051813": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "NEW Mercedes Center Cap OEM Genuine S63 S65 C43 C63 S Wheel A0004002400"
+    },
+    "275183430325": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "OEM GENUINE MERCEDES BENZ MATT HIMALAYAN GREY WHEEL CENTER CAP ALL MODELS"
+    },
+    "167379059747": {
+      "articles": [
+        "A0004208104"
+      ],
+      "primary_article": "A0004208104",
+      "title": "GENUINE MERCEDES OEM BRAKE PAD SET 001-420-95-20 NOS"
+    },
+    "256200425242": {
+      "articles": [
+        "A0004204105"
+      ],
+      "primary_article": "A0004204105",
+      "title": "MERCEDES-BENZ-MB Genuine OEM DISK BRAKE PAD 000-420-22-06"
+    },
+    "135703219235": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "(1) Mercedes AMG Wheel Rim Center Hub Cap Cover Factory OEM Silver A0004001100"
+    },
+    "197654357361": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "MERCEDES OEM 21-25 AMG GT 43 Wheels Wheels-Center Cap 00040038009283"
+    },
+    "277629900421": {
+      "articles": [
+        "A0004205002",
+        "A0004208000",
+        "A0004204105",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205002",
+      "title": "Brake Pads Set fits MERCEDES E300EQ 2.0 Front 2019 on M264.920 QH 0004206700 New"
+    },
+    "186774614192": {
+      "articles": [
+        "A0004201103",
+        "A0004201003"
+      ],
+      "primary_article": "A0004201103",
+      "title": "Heat exchanger, interior heating NRF 50602 for Audi A6 Avant-"
+    },
+    "157557441318": {
+      "articles": [
+        "A0004111100"
+      ],
+      "primary_article": "A0004111100",
+      "title": "JOINT PROPSHAFT BZDS-002 FOR MERCEDES-BENZ OM 651.960 2.1L 4cyl M-CLASS 3.0L"
+    },
+    "205988820724": {
+      "articles": [
+        "A0004201103",
+        "A0004201505",
+        "A0004201003"
+      ],
+      "primary_article": "A0004201103",
+      "title": "For Borgwarner (BERU) GN 857 Glow Plug GN 857 Glow plug fits: Mercedes 123 T-MO-"
+    },
+    "135600680768": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "1PC NEW Mercedes Benz Center Cap OEM Genuine S63 S65 C43 C63 S Wheel A0004002400"
+    },
+    "236574819122": {
+      "articles": [
+        "A0004201103",
+        "A0004201505"
+      ],
+      "primary_article": "A0004201103",
+      "title": "Verifone 2 Wire Connector Cable OEM Part # 183000000024A"
+    },
+    "116734272163": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "2013-2018 MERCEDES G63 CENTER DASH DIFFERENTIAL LOCK SWITCH OEM"
+    },
+    "171192929482": {
+      "articles": [
+        "A0004205904"
+      ],
+      "primary_article": "A0004205904",
+      "title": "Front Brake Pads for Various Mercedes Benz Models - NEW OEM BREMBO"
+    },
+    "277640185286": {
+      "articles": [
+        "A0004206504",
+        "A0004204105"
+      ],
+      "primary_article": "A0004206504",
+      "title": "OEM Mercedes-Benz Rear Brake Pads A0044201620 - W124-W202-209 -210 Made In Germa"
+    },
+    "164917003711": {
+      "articles": [
+        "A0004201003"
+      ],
+      "primary_article": "A0004201003",
+      "title": "CU23272 filter, cabin air (BRAND MANN FILTER).-"
+    },
+    "402392186409": {
+      "articles": [
+        "A0004205904",
+        "A0004205002",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205904",
+      "title": "Front Textar OE Formulated Brake Pad Set fits Mercedes C350 2006-2007 32YFKF"
+    },
+    "164989989507": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "New Genuine Mercedes Benz Set Of Wheel Center Hub Chrome Caps 4PCS OEM"
+    },
+    "275369227601": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "2019-2021 MERCEDES BENZ G 63 AMG BASE END CAP MOLDING FACTORY OEM"
+    },
+    "177442019824": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Brake Pad Set Rear For 1996-2011 Mercedes E320 C320 SLK350 CLK320 C240 C350"
+    },
+    "236574816731": {
+      "articles": [
+        "A0004201505",
+        "A0004201103"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Dresser Wayne WM011531-0001 Meter CHECK VALVE CIRCULAR"
+    },
+    "113170907171": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "MERCEDES  CENTER HUB CAP FOR ALLOY WHEEL SET OF 4 GENUINE OEM"
+    },
+    "187055320061": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "REAL Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "306349438032": {
+      "articles": [
+        "A0004208104",
+        "A0004206504",
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004208104",
+      "title": "Brake Pad Set For Disc Brake Rear System Fits Mercedes-Benz Volvo TEXTAR 2103501"
+    },
+    "306676657072": {
+      "articles": [
+        "A0004206504",
+        "A0004205002",
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004206504",
+      "title": "For MERCEDES-BENZ (2015-2019) Brake Pad Set REAR TEXTAR + 1 YEAR WARRANTY"
+    },
+    "175637532558": {
+      "articles": [
+        "A0004204105",
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004204105",
+      "title": "Textar Brake Pad Set 2302101 Fits Mercedes G"
+    },
+    "126458518400": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "GENUINE MERCEDES-BENZ MB W463 G-CLASS FUSE BOX COVER LID CENTER CONSOLE NEW OEM"
+    },
+    "277128447484": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Mercedes-Benz OEM Wheel Center Caps Set of 4 | Premium Silver Finish | Brand New"
+    },
+    "317616705268": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "4x WHEELS CENTER CAPS AMG AFFALTERBACH EMBLEM 75MM MERCEDES BENZ WREATH RIM OEM1"
+    },
+    "303372719397": {
+      "articles": [
+        "A0004207205",
+        "A0004207405"
+      ],
+      "primary_article": "A0004207205",
+      "title": "MERCEDES BENZ CLC180 CLC200 CLC220 CDi FRONT AND REAR BRAKE PADS & WEAR SENSORS"
+    },
+    "357103172577": {
+      "articles": [
+        "A0004205002",
+        "A0004205904",
+        "A000420310564",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205002",
+      "title": "Textar Brake Pad Set for Mercedes-Benz, New, Part #0074201020"
+    },
+    "277407420169": {
+      "articles": [
+        "A0002200048"
+      ],
+      "primary_article": "A0002200048",
+      "title": "Genuine Mercedes Benz Elastomer Bearing A0009982442 OEM"
+    },
+    "177686320471": {
+      "articles": [
+        "A0004206803",
+        "A0004206703",
+        "A0004201003",
+        "A0004207205",
+        "A0004204105",
+        "A0004205002",
+        "A0004200804",
+        "A0004207405"
+      ],
+      "primary_article": "A0004206803",
+      "title": "Brake Pads Set fits MERCEDES GLE450EQ W167 3.0 Front 2018 on M256.930 0004201003"
+    },
+    "204795627873": {
+      "articles": [
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205904",
+      "title": "Textar 2189803 Mercedes C Class E Class  Brake Pad Set"
+    },
+    "116537018668": {
+      "articles": [
+        "A0004205904",
+        "A0004207405"
+      ],
+      "primary_article": "A0004205904",
+      "title": "Textar Brake Pad Set Rear 2473301 for Mercedes CLS & E Class *open box* (V1CE)"
+    },
+    "365049277739": {
+      "articles": [
+        "A0002200048"
+      ],
+      "primary_article": "A0002200048",
+      "title": "Mercedes-Benz N009021008213 000000003250 Shock Mount & Multi Purpose Washer OEM"
+    },
+    "205890987516": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "NEW Mercedes Maybach S class  Forged Wheel Hub Cap Cover A0004007400 Chrome"
+    },
+    "236574206886": {
+      "articles": [
+        "A0004207205",
+        "A0004205002",
+        "A0004204105",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207205",
+      "title": "FRONT BRAKE PADS SET  0004204400 FITS MERCEDES S63 AMG 4.0 FRONT"
+    },
+    "357629470709": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Audi RS6 4.0 C7 Rear Textar OEM Brake Pads"
+    },
+    "353377973583": {
+      "articles": [
+        "A0004204105"
+      ],
+      "primary_article": "A0004204105",
+      "title": "OEM MERCEDES-BENZ CLA C117 REAR BRAKE PAD SET A0074209620 GENUINE"
+    },
+    "156130299795": {
+      "articles": [
+        "A0004205700",
+        "A0002200048",
+        "A0004203605",
+        "A0004207205",
+        "A0004208104",
+        "A0002704300",
+        "A0004207405",
+        "A0004208302",
+        "A0004110800",
+        "A0004203504",
+        "A0004206604",
+        "A0004206804",
+        "A0002701700",
+        "A0004200004",
+        "A0004202306",
+        "A0004203603",
+        "A0004205104",
+        "A0004206204",
+        "A0004208704",
+        "A0004203205",
+        "A0002500562",
+        "A0004207103",
+        "A0004203503",
+        "A0004203105",
+        "A0004200804",
+        "A0004208204",
+        "A0004206504",
+        "A0004204105",
+        "A0001539513",
+        "A0004200604",
+        "A0002007323",
+        "A0004201103",
+        "A0004202904",
+        "A0004205904",
+        "A0004208804",
+        "A0002342612",
+        "A0004201505",
+        "A0004111100"
+      ],
+      "primary_article": "A0004205700",
+      "title": "MERCEDES BENZ OEM A 000 900 79 42 Steering Control Module Complete HW 212500"
+    },
+    "297288844833": {
+      "articles": [
+        "A0004200804",
+        "A0004207405"
+      ],
+      "primary_article": "A0004200804",
+      "title": "Front Ceramic Brake Pads For Mercedes-Benz GLE350 GLB250 GLA250 A220 CLA250 A250"
+    },
+    "376823494603": {
+      "articles": [
+        "A0004204504",
+        "A0004206504"
+      ],
+      "primary_article": "A0004204504",
+      "title": "FOR MERCEDES AMG GT C63 C63S E63 E63S S63 S65 AMG BREMBO REAR BRAKE PADS & WIRE"
+    },
+    "205909565748": {
+      "articles": [
+        "A0004201103"
+      ],
+      "primary_article": "A0004201103",
+      "title": "For Butcher 0915229 Temperature Switch, Radiator Fan-"
+    },
+    "406573873891": {
+      "articles": [
+        "A0004200804"
+      ],
+      "primary_article": "A0004200804",
+      "title": "OEM Maybach Front Brake Pad Set + SENSOR Fit For Mercedes-Benz W222 S550"
+    },
+    "366114482450": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "2 pcs Rear for Mercedes-Benz Anti Spring W220 W211 W221 New Brake Pads Cl"
+    },
+    "357631023403": {
+      "articles": [
+        "A0004204105",
+        "A0004205002",
+        "A0004207405"
+      ],
+      "primary_article": "A0004204105",
+      "title": "Front Brake Pads to fit Mercedes-Benz GLC (X253) 300 4-matic (253.949) and other"
+    },
+    "205911301997": {
+      "articles": [
+        "A0004201103"
+      ],
+      "primary_article": "A0004201103",
+      "title": "FOR BUTCHER 2390053 ALTERNATOR REGULATOR-"
+    },
+    "196131912098": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear Brake Pad Set For Mercedes S55 AMG S600 S500 CL500 CL55 CL600 S430 FF34W8"
+    },
+    "402391435889": {
+      "articles": [
+        "A0004204704"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Rear Brembo Brake Pad Set fits Mercedes C43 AMG 2017-2019 Base 11XMMD"
+    },
+    "304384955905": {
+      "articles": [
+        "A0004204704"
+      ],
+      "primary_article": "A0004204704",
+      "title": "MINTEX Rear BRAKE PADS + SENSORS for MERCEDES Coupe C300 EQ Boost 2019-on"
+    },
+    "205988934230": {
+      "articles": [
+        "A0004208403",
+        "A0004204900"
+      ],
+      "primary_article": "A0004208403",
+      "title": "For quick brake QB109-0189 accessory kit, disc brake pad QB109-0189 brake pad f-"
+    },
+    "357997732518": {
+      "articles": [
+        "A0004205700",
+        "A0004207103",
+        "A0004200404",
+        "A0004204105",
+        "A0004200804",
+        "A0004206604",
+        "A0004203903",
+        "A0004205904",
+        "A0004208204",
+        "A0004202904",
+        "A0004202306",
+        "A0004204603",
+        "A0004206804",
+        "A0004206204",
+        "A0002007323",
+        "A0004203705",
+        "A0004204704",
+        "A0004203503",
+        "A0004200604",
+        "A0001539513",
+        "A0004206504",
+        "A0004208104",
+        "A0004200004",
+        "A0004203504",
+        "A0004205104",
+        "A0004203603",
+        "A0004203205",
+        "A0004203305",
+        "A0004203605",
+        "A0004207405",
+        "A0004208704",
+        "A0002200048",
+        "A0002704300",
+        "A0004208302",
+        "A0004207205",
+        "A0004110800",
+        "A0004005900",
+        "A0004203105",
+        "A0004208804",
+        "A0004111100",
+        "A0004201103",
+        "A0004201505",
+        "A0004202705"
+      ],
+      "primary_article": "A0004205700",
+      "title": "Pressure switch A00055408 OEM"
+    },
+    "267299925019": {
+      "articles": [
+        "A0002342612",
+        "A0004204105",
+        "A000420520239",
+        "A0004206204",
+        "A0004208204",
+        "A0004207103",
+        "A0004200804",
+        "A000420310564",
+        "A0002007323",
+        "A0004202306",
+        "A0004206504",
+        "A0004208104",
+        "A0001539513",
+        "A0004202904",
+        "A0004204704",
+        "A0004206604",
+        "A0002500562",
+        "A0004203504",
+        "A0004205104",
+        "A0004207205",
+        "A0004208704",
+        "A0002200048",
+        "A0004203305",
+        "A0004203903",
+        "A0004205904",
+        "A0004203503",
+        "A0004200004",
+        "A0004200404",
+        "A000420340464",
+        "A0004206804",
+        "A0002704300",
+        "A0004205700",
+        "A0004204603",
+        "A0004200604",
+        "A0004203705",
+        "A0004203605",
+        "A0004005900",
+        "A0004203105",
+        "A0004208302",
+        "A0004110800",
+        "A0004207405",
+        "A0004203205",
+        "A0004208804",
+        "A0004201103",
+        "A0004202705",
+        "A0004111100"
+      ],
+      "primary_article": "A0002342612",
+      "title": "SURPLUS NEW Mercedes Benz A0011532120 Camshaft Position Sensor TDC Crank SPD"
+    },
+    "405412269693": {
+      "articles": [
+        "A0004204105",
+        "A0004208104",
+        "A0004205904",
+        "A000420520239",
+        "A0004206204",
+        "A0002701700",
+        "A0004208204",
+        "A0004207103",
+        "A0004200804",
+        "A0004200604",
+        "A000420310564",
+        "A0002007323",
+        "A0004202306",
+        "A0004206504",
+        "A0001539513",
+        "A0004202904",
+        "A0004204704",
+        "A0004206604",
+        "A0002500562",
+        "A0004200004",
+        "A0004203504",
+        "A0004205104",
+        "A0004207205",
+        "A0004208704",
+        "A0004208302",
+        "A0002200048",
+        "A0004203305",
+        "A0002342612",
+        "A0004203903",
+        "A0004203503",
+        "A0004203603",
+        "A0004200404",
+        "A000420340464",
+        "A0004206804",
+        "A0002704300",
+        "A0004205700",
+        "A0004204603",
+        "A0004203705",
+        "A0004203605",
+        "A0004005900",
+        "A0004203105",
+        "A0004110800",
+        "A0004207405",
+        "A0004203205",
+        "A0004208804",
+        "A0004201103",
+        "A0004202705",
+        "A0004111100"
+      ],
+      "primary_article": "A0004204105",
+      "title": "0006509000"
+    },
+    "277640224496": {
+      "articles": [
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207103",
+      "title": "OEM MERCEDES-BENZ Rear  Wheel Brake Pad Set A0014200120  GENUINE See Description"
+    },
+    "186986024289": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Brake Pad  2-Wheel Set Rear for Mercedes CL Class S Mercedes-Benz S63 AMG"
+    },
+    "226914936776": {
+      "articles": [
+        "A0004208704"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Rear Brake Pad Set Genuine Mercedes W124/W202 - A0024200120"
+    },
+    "405389857849": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear API Brake Pad Set fits Mercedes ML350 2012-2015 77RYTS"
+    },
+    "286208083626": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Genuine   G63 AMG 2019-ON Black Center Cap NEW*** 00040034009283"
+    },
+    "127491769080": {
+      "articles": [
+        "A0004201003"
+      ],
+      "primary_article": "A0004201003",
+      "title": "OEM Genuine for Honda Oil Pressure Sensor 37241-RNA-A01 Sending Switch"
+    },
+    "197696145013": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Genuine Mercedes 2003-2014 CL550 CL600 S400 S550 Brake Pads 000-420-96-04-90"
+    },
+    "357899647660": {
+      "articles": [
+        "A0004204603",
+        "A0004204105",
+        "A0004206604",
+        "A0004202904",
+        "A000420520239",
+        "A0004206804",
+        "A0004206204",
+        "A0002007323",
+        "A0004203705",
+        "A0004204704",
+        "A0004202306",
+        "A0004206504",
+        "A0004205104",
+        "A0004207205",
+        "A0004203205",
+        "A0004203305",
+        "A0004203504",
+        "A0004208302",
+        "A0002342612",
+        "A0004201103",
+        "A0004201505"
+      ],
+      "primary_article": "A0004204603",
+      "title": "For W246 W242 W176 CLA250 X156 C180 C200 Evaporative Control Solenoid 0005450141"
+    },
+    "167501828399": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Textar 45WT63Z Rear Brake Pad Set Fits 2006-2011 Mercedes ML350 OE Formulated"
+    },
+    "154549478058": {
+      "articles": [
+        "A0004200804"
+      ],
+      "primary_article": "A0004200804",
+      "title": "Kamoka F307301 Fuel Filter for Citroen, Fiat, Ford, Lancia, Peugeot, Volvo-"
+    },
+    "276748660033": {
+      "articles": [
+        "A0004205104"
+      ],
+      "primary_article": "A0004205104",
+      "title": "Alternator Freewheel VALEO 588017 for Peugeot 405 I 405 I Breaking-"
+    },
+    "402392394254": {
+      "articles": [
+        "A0004205002"
+      ],
+      "primary_article": "A0004205002",
+      "title": "Rear Textar OE Formulated Brake Pad Set fits Mercedes E55 AMG 2003-2006 78XYPS"
+    },
+    "354883656322": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Brake Pad Set 2-Wheel Set for 96-02 E320 /00-05 CLK320 /05-11 SLK350"
+    },
+    "177472351450": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear Brake Pad Set 79FZGD98 for CLA250 GLA250 SLK350 B Electric Drive B250 B250e"
+    },
+    "226470500953": {
+      "articles": [
+        "A0004205002"
+      ],
+      "primary_article": "A0004205002",
+      "title": "Front Axle Brake Pad Set Genuine Mercedes W414 - A4144200220"
+    },
+    "314880610954": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Set of 4 Mercedes-Benz Black 75MM Wheel Center Caps AMG Wreath"
+    },
+    "236536400815": {
+      "articles": [
+        "A0004204704",
+        "A0004208104"
+      ],
+      "primary_article": "A0004204704",
+      "title": "BRAKE PAD SETS 0004207200  0004202905  FITS   MERCEDES-BENZ"
+    },
+    "227026720877": {
+      "articles": [
+        "A0004207205"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Mercedes-Benz Brake Pad Set | 2014-2020 0084200320--GEN"
+    },
+    "389413963603": {
+      "articles": [
+        "A0004204105"
+      ],
+      "primary_article": "A0004204105",
+      "title": "Brake Pads Set fits MERCEDES C180 1.8 Front 2007 on 0004200305 0054200820 New"
+    },
+    "205332768181": {
+      "articles": [
+        "A0004204704"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Brake Pad Set For Disc Rear Teves System Fits Chrysler Mercedes TEXTAR 2130501"
+    },
+    "256738619991": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Rear Disc Brake Pad Set for Mercedes-Benz"
+    },
+    "297901031956": {
+      "articles": [
+        "A0004204105",
+        "A0004207205",
+        "A0004205002",
+        "A0004201003",
+        "A0004208104",
+        "A0004207405",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204105",
+      "title": "Mercedes Benz Q0001431V004000000 Brake Pad Set Front Axle"
+    },
+    "136733190469": {
+      "articles": [
+        "A0004204105",
+        "A0004207205",
+        "A0004205002",
+        "A0004201003",
+        "A0004207405",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204105",
+      "title": "OEM Mercedes-Benz Brake Pads Front (906-421-16-00) Sprinter 3.0 / 3.5 (3.88T)"
+    },
+    "375991598012": {
+      "articles": [
+        "A0004204105",
+        "A0004205002",
+        "A0004205904",
+        "A000420310564"
+      ],
+      "primary_article": "A0004204105",
+      "title": "MERCEDES BENZ FRONT BRAKE PADS 002420262041 FITS S/CLASS CL/ 1992-99** TEXTAR**"
+    },
+    "226294125334": {
+      "articles": [
+        "A0004207205",
+        "A0004201003",
+        "A0004204702",
+        "A0004207405",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207205",
+      "title": "2 Brake pads set front 0004207900 original Mercedes W205 A205 S205 X253 C253 AMG"
+    },
+    "376807148507": {
+      "articles": [
+        "A0004204105"
+      ],
+      "primary_article": "A0004204105",
+      "title": "MERCEDES (2016-2021) Brake Pad Set REAR GENUINE + 1 YEAR WARRANTY"
+    },
+    "256744366367": {
+      "articles": [
+        "A0004207103",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207103",
+      "title": "Rear Disc Brake Pad Set for Mercedes-Benz CL500, E320, E500, S430, S500, SL500"
+    },
+    "116225647019": {
+      "articles": [
+        "A0004206504",
+        "A0004202705",
+        "A000420310564"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Brembo Rear Brake Pads Set Fits Mercedes S-Class 2013-2020 + Other Models"
+    },
+    "236404158198": {
+      "articles": [
+        "A0004208704"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Brake Pads Set fits MERCEDES C350 3.5 Rear 2007 on QH A0074208520 54200720 New"
+    },
+    "226335069458": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "Fits E320 96-02 / CLK320 00-05 / SLK350 05-11 REAR BRAKE PAD SET, 2-Wheel Set"
+    },
+    "389444559211": {
+      "articles": [
+        "A0004200804"
+      ],
+      "primary_article": "A0004200804",
+      "title": "Brake Pads Set fits MERCEDES E240 W210, W211 2.6 Front 00 to 08 With ESP Quality"
+    },
+    "375706953710": {
+      "articles": [
+        "A0004205904"
+      ],
+      "primary_article": "A0004205904",
+      "title": "Brake Pads Front FOR MERCEDES W176 2.0 A45 13->18 Petrol Blue"
+    },
+    "164765810475": {
+      "articles": [
+        "A0004207103",
+        "A0004208104",
+        "A000420310564"
+      ],
+      "primary_article": "A0004207103",
+      "title": "Rear Brake Pad Set For 2016 Mercedes GLE450 AMG G315MM"
+    },
+    "177636781014": {
+      "articles": [
+        "A0004204904",
+        "A0004204900"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Set fits MERCEDES EQC400 N293 Front 19 to 23 EM780.998 Brembo Quality"
+    },
+    "387581203627": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Brembo set of 1 Rear Brake Pads For Mercedes-Benz GLS63 AMG 5.5L 2017 2018"
+    },
+    "315837880166": {
+      "articles": [
+        "A0004206803",
+        "A0004206703",
+        "A0004201003"
+      ],
+      "primary_article": "A0004206803",
+      "title": "Brake Pads Front FOR MERCEDES GLE 2.0 GLE300 GLE350 18->23 Diesel Hybrid Blue"
+    },
+    "205379611279": {
+      "articles": [
+        "A0004204105",
+        "A0004208204",
+        "A000420520239",
+        "A0004206204",
+        "A0002701700",
+        "A0004207103",
+        "A000420310564",
+        "A0001539513",
+        "A0004202306",
+        "A0004206504",
+        "A0002007323",
+        "A0004207405",
+        "A0002200048",
+        "A0004208704",
+        "A0004207205",
+        "A0004203305",
+        "A0004206604",
+        "A0004208104",
+        "A0004203603",
+        "A0004200004",
+        "A0004206804",
+        "A0002704300",
+        "A0004203705",
+        "A0004203605",
+        "A0004005900",
+        "A0004203105",
+        "A0004208302",
+        "A0004110800",
+        "A0004203205",
+        "A0004208804",
+        "A0004201103",
+        "A0004111100"
+      ],
+      "primary_article": "A0004204105",
+      "title": "New NOS Mercedes Filter Element A 000 180 17 09"
+    },
+    "236574816679": {
+      "articles": [
+        "A0004201505"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Dresser Wayne 2893702-001 coil with potted conduit only (no valve)"
+    },
+    "226914936823": {
+      "articles": [
+        "A0004207205"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Front Brake Pad Set Genuine Mercedes W124/R129/W140/W202/C208/W210 - A0054200220"
+    },
+    "126825992053": {
+      "articles": [
+        "A0004205002"
+      ],
+      "primary_article": "A0004205002",
+      "title": "JURID Brake Pad Set Front 0084203320 Mercedes Benz R230 SL550 SL400 SL450"
+    },
+    "326228127136": {
+      "articles": [
+        "A0004203205"
+      ],
+      "primary_article": "A0004203205",
+      "title": "Fits QUARO QP1251 Brake Pad Set, disc brake   UK Stock"
+    },
+    "405455413876": {
+      "articles": [
+        "A0004205002"
+      ],
+      "primary_article": "A0004205002",
+      "title": "BRAKE PADS Front FOR Mercedes-Benz CLA CLA 220 d 2018-2019 HIGH QUALITY NEW"
+    },
+    "236407107151": {
+      "articles": [
+        "A0004205002",
+        "A0004206902"
+      ],
+      "primary_article": "A0004205002",
+      "title": "Brake Pads Set fits MERCEDES A160 1.3 Front 2018 on M282.914 QH 0004206902 New"
+    },
+    "135600680779": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "REAL Factory Mercedes Benz Center Cap G63 G550 G Wagon OEM AMG Wheel A0004003400"
+    },
+    "365844275761": {
+      "articles": [
+        "A0004207405",
+        "A0004208104",
+        "A0004205002"
+      ],
+      "primary_article": "A0004207405",
+      "title": "FRONT BRAKE PAD SET DISC BRAKE FITS: MERCEDES-BENZ S-CLASS COUPE 500 SEC / CL"
+    },
+    "375713043098": {
+      "articles": [
+        "A0004204904",
+        "A0004204900",
+        "A0004208403"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Front FOR MERCEDES A238 299bhp 2.0 E350 17->ON Hybrid Blue"
+    },
+    "336346088594": {
+      "articles": [
+        "A0004204704",
+        "A0004203903",
+        "A0004208302",
+        "A0004202904",
+        "A0004204603",
+        "A0004208804",
+        "A0004207405"
+      ],
+      "primary_article": "A0004204704",
+      "title": "Adapted to Mercedes-Benz auto parts oxygen sensor A0065422218 F00E263207"
+    },
+    "167973035893": {
+      "articles": [
+        "A0004204904",
+        "A0004204900"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Set fits MERCEDES CLS300D C257 2.0D Front 2018 on Brembo 0004204900"
+    },
+    "336247721115": {
+      "articles": [
+        "A0004208704"
+      ],
+      "primary_article": "A0004208704",
+      "title": "Brake Pads Set fits MERCEDES C220 2.2D Rear 2008 on QH A0074208520 54200720 New"
+    },
+    "177136542615": {
+      "articles": [
+        "A0004207103"
+      ],
+      "primary_article": "A0004207103",
+      "title": "Rear Brake Pad Set For 2016 Mercedes GLE450 AMG CD762BB"
+    },
+    "405279292747": {
+      "articles": [
+        "A0004204400",
+        "A0004202804"
+      ],
+      "primary_article": "A0004204400",
+      "title": "Brake Pads Front FOR MERCEDES W205 4.0 C63 14->21 Petrol Blue"
+    },
+    "405284941638": {
+      "articles": [
+        "A0004204904",
+        "A0004208403",
+        "A0004204900"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Front FOR MERCEDES A238 2.9 E350 E400 18->ON Diesel Blue"
+    },
+    "365780802459": {
+      "articles": [
+        "A0004200804"
+      ],
+      "primary_article": "A0004200804",
+      "title": "Front Brake Pad for Mercedes-Benz CLK280 3.0L 2007-2009"
+    },
+    "236574819116": {
+      "articles": [
+        "A0004201505"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Dresser Wayne 005-905817 blue aggressive O-ring for use with the imeter valve"
+    },
+    "276761588069": {
+      "articles": [
+        "A0004208104"
+      ],
+      "primary_article": "A0004208104",
+      "title": "Front Disc Brake Pad Set fits Laforza, Mercedes-Benz G500, G55 AMG,"
+    },
+    "205810766272": {
+      "articles": [
+        "A0004207205",
+        "A0004208104"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Brake Pads Set fits MERCEDES C180 1.5 Front 2019 on M264.915 NAPA 0084201720 New"
+    },
+    "356758104475": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "Genuine Mercedes G-class black AMG Center Cap Wheel Hub Cover"
+    },
+    "236574816704": {
+      "articles": [
+        "A0004201505"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Dresser Wayne 2893702-002 coil with potted conduit only (no valve)"
+    },
+    "405284941646": {
+      "articles": [
+        "A0004204904"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Front FOR MERCEDES C238 299bhp 2.0 E350 17->ON Hybrid Blue"
+    },
+    "167987778688": {
+      "articles": [
+        "A0004207205"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Front Brake Pad Set Fits Mercedes C-class"
+    },
+    "404423765613": {
+      "articles": [
+        "A0004207205"
+      ],
+      "primary_article": "A0004207205",
+      "title": "Front Brake Pads For Mercedes-Benz GLE43 AMG 2017"
+    },
+    "236574819119": {
+      "articles": [
+        "A0004201505"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Dresser Wayne 000-905817 black O-ring for use with the imeter valve"
+    },
+    "405284941620": {
+      "articles": [
+        "A0004204904"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Front FOR MERCEDES A238 265bhp 2.0 E300 21->ON CHOICE1/2 Hybrid Blue"
+    },
+    "256768092619": {
+      "articles": [
+        "A000420310564"
+      ],
+      "primary_article": "A000420310564",
+      "title": "GENUINE MERCEDES C W202 CLK C208 E W210 REAR BRAKE PADS A0044209120 REF A26-08"
+    },
+    "177628808599": {
+      "articles": [
+        "A0004206504"
+      ],
+      "primary_article": "A0004206504",
+      "title": "Brake Pads Set fits MERCEDES GLS350 X166 3.0D Rear 15 to 19 OM642.826 Brembo New"
+    },
+    "236574816605": {
+      "articles": [
+        "A0004201505",
+        "A0004201103"
+      ],
+      "primary_article": "A0004201505",
+      "title": "Dresser Wayne Genuine 000-300314 ASSY. CHK. & PR. REL. VAL"
+    },
+    "135703219298": {
+      "articles": [
+        "A00040043009283"
+      ],
+      "primary_article": "A00040043009283",
+      "title": "AMG Hub Cap Cover Forged Rims Black Matt Genuine Mercedes-Benz A0004005000"
+    },
+    "167973035922": {
+      "articles": [
+        "A0004204904"
+      ],
+      "primary_article": "A0004204904",
+      "title": "Brake Pads Set fits MERCEDES GLC400 X253 2.9D Front 19 to 22 OM656.929 Brembo"
+    },
+    "387633967538": {
+      "articles": [
+        "A0004205104"
+      ],
+      "primary_article": "A0004205104",
+      "title": "Alternator Freewheel VALEO 588017 for Peugeot 405 I 405 I Breaking-"
+    }
+  },
+  "article_to_items": {
+    "A0004204704": [
+      "376624590479",
+      "376624590508",
+      "364181178282",
+      "156665046403",
+      "376624590637",
+      "154716212832",
+      "357742567028",
+      "376624590658",
+      "235792203174",
+      "356521855763",
+      "402391435889",
+      "304384955905",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "236536400815",
+      "205332768181",
+      "336346088594"
+    ],
+    "A0004204105": [
+      "376624590479",
+      "406573873899",
+      "168015449313",
+      "356521841628",
+      "364181178282",
+      "234677136910",
+      "326001124036",
+      "227085680659",
+      "156665046403",
+      "376624590637",
+      "335877711568",
+      "176632013931",
+      "397406663791",
+      "197602573934",
+      "126981235650",
+      "276895667072",
+      "358091902058",
+      "357742567028",
+      "164742931140",
+      "277636819171",
+      "376624590658",
+      "277626041730",
+      "277023030054",
+      "157035836546",
+      "235792203174",
+      "356521855763",
+      "326930165116",
+      "236572979446",
+      "256200425242",
+      "277629900421",
+      "277640185286",
+      "175637532558",
+      "177686320471",
+      "236574206886",
+      "353377973583",
+      "156130299795",
+      "357631023403",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "389413963603",
+      "297901031956",
+      "136733190469",
+      "375991598012",
+      "376807148507",
+      "205379611279"
+    ],
+    "A000420310564": [
+      "376624590479",
+      "376846110457",
+      "144720496786",
+      "286713846658",
+      "204328215732",
+      "305141066634",
+      "364181198533",
+      "354645723058",
+      "376624590508",
+      "155185875590",
+      "356521841628",
+      "406385179560",
+      "234677136910",
+      "363998886379",
+      "155185799510",
+      "306515104141",
+      "326001124036",
+      "397406656545",
+      "355596581278",
+      "156665046403",
+      "405574360586",
+      "376624590637",
+      "256425902278",
+      "267382264296",
+      "177671176285",
+      "154716212832",
+      "335877711568",
+      "396870024200",
+      "267342536930",
+      "397354680811",
+      "166335610145",
+      "126981235650",
+      "297761300565",
+      "143539041951",
+      "317469439765",
+      "317419623141",
+      "306632290936",
+      "405574361083",
+      "164742931140",
+      "195645621982",
+      "375541294454",
+      "225646773119",
+      "233637079758",
+      "326804012816",
+      "195746948653",
+      "236407140882",
+      "376624590658",
+      "277626041730",
+      "277023030054",
+      "157035836546",
+      "391402128509",
+      "256576358491",
+      "153819290511",
+      "194948695242",
+      "205807462414",
+      "356521855763",
+      "364326696970",
+      "366074301441",
+      "316706811219",
+      "167379051849",
+      "267080690312",
+      "326930165116",
+      "296897027350",
+      "155452564153",
+      "226092974256",
+      "177442019824",
+      "357103172577",
+      "236574206886",
+      "366114482450",
+      "196131912098",
+      "267299925019",
+      "405412269693",
+      "277640224496",
+      "405389857849",
+      "197696145013",
+      "354883656322",
+      "177472351450",
+      "256738619991",
+      "297901031956",
+      "136733190469",
+      "375991598012",
+      "226294125334",
+      "256744366367",
+      "116225647019",
+      "226335069458",
+      "164765810475",
+      "205379611279",
+      "256768092619"
+    ],
+    "A0004204400": [
+      "315837879699",
+      "405279292747"
+    ],
+    "A0004209100": [
+      "315837879699"
+    ],
+    "A0004204804": [
+      "315837879699"
+    ],
+    "A0004202804": [
+      "315837879699",
+      "405279292747"
+    ],
+    "A00040043009283": [
+      "205918806960",
+      "263027531158",
+      "405379299754",
+      "187055319965",
+      "357856823754",
+      "156329527860",
+      "317067904278",
+      "167213427761",
+      "389198625134",
+      "126834001971",
+      "236347716566",
+      "353031112494",
+      "127566979180",
+      "395937758373",
+      "406329170081",
+      "261662562896",
+      "205918816620",
+      "357910804546",
+      "365133925793",
+      "205880438912",
+      "365644117549",
+      "127569422259",
+      "223633443684",
+      "176490010305",
+      "146450010101",
+      "317583999548",
+      "357329736215",
+      "388291539470",
+      "296900205774",
+      "231507817631",
+      "316102621125",
+      "406524250706",
+      "296900205810",
+      "385307665410",
+      "267378687450",
+      "135600680900",
+      "376727591914",
+      "136793954260",
+      "157602374297",
+      "175196071152",
+      "385234195250",
+      "372934962961",
+      "147061986510",
+      "356864299946",
+      "167944087061",
+      "168066917660",
+      "205317972387",
+      "385307653600",
+      "157560552166",
+      "157212331068",
+      "136840320920",
+      "296900205785",
+      "252864421164",
+      "167163051813",
+      "275183430325",
+      "135703219235",
+      "197654357361",
+      "135600680768",
+      "116734272163",
+      "164989989507",
+      "275369227601",
+      "113170907171",
+      "187055320061",
+      "126458518400",
+      "277128447484",
+      "317616705268",
+      "205890987516",
+      "286208083626",
+      "314880610954",
+      "135600680779",
+      "356758104475",
+      "135703219298"
+    ],
+    "A0004200804": [
+      "376846110457",
+      "335877711568",
+      "176463070342",
+      "397406663791",
+      "276895667072",
+      "257102021487",
+      "286821257377",
+      "197691286967",
+      "405439081202",
+      "276761586981",
+      "177686320471",
+      "156130299795",
+      "297288844833",
+      "406573873891",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "154549478058",
+      "389444559211",
+      "365780802459"
+    ],
+    "A0004207205": [
+      "376846110457",
+      "376624590637",
+      "267382264296",
+      "335877711568",
+      "176463070342",
+      "397406663791",
+      "157551838466",
+      "297761300565",
+      "358091902058",
+      "357742567028",
+      "317669890820",
+      "326495196061",
+      "154359951685",
+      "235792203174",
+      "356521855763",
+      "405439081202",
+      "303372719397",
+      "177686320471",
+      "236574206886",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "227026720877",
+      "297901031956",
+      "136733190469",
+      "226294125334",
+      "205379611279",
+      "226914936823",
+      "205810766272",
+      "167987778688",
+      "404423765613"
+    ],
+    "A0004206504": [
+      "144720496786",
+      "326835787765",
+      "354645723058",
+      "155185875590",
+      "364181178282",
+      "363998886379",
+      "326611705407",
+      "155185799510",
+      "326001124036",
+      "397406656545",
+      "256425902278",
+      "317747644964",
+      "204184051373",
+      "166335610145",
+      "405574361083",
+      "366112086294",
+      "317747525918",
+      "357742567028",
+      "235850775220",
+      "225646773119",
+      "326804012816",
+      "235792203174",
+      "277640185286",
+      "306349438032",
+      "306676657072",
+      "357629470709",
+      "156130299795",
+      "376823494603",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "186986024289",
+      "357899647660",
+      "167501828399",
+      "116225647019",
+      "387581203627",
+      "205379611279",
+      "177628808599"
+    ],
+    "A0004208704": [
+      "144720496786",
+      "286713846658",
+      "354645723058",
+      "356521841628",
+      "234677136910",
+      "363998886379",
+      "376624590637",
+      "256425902278",
+      "396870024200",
+      "236393742652",
+      "267342536930",
+      "397354680811",
+      "126981235650",
+      "317469439765",
+      "317419623141",
+      "164742931140",
+      "225646773119",
+      "326804012816",
+      "277626041730",
+      "364326696970",
+      "316706811219",
+      "177533565752",
+      "326930165116",
+      "296897027350",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "226914936776",
+      "236404158198",
+      "205379611279",
+      "336247721115"
+    ],
+    "A0004206603": [
+      "168015449313",
+      "167545240921"
+    ],
+    "A0004203005": [
+      "168015449313"
+    ],
+    "A0004204904": [
+      "375713043109",
+      "167948531922",
+      "167948531936",
+      "167948531928",
+      "389319492964",
+      "405284941647",
+      "236573373159",
+      "177636781014",
+      "375713043098",
+      "167973035893",
+      "405284941638",
+      "405284941646",
+      "405284941620",
+      "167973035922"
+    ],
+    "A0004208403": [
+      "375713043109",
+      "167948531922",
+      "167948531936",
+      "405284941647",
+      "236573373159",
+      "205988934230",
+      "375713043098",
+      "405284941638"
+    ],
+    "A0004208104": [
+      "204328215732",
+      "326835787765",
+      "326188027687",
+      "356521841628",
+      "406385179560",
+      "234677136910",
+      "326611705407",
+      "326001124036",
+      "355596581278",
+      "397406663791",
+      "396870024200",
+      "397354680811",
+      "166335610145",
+      "126981235650",
+      "358091902058",
+      "164742931140",
+      "225646773119",
+      "277626041730",
+      "277023030054",
+      "157035836546",
+      "154359951685",
+      "364326696970",
+      "316706811219",
+      "177533565752",
+      "326930165116",
+      "296897027350",
+      "167379059747",
+      "306349438032",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "236536400815",
+      "297901031956",
+      "164765810475",
+      "205379611279",
+      "365844275761",
+      "276761588069",
+      "205810766272"
+    ],
+    "A0004205002": [
+      "326835787765",
+      "376807065015",
+      "326001124036",
+      "227085680659",
+      "154716212832",
+      "335877711568",
+      "176632013931",
+      "397406663791",
+      "204184051373",
+      "276895667072",
+      "358091902058",
+      "306277843948",
+      "277636819171",
+      "376624590658",
+      "326495196061",
+      "236572979446",
+      "277629900421",
+      "402392186409",
+      "306676657072",
+      "357103172577",
+      "177686320471",
+      "236574206886",
+      "357631023403",
+      "402392394254",
+      "226470500953",
+      "297901031956",
+      "136733190469",
+      "375991598012",
+      "126825992053",
+      "405455413876",
+      "236407107151",
+      "365844275761"
+    ],
+    "A0004205904": [
+      "326835787765",
+      "326188027687",
+      "326611705407",
+      "376807065015",
+      "326001124036",
+      "397406663791",
+      "204184051373",
+      "143539041951",
+      "306277843948",
+      "357742567028",
+      "277636819171",
+      "171192929482",
+      "402392186409",
+      "306349438032",
+      "306676657072",
+      "175637532558",
+      "357103172577",
+      "204795627873",
+      "116537018668",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "375991598012",
+      "375706953710"
+    ],
+    "A0004207405": [
+      "326835787765",
+      "326188027687",
+      "326611705407",
+      "376807065015",
+      "227085680659",
+      "335877711568",
+      "176463070342",
+      "397406663791",
+      "204184051373",
+      "276895667072",
+      "297761300565",
+      "358091902058",
+      "357742567028",
+      "326495196061",
+      "154359951685",
+      "405439081202",
+      "236572979446",
+      "277629900421",
+      "402392186409",
+      "306349438032",
+      "306676657072",
+      "175637532558",
+      "303372719397",
+      "357103172577",
+      "177686320471",
+      "204795627873",
+      "116537018668",
+      "156130299795",
+      "297288844833",
+      "357631023403",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "297901031956",
+      "136733190469",
+      "226294125334",
+      "205379611279",
+      "365844275761",
+      "336346088594"
+    ],
+    "A0004207103": [
+      "364181198533",
+      "354645723058",
+      "155185875590",
+      "363998886379",
+      "155185799510",
+      "397406656545",
+      "405574360586",
+      "256425902278",
+      "154716212832",
+      "396870024200",
+      "397354680811",
+      "405574361083",
+      "357742567028",
+      "225646773119",
+      "235792203174",
+      "356521855763",
+      "364326696970",
+      "267080690312",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "277640224496",
+      "256744366367",
+      "164765810475",
+      "205379611279",
+      "177136542615"
+    ],
+    "A0004203504": [
+      "227085680659",
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660"
+    ],
+    "A0004204002": [
+      "256425902278"
+    ],
+    "A0004207303": [
+      "205918476839"
+    ],
+    "A0004202705": [
+      "205918476839",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "116225647019"
+    ],
+    "A0004203105": [
+      "177671176285",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004201003": [
+      "335877711568",
+      "397406663791",
+      "167545240921",
+      "156816159952",
+      "126772402355",
+      "186774614192",
+      "205988820724",
+      "164917003711",
+      "177686320471",
+      "127491769080",
+      "297901031956",
+      "136733190469",
+      "226294125334",
+      "315837880166"
+    ],
+    "A0004209103": [
+      "176463070342"
+    ],
+    "A0004209300": [
+      "176463070342"
+    ],
+    "A0002701852": [
+      "197602573934",
+      "197602573941"
+    ],
+    "A0004205104": [
+      "197602573934",
+      "357742567028",
+      "256056396772",
+      "235792203174",
+      "126787286739",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "276748660033",
+      "387633967538"
+    ],
+    "A0004110800": [
+      "197602573934",
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004203205": [
+      "197602573934",
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279",
+      "326228127136"
+    ],
+    "A0002704300": [
+      "197602573934",
+      "256056396772",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004206204": [
+      "197602573934",
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A0004204603": [
+      "197602573934",
+      "357742567028",
+      "235792203174",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "336346088594"
+    ],
+    "A0002701700": [
+      "197602573934",
+      "235792203174",
+      "156130299795",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004205700": [
+      "197602573934",
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693"
+    ],
+    "A0004201103": [
+      "197602573934",
+      "156816159952",
+      "126772402355",
+      "236572856597",
+      "235792203174",
+      "177570429362",
+      "186774614192",
+      "205988820724",
+      "236574819122",
+      "236574816731",
+      "156130299795",
+      "205909565748",
+      "205911301997",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279",
+      "236574816605"
+    ],
+    "A0004204900": [
+      "167948531922",
+      "167948531936",
+      "389319492964",
+      "236573373159",
+      "205988934230",
+      "177636781014",
+      "375713043098",
+      "167973035893",
+      "405284941638"
+    ],
+    "A0004204702": [
+      "257102021487",
+      "167545240921",
+      "226294125334"
+    ],
+    "A0004207400": [
+      "167545240921"
+    ],
+    "A0004206703": [
+      "167545240921",
+      "177686320471",
+      "315837880166"
+    ],
+    "A0004208204": [
+      "357742567028",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004203705": [
+      "357742567028",
+      "235792203174",
+      "236575234834",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A0004203903": [
+      "357742567028",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "336346088594"
+    ],
+    "A0004202904": [
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "336346088594"
+    ],
+    "A0004208302": [
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279",
+      "336346088594"
+    ],
+    "A0002200048": [
+      "357742567028",
+      "406328539928",
+      "387940212079",
+      "365661991384",
+      "277407420169",
+      "365049277739",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004206804": [
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A0004203305": [
+      "357742567028",
+      "235792203174",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A0004206604": [
+      "357742567028",
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A0004208804": [
+      "357742567028",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279",
+      "336346088594"
+    ],
+    "A0004201105": [
+      "156816159952"
+    ],
+    "A0004201505": [
+      "236572856597",
+      "235792203174",
+      "236574816570",
+      "205988820724",
+      "236574819122",
+      "236574816731",
+      "156130299795",
+      "357997732518",
+      "357899647660",
+      "236574816679",
+      "236574819116",
+      "236574816704",
+      "236574819119",
+      "236574816605"
+    ],
+    "A0004207803": [
+      "236407140882"
+    ],
+    "A0004200404": [
+      "235792203174",
+      "357997732518",
+      "267299925019",
+      "405412269693"
+    ],
+    "A0004202306": [
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A000420520239": [
+      "235792203174",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A0002007323": [
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "357899647660",
+      "205379611279"
+    ],
+    "A0004203603": [
+      "235792203174",
+      "156130299795",
+      "357997732518",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0002342612": [
+      "235792203174",
+      "156130299795",
+      "267299925019",
+      "405412269693",
+      "357899647660"
+    ],
+    "A0004111100": [
+      "235792203174",
+      "157557441318",
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004205202": [
+      "236575234834"
+    ],
+    "A0004204604": [
+      "177501072762"
+    ],
+    "A0004203202": [
+      "177501072762"
+    ],
+    "A0004204504": [
+      "177501072762",
+      "376823494603"
+    ],
+    "A0004208000": [
+      "277629900421"
+    ],
+    "A0004206803": [
+      "177686320471",
+      "315837880166"
+    ],
+    "A0004203605": [
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004200004": [
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0002500562": [
+      "156130299795",
+      "267299925019",
+      "405412269693"
+    ],
+    "A0004203503": [
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693"
+    ],
+    "A0001539513": [
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A0004200604": [
+      "156130299795",
+      "357997732518",
+      "267299925019",
+      "405412269693"
+    ],
+    "A0004005900": [
+      "357997732518",
+      "267299925019",
+      "405412269693",
+      "205379611279"
+    ],
+    "A000420340464": [
+      "267299925019",
+      "405412269693"
+    ],
+    "A0004206902": [
+      "236407107151"
+    ]
+  }
+}

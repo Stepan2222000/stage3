@@ -41,6 +41,7 @@ async def fetch_status_summary(item_ids: List[str]) -> dict:
 
     final_results = {}
     pending = []
+    timeout = []
     missing = []
 
     for item_id in item_ids:
@@ -53,6 +54,8 @@ async def fetch_status_summary(item_ids: List[str]) -> dict:
         final_results[item_id] = result
         if status in {"pending", "in_progress"}:
             pending.append(item_id)
+        if result == "timeout":
+            timeout.append(item_id)
 
     summary_rows = await Database.fetch(db_queries.TASK_RESULTS_SUMMARY, item_ids)
     summary = {row["final_result"]: row["count"] for row in summary_rows} if summary_rows else {}
@@ -60,6 +63,7 @@ async def fetch_status_summary(item_ids: List[str]) -> dict:
     return {
         "final_results": final_results,
         "pending_item_ids": pending,
+        "timeout_item_ids": timeout,
         "missing_item_ids": missing,
         "summary": summary,
     }
@@ -101,10 +105,13 @@ async def main() -> None:
         "error_count": result.error_count,
         "blocked_item_ids": result.blocked_item_ids,
         "deleted_item_ids": result.deleted_item_ids,
+        "timeout_item_ids": result.timeout_item_ids,
         "status_summary": status_summary["summary"],
         "pending_item_ids": status_summary["pending_item_ids"],
+        "timeout_item_ids_summary": status_summary["timeout_item_ids"],
         "missing_item_ids": status_summary["missing_item_ids"],
-        "all_done": len(status_summary["pending_item_ids"]) == 0,
+        "all_done": len(status_summary["pending_item_ids"]) == 0
+        and len(status_summary["timeout_item_ids"]) == 0,
     }
 
     output_path = Path(args.output)

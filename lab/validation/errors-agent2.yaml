@@ -1,0 +1,1058 @@
+meta:
+  target: src/stages/agent2
+  created: 2026-01-18
+  last_updated: 2026-01-18T13:21:54
+
+errors:
+  - id: e-hbrpoi
+    file: src/stages/agent2/history.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      load_history() объединяет историю из БД и in-batch историю, затем сортирует
+      combined по created_at.
+      In-batch запись создаётся в Agent2Analyzer через datetime.utcnow() (naive datetime),
+      а записи из Postgres TIMESTAMPTZ обычно приходят timezone-aware.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При наличии и db_records, и in_batch_records сортировка упадёт с TypeError:
+      "can't compare offset-naive and offset-aware datetimes".
+      Реалистичный сценарий: во время одного батча обрабатываются несколько лотов
+      одного smart_article, при этом в БД уже есть история.
+      В итоге агент начнёт возвращать internal_error на валидных данных.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Использовать единый формат времени:
+      - либо везде timezone-aware UTC (рекомендуемо),
+      - либо везде naive UTC (но тогда нужно нормализовать БД-значения).
+
+    code_example: |
+      # Проблемный код (history.py):
+      combined = list(db_records) + list(in_batch_records)
+      combined.sort(key=lambda r: r.created_at, reverse=True)
+
+      # Проблемный код (analyzer.py):
+      HistoryRecord(..., created_at=datetime.utcnow())
+
+      # Как исправить (пример):
+      # created_at=datetime.now(timezone.utc)
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          Это не edge-case: достаточно второго лота того же smart_article в батче,
+          если в БД уже была хотя бы 1 запись. Сортировка ломает load_history().
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: смешивание naive (datetime.utcnow()) и tz-aware TIMESTAMPTZ (asyncpg)
+          приводит к TypeError при sort(), что ломает Agent2 на валидных данных.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-g8f1cb
+    file: src/stages/agent2/parser.py
+    category: error-handling
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      _to_decimal() делает Decimal(str(value)) без try/except.
+      parse_vlm_response() вызывает _to_decimal() для max_price и weight.used.
+      В Agent2Analyzer перехватывается только ResponseParseError.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если модель вернёт нечисловую строку (например "", "N/A", "12,3", "1.2 kg"),
+      Decimal(...) бросит InvalidOperation, который НЕ является ResponseParseError.
+      В результате исключение "пробьёт" analyzer.analyze() и сломает обработку,
+      не сохранив корректный статус model_error.
+      Это реалистично при нестабильных/частично неверных ответах модели.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Любые ошибки преобразования чисел должны конвертироваться в ResponseParseError,
+      чтобы analyzer корректно сохранял результат как model_error/invalid_response.
+
+    code_example: |
+      # Проблемный код (parser.py):
+      def _to_decimal(value: Any) -> Optional[Decimal]:
+          ...
+          return Decimal(str(value))  # может бросить InvalidOperation
+
+      # Проблемный код (analyzer.py):
+      try:
+          parsed = parse_vlm_response(raw_response, dossier.ebay_price)
+      except ResponseParseError:
+          ...
+
+      # Как исправить (идея):
+      # try: return Decimal(str(value))
+      # except Exception as exc: raise ResponseParseError(f"...: {exc}") from exc
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          Сейчас неверный числовой формат приводит к "неперехваченному" исключению,
+          а не к управляемому invalid_response. Это ломает стабильность пайплайна.
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: Decimal(str(...)) в parser.py может бросить InvalidOperation,
+          а analyzer ловит только ResponseParseError → исключение пробивает analyze().
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-fno6b9
+    file: src/stages/agent2/parser.py
+    category: logic-error
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      weight.changed и weight.visual_estimate приводятся через bool(value).
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если модель вернёт строку "false"/"true" вместо bool, то bool("false")==True.
+      Это приведёт к ложным ошибкам ("weight.used is required...") и/или к неверному
+      weight.changed=True (включая блокировку по weight policy при source=="smart").
+      Такое поведение реалистично для LLM, даже при JSON формате.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Явно валидировать типы:
+      - требовать bool для changed/visual_estimate,
+      - или поддержать безопасный парсинг строк "true"/"false".
+
+    code_example: |
+      # Проблемный код (parser.py):
+      weight_changed = weight_obj.get("changed")
+      ...
+      if bool(weight_changed) and weight_used is None:
+          raise ResponseParseError(...)
+      ...
+      changed=bool(weight_changed)
+      visual_estimate=bool(weight_visual) if weight_visual is not None else None
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          bool() по строкам даёт неверную семантику. Лучше: isinstance(x, bool).
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: bool("false")==True → ложный weight_changed, ошибки парсинга и/или блокировка по policy.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-4b8t0a
+    file: src/stages/agent2/parser.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      parse_vlm_response() валидирует связку ebay_price/max_price только для CLARIFY:
+      если ebay_price > max_price — это ошибка. Для BUY такой проверки нет.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Модель может вернуть BUY с max_price ниже текущей ebay_price (математика/контекст/ошибка модели).
+      Такой результат внутренне противоречив:
+      - либо BUY нельзя выполнить (цена выше лимита),
+      - либо max_price не отражает реальный порог покупки.
+      Если внешний код ориентируется только на decision="BUY" (а не на max_price),
+      это может привести к покупке заведомо "дороже лимита". Вероятность > 5% из‑за ошибок LLM.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Для BUY нужно так же валидировать ebay_price <= max_price (как и для CLARIFY),
+      иначе возвращать ResponseParseError (invalid_response) или конвертировать в REJECT(price).
+
+    code_example: |
+      # Текущая проверка только для CLARIFY (parser.py):
+      if decision == "CLARIFY":
+          if _to_decimal(ebay_price) is not None and _to_decimal(ebay_price) > max_price:
+              raise ResponseParseError("CLARIFY with ebay_price > max_price is invalid")
+
+      # Ожидаемая проверка (идея):
+      # if decision in {"BUY", "CLARIFY"} and _to_decimal(ebay_price) > max_price:
+      #     raise ResponseParseError(...)
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:11:28
+        agrees: true
+        note: "Раунд 3: нет валидации BUY при ebay_price > max_price (противоречивый результат)."
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-m80o2r
+    file: src/stages/agent2/analyzer.py
+    category: error-handling
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      После успешного сохранения результата в validation БД агент делает
+      side-effect обновления в parts БД (smart table) и затем UPDATE в results_table.
+      Этот блок не обёрнут в try/except.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если parts БД недоступна/таблица smart отсутствует/SQL падает, то исключение
+      прервёт analyze() уже ПОСЛЕ insert_result(). Снаружи это выглядит как "агент упал",
+      хотя запись результата уже создана в БД — возможны повторы/дубликаты и потеря ответа.
+      Сценарий реалистичен, т.к. parts_pool отдельный ресурс.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Любые post-save side-effects должны быть best-effort:
+      - ловить исключения,
+      - добавлять warning в результат,
+      - не ломать основной результат.
+
+    code_example: |
+      # Проблемный код (analyzer.py):
+      if policy.should_update and parsed.response.weight.used is not None:
+          update_result = await update_smart_weight(pool=self._db.parts_pool, ...)
+          ...
+          await self._storage.update_smart_table_updated(result_id, smart_table_updated)
+          await self._storage.update_warnings(result_id, warnings)
+
+      # Как исправить:
+      # try:
+      #   update_result = await update_smart_weight(...)
+      #   await update_smart_table_updated(...)
+      # except Exception as exc:
+      #   warnings.append(f"smart_update_failed:{exc}")
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          Это критично: ошибка после DB-save может привести к повторной обработке
+          того же лота и несогласованности "результат есть в БД, но ответ не вернулся".
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: side-effects после insert_result должны быть best-effort, иначе transient DB ошибка
+          приводит к падению analyze() и потере ответа при уже записанном результате.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-ak1vrj
+    file: src/stages/agent2/analyzer.py
+    category: error-handling
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      Для REJECT(fake|quality) агент вызывает report_invalid() и затем пишет результат
+      в БД через update_reputation_result(). Этот блок не обёрнут в try/except.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Любая неожиданная ошибка (не только httpx.RequestError), либо сбой UPDATE в БД
+      приведут к падению analyze() после успешного сохранения результата.
+      Репутационный отчёт — побочный эффект; он не должен ломать основной ответ.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Обернуть вызов report_invalid + update_reputation_result в try/except и при ошибке
+      добавлять warning, не прерывая обработку.
+
+    code_example: |
+      # Проблемный код (analyzer.py):
+      if decision.decision == "REJECT" and decision.reject_reason in {"fake", "quality"}:
+          rep_result = await report_invalid(...)
+          rep_payload = rep_result.__dict__
+          result.reputation_api_result = rep_payload
+          await self._storage.update_reputation_result(result_id, rep_payload)
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          По смыслу это best-effort интеграция. Ошибка здесь не должна отменять решение.
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: репутационный вызов/UPDATE — побочный эффект и не должен валить analyze()
+          после того, как решение уже сохранено в БД.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-6c3y5l
+    file: src/stages/agent2/analyzer.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      Агент вычисляет ограничения по экономике (formula_max и dynamic_max) и передаёт их в prompt,
+      но затем принимает max_price из ответа модели без кодовой валидации относительно этих лимитов.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      LLM может:
+      - ошибиться в арифметике,
+      - игнорировать min(formula_max, dynamic_max, min_price_usa),
+      - вернуть max_price выше рассчитанного порога.
+      Тогда агент может вернуть BUY/CLARIFY с завышенным max_price и тем самым позволить покупку
+      в убыток. Это реалистично (ошибки расчётов у модели встречаются регулярно).
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      После parse_vlm_response() нужно валидировать max_price:
+      - max_price <= formula_max
+      - если dynamic_max != None: max_price <= dynamic_max
+      - если dossier.min_price_usa != None: max_price <= min_price_usa
+      При нарушении — трактовать как model_error/invalid_response (или clamp + warning).
+
+    code_example: |
+      # Сейчас (analyzer.py): вычислили лимиты → отдали в prompt → приняли ответ без проверки
+      dynamic_max = calculate_dynamic_max(...)
+      price_outputs = calculate_formula_max(...)
+      ...
+      parsed = parse_vlm_response(raw_response, dossier.ebay_price)
+      decision = _route_decision(parsed)  # max_price берётся из parsed.response.max_price
+
+      # Как исправить (идея):
+      # allowed_max = min(filter(None, [price_outputs.formula_max, dynamic_max, dossier.min_price_usa]))
+      # if parsed.response.max_price and parsed.response.max_price > allowed_max:
+      #     raise ResponseParseError("max_price exceeds allowed limit")
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:11:28
+        agrees: true
+        note: "Раунд 3: нет пост-валидации max_price vs formula_max/dynamic_max/min_price_usa."
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-nvgfyg
+    file: src/stages/agent2/prompt.py
+    category: edge-case
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      build_prompt() делает json.dumps(dossier.item_specifics) без default=...
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      item_specifics типизирован как Dict[str, Any] и может содержать значения,
+      которые стандартный JSON encoder не сериализует (Decimal, datetime, bytes и т.п.).
+      Тогда build_prompt() упадёт с TypeError, и весь пайплайн уйдёт в internal_error.
+      Это реалистично, если item_specifics формируется из разных источников.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Нормализовать item_specifics перед сериализацией (например, default=str) либо
+      приводить все значения к строкам/простым типам заранее.
+
+    code_example: |
+      # Проблемный код (prompt.py):
+      json.dumps(dossier.item_specifics, ensure_ascii=False)
+
+      # Как исправить:
+      # json.dumps(dossier.item_specifics, ensure_ascii=False, default=str)
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          Это не "стиль": TypeError здесь ломает пайплайн и маскируется как internal_error.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-wwqc38
+    file: src/stages/agent2/prompt.py
+    category: edge-case
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      build_prompt() включает:
+      - полный dossier.description (без тримминга),
+      - полный JSON item_specifics,
+      - base64-картинки (до max_photos_per_request).
+      Предварительной проверки на размер/лимиты провайдера нет.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      На длинных описаниях и/или крупных фото запрос может превышать лимиты API
+      (payload size / context length), и VLM будет стабильно отдавать ошибку.
+      Это реалистично для eBay (описания и фото часто большие).
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Добавить "guard rails":
+      - ограничить длину description и item_specifics,
+      - ограничить общий размер base64 или размер одной картинки,
+      - при превышении — деградировать (меньше фото, урезать текст) + warning.
+
+    code_example: |
+      # Проблемный код (prompt.py):
+      user_text = (... f"{dossier.description}\\n" ... f\"{json.dumps(dossier.item_specifics)}\" ...)
+      for photo in ebay_photos:
+          b64 = _encode_image(photo)
+          content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}})
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          С высокой вероятностью будет проявляться в проде на "тяжёлых" лотах.
+          Сейчас это приводит к vlm_unprocessed без возможности graceful fallback.
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: без guard rails по размеру текста/фото VLM-интеграция будет часто падать на лимитах.
+          Нужна деградация (меньше фото/текста) + warning вместо hard-fail.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-hyf9sx
+    file: src/stages/agent2/history.py
+    category: logic-error
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      fetch_history_records() выбирает последние history_limit записей со статусами
+      success/rejected, без фильтрации по decision. После этого load_history()
+      режет combined до history_limit и только потом строит median_records по BUY.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если в последних N записях много REJECT, то BUY-история для медианы окажется
+      слишком маленькой или пустой, даже если более старые BUY есть в БД.
+      Это даст динамический лимит (dynamic_max) нестабильным или None, влияя на
+      экономический блок и итоговые решения. Реалистично при "шуме" REJECT.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Для расчёта медианы лучше:
+      - вытаскивать больше записей (например, history_limit * k),
+      - или отдельным запросом выбирать только BUY (и нужные CLARIFY).
+
+    code_example: |
+      # Проблемный код (history.py):
+      combined = combined[:history_limit]
+      for record in combined:
+          if record.decision == "BUY":
+              ...
+
+      # Проблемный код (storage.py):
+      WHERE smart_article = $1 AND status IN ('success', 'rejected')
+      LIMIT $2
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          Это влияет на качество решения, а не на "космические" edge cases.
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: LIMIT по status без приоритета BUY может "съесть" BUY-историю,
+          делая dynamic_max нестабильным/None при большом числе REJECT.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-mecosf
+    file: src/stages/agent2/api_client.py
+    category: error-handling
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      После успешного запроса content берётся как response.choices[0].message.content.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если провайдер вернёт нетипичный ответ (choices пустой / message отсутствует),
+      будет IndexError/AttributeError, который:
+      - выглядит как "случайная" ошибка,
+      - считается не-retryable (_is_retryable вернёт False),
+      - превращается в VLMCallError с неинформативным текстом.
+      Это снижает надёжность при провайдерных сбоях.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Явно валидировать структуру ответа и выбрасывать VLMCallError с понятным
+      сообщением (и, возможно, считать такой случай retryable).
+
+    code_example: |
+      # Проблемный код (api_client.py):
+      content = response.choices[0].message.content
+      if not content:
+          raise VLMCallError("Empty VLM response content")
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          Это "реальные" сбои интеграции: пустой choices возможен при деградации провайдера.
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: лучше явная проверка структуры response и более информативная VLMCallError,
+          иначе такие сбои тяжело отличать от "обычных" ошибок модели.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-ogyr3x
+    file: src/stages/agent2/weight_handler.py
+    category: data-quality
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      Если политика разрешает (weight_changed=true и source != smart), то agent
+      может записать weight_used в smart таблицу без валидации диапазона.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При ошибке модели weight.used может стать 0/отрицательным/нереалистичным.
+      Тогда smart.weight будет "заражён" и начнёт портить экономику (delivery) для
+      последующих лотов. Это реальный риск, потому что обновление weight — side-effect.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Перед UPDATE/INSERT валидировать weight_used (например > 0 и в разумном диапазоне),
+      иначе пропускать обновление и добавлять warning (smart_update_skipped:invalid_weight).
+
+    code_example: |
+      # Проблемный код (weight_handler.py):
+      await conn.execute(
+          f"UPDATE {table} SET {weight_col} = $1 WHERE {key_col} = $2",
+          weight_used,
+          smart_article,
+      )
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        agrees: true
+        note: |
+          Smart таблица — источник истины. Записывать туда нужно только "валидный" вес.
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: обновление smart.weight нужно защищать sanity-check'ами, иначе одна ошибка модели
+          "заражает" weight для будущих расчётов доставки.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-h27jfx
+    file: src/stages/agent2/history.py
+    category: logic-error
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      load_history() объединяет db_records (из БД) и in_batch_records (из Agent2BatchContext)
+      простой конкатенацией, без дедупликации.
+      При этом Agent2Analyzer добавляет запись в batch_context ПОСЛЕ успешного insert_result()
+      (т.е. когда запись уже появилась в БД).
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При обработке второго лота того же smart_article в рамках одного процесса:
+      - db_records уже содержит запись первого лота (из results_table),
+      - in_batch_records всё ещё содержит ту же запись (из cache).
+      В результате combined содержит дубликат, что:
+      - искажает историю в prompt (двойная строка),
+      - завышает BUY-статистику для median/dynamic_max,
+      - может привести к неверному BUY/REJECT и неверному max_price.
+      Это реалистично при батчевой обработке одинаковых smart_article.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Не допускать дублей между БД и cache:
+      - либо хранить в batch_context только решения, которые ещё НЕ записаны в БД,
+      - либо дедуплицировать combined по стабильному ключу (например result_id или ebay_item_id+created_at),
+      - либо не добавлять запись в batch_context после успешного insert_result().
+
+    code_example: |
+      # Проблемный код (history.py):
+      db_records = await storage.fetch_history_records(smart_article, history_limit)
+      in_batch_records = batch_context.get_history(smart_article) if batch_context else []
+      combined = list(db_records) + list(in_batch_records)  # без дедуп
+
+      # Проблемный код (analyzer.py):
+      result_id, result = await self._save_success_exit(...)
+      ...
+      self._context.add_record(smart_article, HistoryRecord(...))  # уже после insert_result()
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-6
+        timestamp: 2026-01-18T13:15:14
+        agrees: true
+        note: "Раунд 2: db_records + in_batch_records дают дубли и искажают median/prompt."
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: add_record() после insert_result() даёт дубли между БД и cache.
+          Это искажает median/dynamic_max и историю, что влияет на max_price/решение.
+
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-kxm66v
+    file: src/stages/agent2/weight_handler.py
+    category: spec-mismatch
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      Agent2 принимает weight_source только из набора {"smart", "websearch", None}
+      (см. _ALLOWED_WEIGHT_SOURCES). Любое другое значение приводит к ошибке политики
+      веса (Invalid weight_source) и завершению анализа через exit_model_error/weight_policy.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      В модуле Web Search weight_source документирован как "snippet" или "scrapfly"
+      (см. src/stages/web_search/aggregator.py). Если эти значения попадут в Agent2Dossier.weight_source,
+      Agent2 будет массово завершаться ошибкой weight_policy, хотя источник по сути тот же — web search.
+      Это реалистично при интеграции пайплайна Web Search → Agent2.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Согласовать контракт:
+      - либо расширить allow-list (принимать snippet/scrapfly как websearch),
+      - либо нормализовать значения на входе (snippet/scrapfly -> websearch).
+
+    code_example: |
+      # Agent2 (weight_handler.py):
+      _ALLOWED_WEIGHT_SOURCES = {"smart", "websearch", None}
+
+      # Web Search (aggregator.py):
+      # weight_source: Optional[str]  # "snippet" или "scrapfly"
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:16:31
+        agrees: true
+        note: "Раунд 3: несогласованность weight_source между Web Search и Agent2."
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: upstream уже использует \"snippet\"/\"scrapfly\". Без нормализации до \"websearch\"
+          Agent2 будет падать по weight_policy на валидных данных.
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-gr2ztz
+    file: src/stages/agent2/weight_handler.py
+    category: race-condition
+    severity: warning
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      update_smart_weight() делает SELECT, затем INSERT (если строки нет) или UPDATE (если есть).
+      Этот паттерн не атомарен и не защищён от межпроцессных гонок.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      При параллельной обработке одного smart_article разными процессами возможны гонки:
+      - оба процесса видят row is None и делают INSERT -> один получит ошибку (например unique violation)
+        и вернёт skipped_reason="insert_failed", хотя после этого можно было бы сделать UPDATE
+      - оба процесса видят existing_weight is None и делают UPDATE разными weight_used -> last-writer-wins
+      Это приводит к недетерминированным обновлениям smart-таблицы и/или пропуску обновления.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Делать обновление атомарно:
+      - UPSERT/ON CONFLICT + условие (например обновлять только если weight IS NULL),
+      - либо ловить unique violation и повторять SELECT/UPDATE.
+
+    code_example: |
+      # Паттерн гонки (weight_handler.py):
+      row = await conn.fetchrow("SELECT ...")
+      if row is None:
+          await conn.execute("INSERT ...")
+      ...
+      await conn.execute("UPDATE ...")
+
+      # Как исправить (идея):
+      # INSERT ... ON CONFLICT (key) DO UPDATE ... WHERE smart.weight IS NULL
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:16:31
+        agrees: true
+        note: "Раунд 3: неатомарный INSERT/UPDATE smart-таблицы даёт гонки между процессами."
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        agrees: true
+        note: |
+          Подтверждаю: SELECT→INSERT/UPDATE без ON CONFLICT/условий даёт last-writer-wins и пропуски обновлений
+          при параллельной обработке одного smart_article.
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+  - id: e-uar5zh
+    file: src/stages/agent2/analyzer.py
+    category: error-handling
+    severity: critical
+
+    problem: |
+      КАК СЕЙЧАС РАБОТАЕТ:
+      Agent2Analyzer.analyze() при первом вызове (per-instance) пытается выполнить auto-migrate
+      через self._storage.ensure_tables() и только потом переходит к основной логике.
+      Этот вызов не обёрнут в try/except.
+
+      ЧТО МОЖЕТ ПОЙТИ НЕ ТАК:
+      Если ensure_tables() падает (нет прав на CREATE/INDEX, БД недоступна, pool timeout и т.п.),
+      analyze() выбросит исключение наружу. В этом случае:
+      - не будет сохранён ни error-row, ни понятный Agent2Result,
+      - пайплайн может упасть целиком на старте батча.
+      Это реалистично при проблемах окружения/БД.
+
+      КАК ДОЛЖНО РАБОТАТЬ:
+      Оборачивать ensure_tables() в try/except и возвращать управляемую ошибку (как минимум
+      exit_unprocessed/internal_error), чтобы вызывающий код не падал.
+
+    code_example: |
+      # Проблемный код (analyzer.py):
+      if not self._tables_ready:
+          await self._storage.ensure_tables()
+          self._tables_ready = True
+
+      # Как исправить (идея):
+      # try: await self._storage.ensure_tables()
+      # except Exception as exc:
+      #   return await self._save_error(dossier, f"ensure_tables failed: {exc}", "external_service", error_type="db_migrate")
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-6
+        timestamp: 2026-01-18T13:18:45
+        agrees: true
+        note: "Раунд 3: ensure_tables без try/except может валить весь analyze() на старте."
+    is_error: null
+    confirmed: false
+    user_comment: ""
+
+improvements:
+  - id: i-kxwnre
+    file: src/stages/agent2
+    category: dry-violation
+
+    issue: |
+      ЧТО НЕ ТАК:
+      В модуле есть минимум 3 отдельные реализации _to_decimal() (settings.py, parser.py,
+      price_calculator.py).
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - расходится поведение (parser.py сейчас не ловит InvalidOperation)
+      - исправления нужно дублировать
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Вынести одну функцию-конвертер в общий utils и использовать её везде
+      (с единым контрактом и обработкой ошибок).
+
+    code_example: |
+      # settings.py: _to_decimal
+      # parser.py: _to_decimal
+      # price_calculator.py: _to_decimal
+
+    found_count: 2
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        note: "DRY: единый конвертер чисел уменьшит класс ошибок и ускорит фиксы."
+      - agent: validator-1
+        timestamp: 2026-01-18T13:16:45
+        note: "Подтверждаю: сейчас три _to_decimal расходятся по поведению; единый helper уменьшит баги."
+
+    confirmed: false
+    user_comment: ""
+
+  - id: i-k8pk3y
+    file: src/stages/agent2/analyzer.py
+    category: dead-code
+
+    issue: |
+      ЧТО НЕ ТАК:
+      Agent2Analyzer всегда создаёт self._context (context or Agent2BatchContext),
+      поэтому ветвление `if self._context else None` и `if lock: ... else: ...`
+      фактически не даёт альтернативного пути.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - усложняет чтение основного entrypoint
+      - создаёт ложное ощущение, что lock может отсутствовать
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Упростить analyze(): всегда брать lock и всегда выполнять _analyze_locked под ним
+      (или явно позволить context=None и поддержать этот режим).
+
+    code_example: |
+      # analyzer.py:
+      lock = await self._context.lock(...) if self._context else None
+      if lock:
+          async with lock:
+              return await self._analyze_locked(dossier)
+      return await self._analyze_locked(dossier)
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        note: "Упрощение уменьшит шанс регрессий при изменениях синхронизации."
+
+    confirmed: false
+    user_comment: ""
+
+  - id: i-r9oudo
+    file: src/stages/agent2/prompt.py
+    category: suboptimal
+
+    issue: |
+      ЧТО НЕ ТАК:
+      _select_photos() забирает сначала максимум eBay фото до total_limit, а reference
+      фото добавляет только "если осталось место". При лимите (например 30) и большом
+      количестве eBay фото reference может вообще не попасть в запрос.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      Reference фото нужны для сравнения OEM/упаковки, а их отсутствие ухудшает качество
+      решения (особенно для FAKE/QUALITY).
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Закрепить квоту под reference фото (например, min(ref_limit, k) всегда),
+      либо выбирать интерливинг: N ebay + M reference.
+
+    code_example: |
+      # prompt.py:
+      ebay_selected = ebay_photos[:total_limit]
+      remaining = total_limit - len(ebay_selected)
+      ref_selected = reference_photos[:remaining]
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        note: "Это улучшение качества, не меняющее контракты остальных модулей."
+
+    confirmed: false
+    user_comment: ""
+
+  - id: i-cuzren
+    file: src/stages/agent2
+    category: dry-violation
+
+    issue: |
+      ЧТО НЕ ТАК:
+      Похожая логика retry/backoff реализована в api_client.py (_call_with_retry)
+      и в reputation.py (report_invalid).
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - дублирование поведения и настроек
+      - сложнее менять политику retry единообразно (jitter, max delay, классификация ошибок)
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Вынести общий helper retry_with_backoff(predicate, attempts, base_delay) и использовать
+      его в обоих клиентах.
+
+    code_example: |
+      # api_client.py: for attempt in range(...): ... await asyncio.sleep(delay)
+      # reputation.py: for attempt in range(...): ... await asyncio.sleep(delay)
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        note: "DRY + более предсказуемое поведение retry во всех интеграциях."
+
+    confirmed: false
+    user_comment: ""
+
+  - id: i-un5z3j
+    file: src/stages/agent2/storage.py
+    category: kiss-violation
+
+    issue: |
+      ЧТО НЕ ТАК:
+      SQL запросы собираются через f-string с подстановкой идентификаторов (schema/table/column).
+      Это увеличивает риск ошибок при изменениях конфигов (невалидное имя -> падение),
+      а также усложняет отладку.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - один неверный конфиг ломает весь модуль
+      - нет централизованной валидации имён таблиц/колонок
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Добавить явную валидацию конфигов (разрешённые символы для идентификаторов),
+      а критичные таблицы (results_table, weight_log_table, smart_table) проверять на старте.
+
+    code_example: |
+      # storage.py / weight_handler.py:
+      f"UPDATE {table} SET {weight_col} = $1 WHERE {key_col} = $2"
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-5
+        timestamp: 2026-01-18T13:09:36
+        note: "Это не про security, а про предсказуемость и устойчивость к ошибкам конфигурации."
+
+    confirmed: false
+    user_comment: ""
+
+  - id: i-9y304a
+    file: src/stages/agent2/analyzer.py
+    category: dry-violation
+
+    issue: |
+      ЧТО НЕ ТАК:
+      _save_exit() и _save_success_exit() вручную собирают очень похожие dict-строки для записи в БД.
+      Поля частично дублируются (smart_article/ebay_item_id/decision/reject_reason/ebay_price/max_price/...),
+      при этом логика заполнения warnings/raw_response/error_* размазана по разным функциям.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - легко получить расхождение в полях при изменениях (одно место обновили, другое забыли)
+      - сложнее гарантировать консистентность схемы записи и дефолтов
+      - увеличивается риск "скрытых" багов в аналитике (часть записей будет неполной)
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Вынести сборку row в общий helper (например _build_result_row(...)) и использовать его
+      и для success, и для error/reject записей (с явными параметрами: parsed/raw_response/warnings/error_*).
+
+    code_example: |
+      # analyzer.py:
+      row = { ... много общих ключей ... }
+      await self._storage.insert_result(row)
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-6
+        timestamp: 2026-01-18T13:20:23
+        note: "Раунд 4: DRY для row-сборки снизит шанс несогласованных записей в БД."
+
+    confirmed: false
+    user_comment: ""
+
+  - id: i-o6sf4z
+    file: src/stages/agent2/__init__.py
+    category: kiss-violation
+
+    issue: |
+      ЧТО НЕ ТАК:
+      __getattr__ делает lazy-import Agent2BatchContext через src.stages.agent2.analyzer, хотя класс
+      определён в history.py. Это тянет зависимости analyzer (openai/httpx/asyncpg) даже когда нужен
+      только Agent2BatchContext.
+
+      ПОЧЕМУ ЭТО ПЛОХО:
+      - ухудшает изоляцию модулей и смысл lazy imports
+      - делает Agent2BatchContext недоступным без полного набора зависимостей analyzer
+
+      КАК СДЕЛАТЬ ЛУЧШЕ:
+      Разнести импорты:
+      - Agent2Analyzer импортировать из analyzer.py
+      - Agent2BatchContext импортировать из history.py
+
+    code_example: |
+      # src/stages/agent2/__init__.py (сейчас):
+      # from src.stages.agent2.analyzer import Agent2Analyzer, Agent2BatchContext
+      #
+      # лучше:
+      # from src.stages.agent2.analyzer import Agent2Analyzer
+      # from src.stages.agent2.history import Agent2BatchContext
+
+    found_count: 1
+    rejected_count: 0
+
+    findings:
+      - agent: validator-7
+        timestamp: 2026-01-18T13:21:12
+        note: "Раунд 4: для BatchContext лучше импортировать history.py, не analyzer.py."
+
+    confirmed: false
+    user_comment: ""

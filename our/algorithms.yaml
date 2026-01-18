@@ -670,7 +670,8 @@ steps:
       1. Разделить item_id на ready / blocked / deleted
       2. Для deleted — REJECT с причиной item_deleted
       3. Для blocked — статус photo_blocked (техническая проблема)
-      4. Ready — передать фото eBay в Agent 2
+      4. Для timeout — статус photo_timeout (техническая проблема)
+      5. Ready — передать фото eBay в Agent 2
 
       Граничные случаи:
       - Все item_id в blocked/deleted → Agent 2 не вызывается
@@ -679,6 +680,7 @@ steps:
     - orchestrator-process-stage-agent-2: есть item_id для Agent 2
     - results-storage-start: item_deleted (REJECT)
     - results-storage-start: photo_blocked (технический статус)
+    - results-storage-start: photo_timeout (технический статус)
   orchestrator-process-stage-agent-2:
     task: '7.27'
     pack: pack-orchestrator-agent2
@@ -805,38 +807,17 @@ steps:
       Точка входа KB Check.
       Получает предзагруженные данные из Orchestrator.
       Запускает цепочку Fast Reject проверок.
+
+      Входные данные (от Orchestrator):
+      - ebay_price — всегда присутствует
+      - min_price_avito — из кэша (может быть NULL для новых артикулов)
+      - original_count — из кэша Agent1 (может быть NULL)
+      - web_search_status — done/processing/NULL
+      - history_agent2 — для dynamic_max (может быть пустая)
     docs:
     - margin-formula
     flow:
-    - kb-check-validate-input
-  kb-check-validate-input:
-    task: '6.2'
-    pack: pack-kb-check
-    title: Валидация входных данных
-    type: decision
-    description: |
-      Проверка наличия обязательных данных для запуска Fast Reject и Agent 2.
-
-      Проверяется:
-      - Цена eBay
-      - Минимальная цена оригинала на Avito (в USD)
-      - Фото eBay
-      - Эталонные фото
-
-      Граничные случаи:
-      - ebay_price = NULL — REJECT "цена eBay не указана"
-      - min_price_avito отсутствует — REJECT "no_avito_price"
-      - Нет фото eBay — REJECT "no_ebay_photos"
-      - Нет эталонных фото — REJECT "no_reference_photos"
-
-      Параметры:
-      - require_min_price_avito (в конфиге)
-    flow:
-    - kb-check-check-price-limits: все обязательные данные есть
-    - kb-check-exit-reject-no-price: цена eBay не указана
-    - kb-check-exit-reject-no-avito-price: нет min_price_avito
-    - kb-check-exit-reject-no-ebay-photos: нет фото eBay
-    - kb-check-exit-reject-no-reference-photos: нет эталонных фото
+    - kb-check-check-price-limits
   kb-check-check-price-limits:
     task: '6.3'
     pack: pack-kb-check
@@ -844,6 +825,10 @@ steps:
     type: decision
     description: |
       Первая проверка Fast Reject: экономический потолок и лимит пользователя.
+
+      ПРЕДУСЛОВИЕ:
+      - Если min_price_avito = NULL → пропускаем ВСЕ Fast Reject → сразу в роутинг
+      - Без цены Avito невозможно рассчитать экономику
 
       ШАГ 1: Расчёт формулы
       - max_buy_price = min_price_avito - delivery - margin
@@ -863,6 +848,7 @@ steps:
     - margin-formula
     flow:
     - kb-check-check-agent2-limit: цена допустима
+    - kb-check-check-all-data-in-kb: min_price_avito отсутствует
     - kb-check-exit-reject-formula: цена выше формулы
     - kb-check-exit-reject-user-limit: цена выше лимита пользователя
   kb-check-check-agent2-limit:
@@ -909,53 +895,6 @@ steps:
     flow:
     - kb-check-check-all-data-in-kb: цена допустима или USA неизвестна
     - kb-check-exit-reject-usa-cheaper: в США дешевле
-  kb-check-exit-reject-no-price:
-    task: '6.6'
-    pack: pack-kb-check
-    title: 'EXIT: Reject — цена eBay не указана'
-    type: exit
-    description: |
-      Отклонение: цена eBay отсутствует.
-      Причина отклонения: неполные данные.
-      Невозможно провести экономический расчёт без цены.
-    flow:
-    - results-storage-start
-  kb-check-exit-reject-no-ebay-photos:
-    task: '6.17'
-    pack: pack-kb-check
-    title: 'EXIT: Reject — нет фото eBay'
-    type: exit
-    description: |
-      Отклонение: отсутствуют фото eBay.
-      Причина отклонения: no_ebay_photos.
-      Без фото невозможно проверить оригинальность.
-      Agent 2 не запускается.
-    flow:
-    - results-storage-start
-  kb-check-exit-reject-no-reference-photos:
-    task: '6.18'
-    pack: pack-kb-check
-    title: 'EXIT: Reject — нет эталонных фото'
-    type: exit
-    description: |
-      Отклонение: отсутствуют эталонные фото.
-      Причина отклонения: no_reference_photos.
-      Нельзя сравнить с оригиналом.
-      Agent 2 не запускается.
-    flow:
-    - results-storage-start
-  kb-check-exit-reject-no-avito-price:
-    task: '6.19'
-    pack: pack-kb-check
-    title: 'EXIT: Reject — нет цены Avito'
-    type: exit
-    description: |
-      Отклонение: отсутствует min_price_avito.
-      Причина отклонения: no_avito_price.
-      Экономика не рассчитывается без цены Avito.
-      Agent 2 не запускается.
-    flow:
-    - results-storage-start
   kb-check-exit-reject-formula:
     task: '6.7'
     pack: pack-kb-check
@@ -3464,12 +3403,11 @@ steps:
       - Ошибка БД → вернуть задачу в очередь
 
       Параметры (в конфиге):
-      - photo_ttl = 30 дней
       - db_timeout_per_item = 1 час
     implement: |
       src/stages/parser_ebay/main.py: Application._process_listing (сохранение)
       src/stages/parser_ebay/database/connection.py: Database.execute, Database.transaction
-      src/stages/parser_ebay/config.py: photo_ttl, db_timeout_per_item
+      src/stages/parser_ebay/config.py: db_timeout_per_item
     flow:
     - ebay-worker-complete-task: сохранение успешно
     - ebay-task-return: ошибка сохранения
@@ -3747,6 +3685,7 @@ steps:
 
       blocked_item_ids — технические ошибки (photo_blocked).
       deleted_item_ids — удалённые товары (REJECT).
+      timeout_item_ids — незавершённые задачи после progress_timeout.
     implement: |
       src/stages/parser_ebay/controller.py: EbayPhotoController.collect_results
     flow:
@@ -3764,6 +3703,7 @@ steps:
       - error_count
       - blocked_item_ids
       - deleted_item_ids
+      - timeout_item_ids
     implement: |
       src/stages/parser_ebay/controller.py: EbayPhotoController.build_result
     flow:
@@ -4783,7 +4723,7 @@ docs:
       - История решений по smart_article
 
       brand_values и article_values:
-      - Нормализованные списки
+      - Нормализованные списки, собранные из item_specifics и проверенные
       - Всегда присутствуют и не пустые
 
       min_price_usa:
@@ -5055,8 +4995,12 @@ docs:
         }]
       }
   ebay-listing-structure:
-    title: Структура eBay Listing (после обогащения)
+    title: Структура входных данных eBay Listing
     content: |
+      ИСТОЧНИК ДАННЫХ:
+      Все данные приходят на вход модуля Stage 3 готовыми.
+      Данные НЕ загружаются из БД внутри Stage 3, а передаются как входные параметры.
+
       БАЗОВЫЕ ПОЛЯ:
       - id: ID в PostgreSQL
       - number: eBay Item ID (например '1234567890')
@@ -5067,15 +5011,14 @@ docs:
       - price_without_delivery: цена без доставки
       - delivery_price: стоимость доставки
       - condition: состояние ('New', 'Used', etc.)
-      - location: локация продавца ('USA', etc.)
-      - seller: имя продавца
+      - location: локация продавца ('USA', etc.) — в Agent2 передаётся как seller_location
+      - seller: имя продавца — в Agent2 передаётся как seller_name
       - seller_id: ID продавца (только в NEW системе)
 
-      ПОЛЯ ПОСЛЕ ЗАГРУЗКИ ITEM_SPECIFICS:
+      ДОПОЛНИТЕЛЬНЫЕ ПОЛЯ ВХОДНЫХ ДАННЫХ:
       - item_specifics: {'MPN': '34116761280', 'Brand': 'BMW', ...}
-      - brand_values: извлечённые бренды ['BMW']
-      - article_values: извлечённые артикулы ['34116761280']
-      - country_region: страна/регион ('United States')
+      - brand_values: список брендов ['BMW'] (собран из item_specifics, проверен)
+      - article_values: список артикулов ['34116761280'] (собран из item_specifics, проверен)
 
       ПОЛЯ ТОЛЬКО В NEW СИСТЕМЕ:
       - articles: все варианты артикула ['34116761280', '34 11 6 761 280']

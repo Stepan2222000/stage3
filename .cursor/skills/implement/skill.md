@@ -6,9 +6,6 @@ arguments:
   - name: plan_path
     description: "Путь к файлу плана (.claude/context/pack-avito-fetch.md)"
     required: true
-  - name: "--no-run"
-    description: "Отключить практическую проверку с runner"
-    required: false
 ---
 
 # Skill: implement
@@ -26,7 +23,7 @@ arguments:
 ✅ При ошибке: анализ → исправление → повторный тест
 ✅ Нет лимита времени и попыток
 
-⚠️ После runner — ОБЯЗАТЕЛЬНО запустить субагентов code-validator!
+⚠️ После тестов — ОБЯЗАТЕЛЬНО запустить субагентов code-validator!
 ⚠️ YAML обновлять ТОЛЬКО после успешной валидации!
 
 ⛔ НЕ ЧИТАЙ algorithms.yaml! ВСЁ уже есть в плане!
@@ -94,8 +91,8 @@ arguments:
                        ▼
 ┌─────────────────────────────────────────────────┐
 │  6. Реализация кода (с @alg: маркерами)         │
-│  7. Runner (практическая проверка)     ←────┐   │
-│  8. Ошибка runner? → исправить → повторить ─┘   │
+│  7. Тестирование (максимально долго)  ←────┐   │
+│  8. Ошибка тестов? → исправить → повторить ─┘   │
 │  9. Валидация (субагенты code-validator) ←──┐   │
 │  10. Проблемы? → исправить → повторить ─────┘   │
 │  11. Обновить YAML (только после валидации!)    │
@@ -111,7 +108,6 @@ arguments:
 /implement .claude/context/pack-avito-fetch.md          → PACK
 /implement .claude/context/task-3.2.md                  → один task
 /implement .claude/context/wave-3.md                    → вся волна
-/implement .claude/context/pack-avito-fetch.md --no-run → без runner
 ```
 
 ---
