@@ -1,0 +1,3 @@
+[submodule "src/stages/parser_ebay"]
+	path = src/stages/parser_ebay
+	url = https://github.com/Stepan2222000/stage3-parser-ebay.git
