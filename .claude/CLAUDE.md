@@ -659,7 +659,238 @@ description: |
 
 
 
+____
 
+# Git Submodules {#definition}
+
+**Что это:** Протокол работы Claude Code с модульной архитектурой через git submodules.
+
+## Концепция {#concept}
+
+**Волна (Wave) = Субмодуль = Изолированная история коммитов**
+
+Каждая capability-волна может быть отдельным субмодулем. Это даёт:
+- Откат конкретной волны без влияния на другие
+- Параллельную работу над разными волнами
+- Чистую историю коммитов для каждого модуля
+
+## Структура на GitHub {#github-structure}
+
+**Субмодуль = отдельный репозиторий на GitHub.**
+
+На GitHub будет несколько репозиториев:
+```
+GitHub (аккаунт):
+├── myproject-main       ← Главный репозиторий
+├── myproject-wave1      ← Отдельный репозиторий (субмодуль)
+├── myproject-wave2      ← Отдельный репозиторий (субмодуль)
+└── myproject-wave3      ← Отдельный репозиторий (субмодуль)
+```
+
+Главный репо содержит **ссылки** на субмодули (не сам код):
+```
+myproject-main/ (на GitHub)
+├── .gitmodules          ← URL субмодулей
+├── shared/              ← Свой код
+├── orchestrator/        ← Свой код
+└── waves/
+    ├── wave1 @ abc123   ← Ссылка на коммит в myproject-wave1
+    ├── wave2 @ def456   ← Ссылка на коммит в myproject-wave2
+    └── wave3 @ ghi789   ← Ссылка на коммит в myproject-wave3
+```
+
+Файл `.gitmodules` содержит URL:
+```ini
+[submodule "waves/wave1"]
+    path = waves/wave1
+    url = https://github.com/username/myproject-wave1.git
+```
+
+## Структура локально {#local-structure}
+
+После `git clone --recurse-submodules` — одна папка со всем кодом:
+
+```
+main-repo/                    # Одна папка локально
+├── .gitmodules               # Конфигурация субмодулей
+├── orchestrator/             # Код координатора (в главном репо)
+├── shared/                   # Общий код между волнами
+├── waves/
+│   ├── wave-1/               # Субмодуль: своя git-история, свой .git
+│   ├── wave-2/               # Субмодуль: своя git-история, свой .git
+│   └── wave-3/               # Субмодуль: своя git-история, свой .git
+└── our/algorithms.yaml       # Маппинг task → субмодуль
+```
+
+**Главный репозиторий** хранит:
+- Ссылки на конкретные коммиты субмодулей
+- Общий код (shared, orchestrator)
+- Конфигурацию проекта
+
+## Маппинг волн {#mapping}
+
+В `our/algorithms.yaml` можно добавить секцию:
+
+```yaml
+submodules:
+  wave-1: waves/kb-check
+  wave-2: waves/agent2
+  wave-3: waves/parser
+  # Не все волны обязательно субмодули
+```
+
+Или определять по task: `task: "2.3"` → волна 2 → смотреть маппинг.
+
+## Протокол для Claude Code {#protocol}
+
+### Определение контекста
+
+При старте сессии или перед git-операциями:
+
+```bash
+pwd                                    # Где я?
+git rev-parse --show-toplevel          # Корень текущего репо
+git rev-parse --show-superproject-working-tree  # Если в субмодуле — путь к главному
+```
+
+Если `--show-superproject-working-tree` вернул путь — ты в субмодуле.
+
+### Перед работой в субмодуле
+
+```bash
+cd waves/wave-2
+git checkout main    # ОБЯЗАТЕЛЬНО! Выйти из detached HEAD
+git pull             # Получить последние изменения
+# Теперь можно работать
+```
+
+**Detached HEAD** — состояние после `submodule update`. В нём нельзя коммитить нормально.
+
+### Порядок коммитов (КРИТИЧНО)
+
+```
+1. Коммит ВНУТРИ субмодуля
+2. Push субмодуля (если удалённый репо есть)
+3. Вернуться в главный репо
+4. git add waves/wave-2
+5. Коммит в главном репо (обновление ссылки)
+6. Push главного репо
+```
+
+**Нарушение порядка = битая ссылка** — следующая сессия не сможет checkout.
+
+### Параллельная работа
+
+При работе нескольких сессий в течение короткого времени:
+
+```bash
+# После работы в субмодуле, перед коммитом в главный репо:
+cd /path/to/main-repo
+git pull                    # Получить изменения от другой сессии
+git add waves/wave-2
+git commit -m "Update wave-2: описание"
+git push
+```
+
+## Операции {#operations}
+
+### Работа в волне
+
+```bash
+cd waves/wave-2
+git checkout main           # Выйти из detached HEAD
+# ... делаем изменения ...
+git add .
+git commit -m "wave-2: описание изменений"
+cd ../..
+git add waves/wave-2
+git commit -m "Update wave-2 reference"
+```
+
+### Откат волны
+
+Использовать `git revert` (создаёт новые коммиты, безопаснее):
+
+```bash
+cd waves/wave-2
+git log --oneline -5                    # Посмотреть историю
+git revert HEAD                         # Откатить последний коммит
+# ИЛИ
+git revert HEAD~2..HEAD                 # Откатить несколько коммитов
+
+cd ../..
+git add waves/wave-2
+git commit -m "Revert wave-2: причина отката"
+```
+
+### Добавление нового субмодуля
+
+```bash
+# Создать папку с git
+mkdir -p waves/wave-4
+cd waves/wave-4
+git init
+echo "# Wave 4" > README.md
+git add . && git commit -m "Initial wave-4"
+cd ../..
+
+# Добавить как субмодуль (локальный)
+git submodule add ./waves/wave-4 waves/wave-4
+git commit -m "Add wave-4 submodule"
+```
+
+### Клонирование проекта
+
+```bash
+git clone --recurse-submodules <url>
+# ИЛИ если уже склонировано:
+git submodule update --init --recursive
+```
+
+## Типичные ошибки {#errors}
+
+| Ошибка | Симптом | Решение |
+|--------|---------|---------|
+| Работа в detached HEAD | `HEAD detached at abc123` | `git checkout main` |
+| Коммит в главный без коммита в субмодуль | Изменения не сохранены в субмодуле | Сначала коммит в субмодуле |
+| Push главного без push субмодуля | Битая ссылка для других | Push субмодуля первым |
+| Забыл `submodule update` после pull | Старая версия субмодуля | `git submodule update --init` |
+
+## Проверка состояния {#status}
+
+```bash
+# Статус всех субмодулей
+git submodule status
+
+# Подробный статус
+git submodule foreach 'git status'
+
+# Где какая ветка
+git submodule foreach 'echo "=== $name ===" && git branch --show-current'
+```
+
+## Зависимости между волнами {#dependencies}
+
+Общий код между волнами — в `shared/` (главный репо, не субмодуль).
+
+```python
+# В waves/wave-2/analyzer.py
+from shared.types import CommonType    # Импорт из главного репо
+```
+
+Волны могут зависеть друг от друга — это нормально, зависимости общие.
+
+## Когда НЕ выделять субмодуль {#when-not}
+
+- Маленькая волна (несколько файлов)
+- Волна тесно связана с другой
+- Нет необходимости в изолированном откате
+- Orchestrator (обычно в главном репо)
+
+Решение принимается на практике для каждой волны.
+
+
+____
 
 
 ---
