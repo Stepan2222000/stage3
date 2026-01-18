@@ -7,3 +7,6 @@
 [submodule "src/stages/agent2"]
 	path = src/stages/agent2
 	url = https://github.com/Stepan2222000/stage3-agent2.git
+[submodule "src/stages/agent1"]
+	path = src/stages/agent1
+	url = https://github.com/Stepan2222000/stage3-agent1.git
